@@ -15,4 +15,29 @@ mainNav.querySelectorAll('a').forEach((link) => {
   });
 });
 
+// botão para o funcionamento do modo  escuro
+
 document.querySelector('#year').textContent = new Date().getFullYear();
+
+const themeToggle = document.getElementById("theme-toggle");
+
+// Verifica o tema salvo
+const savedTheme = localStorage.getItem("theme");
+
+if (savedTheme === "dark") {
+    document.body.classList.add("dark-mode");
+    themeToggle.textContent = "☀️";
+}
+
+// Alterna o tema
+themeToggle.addEventListener("click", () => {
+
+    document.body.classList.toggle("dark-mode");
+
+    const isDark = document.body.classList.contains("dark-mode");
+
+    themeToggle.textContent = isDark ? "☀️" : "🌙";
+
+    localStorage.setItem("theme", isDark ? "dark" : "light");
+
+});

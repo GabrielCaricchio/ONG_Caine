@@ -27,6 +27,7 @@ htmlcov/
 # Lockfiles extensos e segredos locais
 front/package-lock.json
 back/uv.lock
+uv.lock
 .env
 .env.*
 !.env.example

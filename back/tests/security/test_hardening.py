@@ -1,3 +1,7 @@
+import importlib
+import sys
+from pathlib import Path
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 
@@ -12,8 +16,8 @@ def test_production_safety_rejects_default_or_missing_secrets() -> None:
                 app_env="production",
                 pii_hash_salt="dev-only-salt-change-in-production",
                 admin_api_key="a-very-strong-admin-key-123456",
-                stripe_secret_key="sk_test_1234567890",
-                stripe_webhook_secret="whsec_1234567890",
+                stripe_secret_key="dummy-stripe-key-for-test",
+                stripe_webhook_secret="dummy-webhook-secret-for-test",
             )
         )
 
@@ -23,8 +27,8 @@ def test_production_safety_rejects_default_or_missing_secrets() -> None:
                 app_env="production",
                 pii_hash_salt="prod-random-salt-1234567890",
                 admin_api_key="",
-                stripe_secret_key="sk_test_1234567890",
-                stripe_webhook_secret="whsec_1234567890",
+                stripe_secret_key="dummy-stripe-key-for-test",
+                stripe_webhook_secret="dummy-webhook-secret-for-test",
             )
         )
 
@@ -101,3 +105,15 @@ async def test_hsts_header_present_in_production_and_errors_sanitized(tmp_path) 
             assert boom.json() == {"detail": "Erro interno inesperado."}
     finally:
         await app.state.db.dispose()
+
+
+def test_vercel_env_uses_tmp_sqlite_and_api_entrypoint_exports_app(monkeypatch) -> None:
+    monkeypatch.setenv("VERCEL", "1")
+    cfg = Settings()
+    assert cfg.database_url == "sqlite+aiosqlite:////tmp/ong_caine.db"
+
+    repo_root = str(Path(__file__).resolve().parents[3])
+    if repo_root not in sys.path:
+        sys.path.insert(0, repo_root)
+    mod = importlib.import_module("api.index")
+    assert hasattr(mod, "app")

@@ -1,21 +1,18 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "services": {
-    "frontend": {
-      "root": "front",
-      "rewrites": [
-        { "source": "/(.*)", "destination": "/index.html" }
-      ]
-    },
-    "backend": {
-      "root": "back",
-      "runtime": "container",
-      "entrypoint": "Dockerfile"
+  "framework": "vite",
+  "installCommand": "cd front && npm ci",
+  "buildCommand": "cd front && npm run build",
+  "outputDirectory": "front/dist",
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "back/app/**",
+      "excludeFiles": "{back/tests/**,back/.venv/**,front/**,docs/**,.env*,.agents/**,.github/**,scripts/**}"
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": { "service": "backend" } },
-    { "source": "/(.*)", "destination": { "service": "frontend" } }
+    { "source": "/api/(.*)", "destination": "/api/index.py" },
+    { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [
     {

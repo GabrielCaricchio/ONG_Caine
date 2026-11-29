@@ -11,6 +11,7 @@
 - [x] Docker Compose (`db` Postgres 17 + `backend` + `frontend` Nginx) e `readme.md` completo
 
 ## Última Verificação Executada (Verde)
+- Segurança & Vercel: Gitleaks `0 leaks` (com `.gitleaksignore` apenas para o commit anterior `5914122`), `vercel.json` migrado para Vite + `api/index.py` (Python 3.14 nativo) + `requirements.txt`
 - Hooks: `8/8` (`unittest`)
 - Back-end: `24/24` (`pytest`, cobertura `93.85%`), `ruff`, `mypy app` (23 arquivos), `bandit`, `validate_contract.py` (10 rotas OpenAPI / 8 requests Postman)
 - Front-end: `14/14` (`vitest` + `axe-core` em 5 arquivos), `eslint`, `vite build`

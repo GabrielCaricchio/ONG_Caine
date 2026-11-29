@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEFAULT_DEV_SALT = "dev-only-salt-change-in-production"
+_DEFAULT_SQLITE_URL = "sqlite+aiosqlite:///./ong_caine.db"
 
 
 class Settings(BaseSettings):
@@ -23,7 +25,13 @@ class Settings(BaseSettings):
     service_name: str = "ong-caine-api"
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     allowed_hosts: str = "*"
-    database_url: str = "sqlite+aiosqlite:///./ong_caine.db"
+    database_url: str = _DEFAULT_SQLITE_URL
+
+    @model_validator(mode="after")
+    def use_tmp_sqlite_on_vercel(self) -> Settings:
+        if os.getenv("VERCEL") == "1" and self.database_url == _DEFAULT_SQLITE_URL:
+            self.database_url = "sqlite+aiosqlite:////tmp/ong_caine.db"
+        return self
 
     payment_provider: Literal["stripe", "static_pix"] = "stripe"
     stripe_secret_key: str = ""

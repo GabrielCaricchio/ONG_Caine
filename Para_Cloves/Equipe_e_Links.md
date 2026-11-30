@@ -12,5 +12,5 @@ Equipe:
 Stack: Python (3.14), Fastapi (framework back-end python), node (24), react (framework front-end)
 
 slide no canva: https://canva.link/m23c2gq5wcxtlrc
-site na versel: https://backend-ldzd4ed6k-gabriel-team12.vercel.app/
+site na versel: https://ongcaine.vercel.app/
 repositorio: https://github.com/GabrielCaricchio/ONG_Caine

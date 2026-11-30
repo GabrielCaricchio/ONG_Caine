@@ -168,21 +168,6 @@ Esta tabela também descreve propriedades **observadas no código e nos testes**
 | Deploy | Configuração presente; operação não confirmada | Há `vercel.json` e Docker Compose; não foi verificado deploy de produção ativo nem credenciais reais. |
 | Conteúdo institucional oficial | Pendente de validação/insumos | O backlog aguarda documentos e textos confirmados pela organização; o conteúdo atual é do protótipo acadêmico. |
 
-## Segurança e privacidade (LGPD)
-
-| Controle observado | Evidência no repositório | Limite / cuidado |
-| --- | --- | --- |
-| Validação de assinatura de webhook | Stripe usa `Stripe-Signature`; eventos persistidos por ID para evitar reprocessamento | Testes de integração substituem o provedor por um mock; não comprovam uma transação real |
-| Proteção das rotas administrativas | Comparação em tempo constante de `X-Admin-Key`; painel não grava a chave em `localStorage` | É uma chave compartilhada, sem identidade individual, papéis ou trilha de auditoria por usuário |
-| Minimização/mascaramento | Contato e CPF mascarados; contato, CPF e e-mail têm hash HMAC em determinados campos | Nome e texto da mensagem de contato ficam em claro; nome/e-mail/CPF informados no fluxo de pagamento são encaminhados ao provedor, e o nome do doador é armazenado |
-| Redação de logs | Formatter remove padrões de CPF, e-mail e chaves Stripe | Redação por padrões não substitui revisão dos dados registrados e dos serviços de logs |
-| Headers e tráfego | API e Nginx definem alguns headers; Vercel configura CSP e, em produção, a API acrescenta HSTS | CSP está na configuração Vercel, não no middleware FastAPI; TLS depende da infraestrutura de hospedagem |
-| Limitação de abuso | Tamanho de corpo configurável e limite por IP/rota | O armazenamento do rate limit é em memória e não coordena múltiplas instâncias |
-| Segredos e ambiente | Configuração por variáveis; inicialização em produção valida salt, chave administrativa e credenciais do provedor | Valores padrão do Compose são apenas para desenvolvimento local; devem ser substituídos antes de qualquer exposição |
-| Consentimento | Formulário de contato e API rejeitam mensagem sem `lgpd_consent=true` | O fluxo de doação não contém esse campo de consentimento; o aceite do contato não comprova, por si só, base legal, transparência adequada, prazo de retenção ou atendimento a direitos dos titulares |
-
-Não há evidência no repositório de auditoria jurídica, certificação de acessibilidade ou declaração de conformidade com a LGPD. Antes de uso real, é necessário validar finalidade e textos com a organização, definir retenção/expurgo e processos para solicitações de titulares, proteger credenciais e revisar a implantação. Isso é uma recomendação de documentação, não um requisito legal já implementado.
-
 ## Testes
 
 | Arquivo/suíte | O que os testes verificam |

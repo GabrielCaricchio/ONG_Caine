@@ -2,7 +2,7 @@
 
 - **Fase Atual:** Concluído — Tema Claro/Escuro, i18n (`pt-BR`/`en`/`es`), Escala de Fonte, Máscara CPF Pix e Deploy Vercel `main`
 - **Branch Ativa:** `main`
-- **Último Commit Base:** `62cd06b`
+- **Último Commit Base:** `bfd0028`
 - **Planos Concluídos:** `implementation_plan.md`
 
 ## Progresso das Fases

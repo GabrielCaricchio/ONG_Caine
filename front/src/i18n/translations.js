@@ -23,7 +23,7 @@ export const TRANSLATIONS = {
       navAria: 'Navegação principal',
       openMenu: 'Abrir menu',
       closeMenu: 'Fechar menu',
-      cta: 'Apoie a ONG',
+      cta: 'Doar',
       nav: {
         inicio: 'Início',
         sobreNos: 'Sobre nós',
@@ -344,7 +344,7 @@ export const TRANSLATIONS = {
       navAria: 'Main navigation',
       openMenu: 'Open menu',
       closeMenu: 'Close menu',
-      cta: 'Support the NGO',
+      cta: 'Donate',
       nav: {
         inicio: 'Home',
         sobreNos: 'About us',
@@ -665,7 +665,7 @@ export const TRANSLATIONS = {
       navAria: 'Navegación principal',
       openMenu: 'Abrir menú',
       closeMenu: 'Cerrar menú',
-      cta: 'Apoya a la ONG',
+      cta: 'Donar',
       nav: {
         inicio: 'Inicio',
         sobreNos: 'Sobre nosotros',

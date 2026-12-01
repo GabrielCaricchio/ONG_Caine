@@ -99,6 +99,7 @@ describe('Theme, Language & Font Scale Controls', () => {
 
     const langSelect = screen.getByLabelText(/idioma/i);
     expect(langSelect).toHaveValue('pt-BR');
+    expect(screen.getByRole('link', { name: 'Doar' })).toBeInTheDocument();
 
     await user.selectOptions(langSelect, 'en');
     expect(document.documentElement.lang).toBe('en');
@@ -107,6 +108,7 @@ describe('Theme, Language & Font Scale Controls', () => {
       screen.getByRole('heading', { level: 1, name: /every person deserves space to/i })
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'How to help' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Donate' })).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText(/language/i), 'es');
     expect(document.documentElement.lang).toBe('es');
@@ -115,12 +117,14 @@ describe('Theme, Language & Font Scale Controls', () => {
       screen.getByRole('heading', { level: 1, name: /toda persona merece espacio para/i })
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Cómo ayudar' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Donar' })).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText(/idioma/i), 'pt-BR');
     expect(document.documentElement.lang).toBe('pt-BR');
     expect(
       screen.getByRole('heading', { level: 1, name: /toda pessoa merece espaço/i })
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Doar' })).toBeInTheDocument();
   });
 
   it('increases, resets, and decreases site font scale within safe bounds', async () => {

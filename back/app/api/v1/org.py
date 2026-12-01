@@ -23,6 +23,7 @@ class OrgInfoResponse(BaseModel):
     public_phone: str
     pix_only: bool
     payment_provider: str
+    pix_key: str = ""
 
 
 @router.get("/info", response_model=OrgInfoResponse)
@@ -41,4 +42,5 @@ async def get_org_info(request: Request) -> OrgInfoResponse:
         public_phone=settings.org_public_phone.strip(),
         pix_only=True,
         payment_provider=settings.payment_provider,
+        pix_key=settings.pix_key.strip(),
     )

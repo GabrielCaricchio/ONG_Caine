@@ -131,3 +131,62 @@ async def test_donation_lifecycle_and_idempotent_stripe_webhook(donation_client)
     status_resp = await donation_client.get(f"/api/v1/donations/{donation_id}/status")
     assert status_resp.status_code == 200
     assert status_resp.json()["status"] == "succeeded"
+
+
+async def test_pix_donation_returns_503_when_no_provider_configured(tmp_path) -> None:
+    db_file = tmp_path / "test_unconfigured.db"
+    settings = Settings(
+        app_env="test",
+        database_url=f"sqlite+aiosqlite:///{db_file}",
+        payment_provider="stripe",
+        stripe_secret_key="",
+        pix_key="",
+        pii_hash_salt="unit-test-salt",
+    )
+    app = create_app(settings=settings)
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app),
+            base_url="http://testserver",
+        ) as client:
+            resp = await client.post(
+                "/api/v1/donations/pix",
+                json={"amount_cents": 2000, "donor_cpf": "52998224725"},
+            )
+            assert resp.status_code == 503
+            assert "PIX_KEY" in resp.json()["detail"]
+    finally:
+        await app.state.db.dispose()
+
+
+async def test_pix_donation_falls_back_to_static_pix_when_pix_key_set(tmp_path) -> None:
+    db_file = tmp_path / "test_fallback.db"
+    settings = Settings(
+        app_env="test",
+        database_url=f"sqlite+aiosqlite:///{db_file}",
+        payment_provider="stripe",
+        stripe_secret_key="",
+        pix_key="chave-teste@ongcaine.org",
+        pii_hash_salt="unit-test-salt",
+    )
+    app = create_app(settings=settings)
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app),
+            base_url="http://testserver",
+        ) as client:
+            org_resp = await client.get("/api/v1/org/info")
+            assert org_resp.status_code == 200
+            assert org_resp.json()["pix_key"] == "chave-teste@ongcaine.org"
+
+            resp = await client.post(
+                "/api/v1/donations/pix",
+                json={"amount_cents": 2000, "donor_cpf": "52998224725"},
+            )
+            assert resp.status_code == 201
+            body = resp.json()
+            assert body["provider"] == "static_pix"
+            assert body["pix_copy_paste"].startswith("000201")
+            assert body["pix_key"] == "chave-teste@ongcaine.org"
+    finally:
+        await app.state.db.dispose()

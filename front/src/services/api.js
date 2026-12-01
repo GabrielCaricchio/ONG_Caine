@@ -10,8 +10,14 @@ function generateIdempotencyKey() {
 async function parseError(response, fallbackMessage) {
   try {
     const data = await response.json();
-    if (typeof data?.detail === 'string') {
+    if (typeof data?.detail === 'string' && data.detail.trim()) {
       return data.detail;
+    }
+    if (Array.isArray(data?.detail) && data.detail.length > 0) {
+      const firstMsg = data.detail[0]?.msg;
+      if (typeof firstMsg === 'string' && firstMsg.trim()) {
+        return firstMsg.replace(/^Value error,\s*/i, '');
+      }
     }
   } catch {
     // Ignore non-JSON error bodies

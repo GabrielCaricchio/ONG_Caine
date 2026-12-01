@@ -1,14 +1,21 @@
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { usePreferences } from '../hooks/usePreferences';
-import { createPixDonation, fetchDonationStatus } from '../services/api';
-import { extractCpfDigits, formatCpfInput } from '../utils/formatters';
+import { createPixDonation, fetchDonationStatus, fetchOrgInfo } from '../services/api';
+import {
+  copyTextToClipboard,
+  extractCpfDigits,
+  formatCpfInput,
+  isValidCpfDigits,
+} from '../utils/formatters';
 
 const PRESET_AMOUNTS = [
   { label: 'R$ 20', cents: 2000 },
   { label: 'R$ 50', cents: 5000 },
   { label: 'R$ 100', cents: 10000 },
 ];
+
+const ENV_PIX_KEY = (import.meta.env.VITE_PIX_KEY || '').trim();
 
 function isTrustedStripeQrUrl(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return false;
@@ -30,10 +37,29 @@ export default function PixDonationCard() {
   const [donorCpf, setDonorCpf] = useState('');
   const [donorName, setDonorName] = useState('');
   const [donorEmail, setDonorEmail] = useState('');
+  const [orgPixKey, setOrgPixKey] = useState(ENV_PIX_KEY);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedKey, setCopiedKey] = useState(false);
+  const [qrImgFailed, setQrImgFailed] = useState(false);
   const [charge, setCharge] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchOrgInfo()
+      .then((info) => {
+        if (active && info?.pix_key) {
+          setOrgPixKey(String(info.pix_key).trim());
+        }
+      })
+      .catch(() => {
+        // Keeps build-time env fallback if API is unreachable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!charge || charge.status !== 'pending' || charge.provider !== 'stripe') {
@@ -82,12 +108,17 @@ export default function PixDonationCard() {
       setError(t.pix.errCpf);
       return;
     }
+    if (!isValidCpfDigits(digits)) {
+      setError(t.pix.errInvalidCpf);
+      return;
+    }
     if (amountCents < 100) {
       setError(t.pix.errMinAmount);
       return;
     }
 
     setLoading(true);
+    setQrImgFailed(false);
     try {
       const result = await createPixDonation({
         amount_cents: amountCents,
@@ -103,11 +134,22 @@ export default function PixDonationCard() {
     }
   };
 
-  const handleCopy = async () => {
-    if (!charge?.pix_copy_paste || !navigator.clipboard) return;
-    await navigator.clipboard.writeText(charge.pix_copy_paste);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 3000);
+  const handleCopyCode = async () => {
+    if (!charge?.pix_copy_paste) return;
+    if (await copyTextToClipboard(charge.pix_copy_paste)) {
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 3000);
+    }
+  };
+
+  const activePixKey = (charge?.pix_key || orgPixKey || '').trim();
+
+  const handleCopyKey = async () => {
+    if (!activePixKey) return;
+    if (await copyTextToClipboard(activePixKey)) {
+      setCopiedKey(true);
+      setTimeout(() => setCopiedKey(false), 3000);
+    }
   };
 
   const hasError = Boolean(error);
@@ -120,7 +162,7 @@ export default function PixDonationCard() {
         ? t.pix.cpfHintComplete
         : t.pix.cpfHintProgress.replace('{count}', String(cpfDigitsCount));
   const cpfDescribedBy = hasError ? 'pix-cpf-hint pix-form-error' : 'pix-cpf-hint';
-  const trustedQrImg = charge && isTrustedStripeQrUrl(charge.qr_image_url);
+  const trustedQrImg = charge && !qrImgFailed && isTrustedStripeQrUrl(charge.qr_image_url);
 
   return (
     <section className="ca-pix" id="doar-pix" aria-labelledby="pix-heading">
@@ -233,6 +275,7 @@ export default function PixDonationCard() {
                     alt={t.pix.qrAlt}
                     width={200}
                     height={200}
+                    onError={() => setQrImgFailed(true)}
                   />
                 ) : (
                   <QRCodeSVG
@@ -257,12 +300,36 @@ export default function PixDonationCard() {
                   rows={3}
                   value={charge.pix_copy_paste}
                 />
-                <button type="button" className="btn btn--blue" onClick={handleCopy}>
-                  {copied ? t.pix.copied : t.pix.copyBtn}
+                <button type="button" className="btn btn--blue" onClick={handleCopyCode}>
+                  {copiedCode ? t.pix.copied : t.pix.copyBtn}
                 </button>
               </div>
             </div>
           )}
+
+          <div className="ca-pix__direct">
+            <h3 className="ca-pix__direct-title">{t.pix.pixKeyBoxTitle}</h3>
+            <p className="ca-pix__direct-subtitle">{t.pix.pixKeyBoxSubtitle}</p>
+
+            {activePixKey ? (
+              <div className="ca-pix__direct-row">
+                <label htmlFor="pix-direct-key-field">
+                  {t.pix.pixKeyLabel}
+                  <input
+                    id="pix-direct-key-field"
+                    type="text"
+                    readOnly
+                    value={activePixKey}
+                  />
+                </label>
+                <button type="button" className="btn btn--blue" onClick={handleCopyKey}>
+                  {copiedKey ? t.pix.pixKeyCopied : t.pix.pixKeyCopyBtn}
+                </button>
+              </div>
+            ) : (
+              <p className="ca-pix__direct-empty">{t.pix.pixKeyUnconfigured}</p>
+            )}
+          </div>
         </div>
       </div>
     </section>

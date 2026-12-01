@@ -229,6 +229,7 @@ export const TRANSLATIONS = {
       nameLabel: 'Nome (opcional)',
       emailLabel: 'E-mail para recibo (opcional)',
       errCpf: 'Informe um CPF válido com 11 dígitos para gerar o Pix.',
+      errInvalidCpf: 'CPF inválido. Confira os dígitos informados.',
       errMinAmount: 'O valor mínimo da doação é R$ 1,00.',
       errGeneric: 'Erro inesperado ao gerar o Pix.',
       submitting: 'Gerando Pix...',
@@ -240,6 +241,14 @@ export const TRANSLATIONS = {
       copyPasteLabel: 'Código Pix Copia e Cola',
       copied: 'Código copiado!',
       copyBtn: 'Copiar código Pix',
+      pixKeyBoxTitle: 'Ou pague copiando a chave Pix',
+      pixKeyBoxSubtitle:
+        'Se preferir transferir direto no aplicativo do seu banco, copie a chave Pix oficial abaixo.',
+      pixKeyLabel: 'Chave Pix para transferência',
+      pixKeyCopyBtn: 'Copiar chave Pix',
+      pixKeyCopied: 'Chave Pix copiada!',
+      pixKeyUnconfigured:
+        'Chave Pix direta ainda não configurada no servidor (variável PIX_KEY).',
     },
     contato: {
       eyebrow: 'Contato',
@@ -550,6 +559,7 @@ export const TRANSLATIONS = {
       nameLabel: 'Name (optional)',
       emailLabel: 'Receipt email (optional)',
       errCpf: 'Please enter a valid 11-digit CPF to generate Pix.',
+      errInvalidCpf: 'Invalid CPF. Please check the entered digits.',
       errMinAmount: 'Minimum donation amount is R$ 1.00.',
       errGeneric: 'Unexpected error while generating Pix.',
       submitting: 'Generating Pix...',
@@ -561,6 +571,14 @@ export const TRANSLATIONS = {
       copyPasteLabel: 'Pix Copy & Paste Code',
       copied: 'Code copied!',
       copyBtn: 'Copy Pix code',
+      pixKeyBoxTitle: 'Or pay by copying the Pix key',
+      pixKeyBoxSubtitle:
+        'If you prefer to transfer directly from your bank app, copy the official Pix key below.',
+      pixKeyLabel: 'Pix key for direct transfer',
+      pixKeyCopyBtn: 'Copy Pix key',
+      pixKeyCopied: 'Pix key copied!',
+      pixKeyUnconfigured:
+        'Direct Pix key is not configured on the server yet (PIX_KEY variable).',
     },
     contato: {
       eyebrow: 'Contact',
@@ -871,6 +889,7 @@ export const TRANSLATIONS = {
       nameLabel: 'Nombre (opcional)',
       emailLabel: 'Correo para recibo (opcional)',
       errCpf: 'Ingresa un CPF válido de 11 dígitos para generar el Pix.',
+      errInvalidCpf: 'CPF inválido. Verifica los dígitos ingresados.',
       errMinAmount: 'El monto mínimo de donación es R$ 1,00.',
       errGeneric: 'Error inesperado al generar el Pix.',
       submitting: 'Generando Pix...',
@@ -882,6 +901,14 @@ export const TRANSLATIONS = {
       copyPasteLabel: 'Código Pix Copiar y Pegar',
       copied: '¡Código copiado!',
       copyBtn: 'Copiar código Pix',
+      pixKeyBoxTitle: 'O paga copiando la clave Pix',
+      pixKeyBoxSubtitle:
+        'Si prefieres transferir directamente desde la app de tu banco, copia la clave Pix oficial abajo.',
+      pixKeyLabel: 'Clave Pix para transferencia',
+      pixKeyCopyBtn: 'Copiar clave Pix',
+      pixKeyCopied: '¡Clave Pix copiada!',
+      pixKeyUnconfigured:
+        'La clave Pix directa aún no está configurada en el servidor (variable PIX_KEY).',
     },
     contato: {
       eyebrow: 'Contacto',

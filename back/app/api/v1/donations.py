@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime
 from typing import Annotated
 from uuid import uuid4
 
+import stripe
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
@@ -13,9 +15,10 @@ from app.core.config import Settings
 from app.core.security import hash_pii, mask_document, validate_cpf
 from app.db.models import Donation
 from app.db.session import get_db_session
-from app.providers.factory import build_payment_gateway
+from app.providers.factory import build_payment_gateway, build_static_pix_gateway
 from app.providers.payment_port import PaymentGateway, PixChargeRequest
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/donations", tags=["donations"])
 
 
@@ -44,6 +47,7 @@ class PixDonationResponse(BaseModel):
     currency: str
     provider: str
     pix_copy_paste: str
+    pix_key: str | None = None
     qr_image_url: str | None
     expires_at: datetime | None
 
@@ -83,20 +87,42 @@ async def create_pix_donation(
             currency=existing.currency,
             provider=existing.provider,
             pix_copy_paste=existing.pix_copy_paste,
+            pix_key=settings.pix_key.strip() or None,
             qr_image_url=existing.qr_image_url,
             expires_at=existing.expires_at,
         )
 
-    gateway = get_payment_gateway(settings)
-    charge = gateway.create_pix_charge(
-        PixChargeRequest(
-            amount_cents=payload.amount_cents,
-            idempotency_key=idem,
-            donor_name=payload.donor_name.strip(),
-            donor_email=payload.donor_email.strip().lower(),
-            donor_tax_id=payload.donor_cpf,
-        )
+    charge_req = PixChargeRequest(
+        amount_cents=payload.amount_cents,
+        idempotency_key=idem,
+        donor_name=payload.donor_name.strip(),
+        donor_email=payload.donor_email.strip().lower(),
+        donor_tax_id=payload.donor_cpf,
     )
+
+    try:
+        gateway = get_payment_gateway(settings)
+        charge = gateway.create_pix_charge(charge_req)
+    except stripe.StripeError as exc:
+        if not settings.pix_key.strip():
+            logger.warning(
+                "Stripe Pix unavailable (%s) and no PIX_KEY configured.",
+                type(exc).__name__,
+            )
+            raise HTTPException(
+                status_code=502,
+                detail="Nao foi possivel gerar a cobranca Pix via Stripe no momento.",
+            ) from exc
+        logger.warning("Stripe Pix failed (%s); falling back to static_pix.", type(exc).__name__)
+        charge = build_static_pix_gateway(settings).create_pix_charge(charge_req)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Pagamento Pix indisponivel: "
+                "configure STRIPE_SECRET_KEY ou PIX_KEY no ambiente."
+            ),
+        ) from exc
 
     donation = Donation(
         amount_cents=payload.amount_cents,
@@ -130,6 +156,7 @@ async def create_pix_donation(
         currency=donation.currency,
         provider=donation.provider,
         pix_copy_paste=donation.pix_copy_paste,
+        pix_key=settings.pix_key.strip() or None,
         qr_image_url=donation.qr_image_url,
         expires_at=donation.expires_at,
     )

@@ -3,12 +3,52 @@ from __future__ import annotations
 import os
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEFAULT_DEV_SALT = "dev-only-salt-change-in-production"
 _DEFAULT_SQLITE_URL = "sqlite+aiosqlite:///./ong_caine.db"
+
+
+def _clean_env_str(value: object) -> object:
+    if not isinstance(value, str):
+        return value
+    cleaned = value.strip()
+    if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] and cleaned[0] in {"'", '"'}:
+        cleaned = cleaned[1:-1].strip()
+    return cleaned
+
+
+def _normalize_database_url(raw_url: str) -> str:
+    url = str(_clean_env_str(raw_url))
+    if url.startswith("postgres://"):
+        url = "postgresql+asyncpg://" + url[len("postgres://") :]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+asyncpg://" + url[len("postgresql://") :]
+
+    if not url.startswith("postgresql+asyncpg://"):
+        return url
+
+    parts = urlsplit(url)
+    if not parts.query:
+        return url
+    filtered_params: list[tuple[str, str]] = []
+    has_ssl = False
+    for key, val in parse_qsl(parts.query, keep_blank_values=True):
+        lower = key.lower()
+        if lower == "channel_binding":
+            continue
+        if lower == "sslmode":
+            if not has_ssl:
+                filtered_params.append(("ssl", val))
+                has_ssl = True
+            continue
+        if lower == "ssl":
+            has_ssl = True
+        filtered_params.append((key, val))
+    return urlunsplit(parts._replace(query=urlencode(filtered_params)))
 
 
 class Settings(BaseSettings):
@@ -26,12 +66,6 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     allowed_hosts: str = "*"
     database_url: str = _DEFAULT_SQLITE_URL
-
-    @model_validator(mode="after")
-    def use_tmp_sqlite_on_vercel(self) -> Settings:
-        if os.getenv("VERCEL") == "1" and self.database_url == _DEFAULT_SQLITE_URL:
-            self.database_url = "sqlite+aiosqlite:////tmp/ong_caine.db"
-        return self
 
     payment_provider: Literal["stripe", "static_pix"] = "stripe"
     stripe_secret_key: str = ""
@@ -54,6 +88,39 @@ class Settings(BaseSettings):
     org_public_email: str = ""
     org_public_phone: str = ""
 
+    @field_validator("app_env", "payment_provider", mode="before")
+    @classmethod
+    def normalize_enum_env(cls, value: object) -> object:
+        cleaned = _clean_env_str(value)
+        return cleaned.lower() if isinstance(cleaned, str) else cleaned
+
+    @field_validator(
+        "allowed_origins",
+        "allowed_hosts",
+        "stripe_secret_key",
+        "stripe_webhook_secret",
+        "pix_key",
+        "pii_hash_salt",
+        "admin_api_key",
+        mode="before",
+    )
+    @classmethod
+    def strip_quotes_and_whitespace(cls, value: object) -> object:
+        return _clean_env_str(value)
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def normalize_db_url(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+        return _normalize_database_url(value)
+
+    @model_validator(mode="after")
+    def use_tmp_sqlite_on_vercel(self) -> Settings:
+        if os.getenv("VERCEL") == "1" and self.database_url == _DEFAULT_SQLITE_URL:
+            self.database_url = "sqlite+aiosqlite:////tmp/ong_caine.db"
+        return self
+
     @property
     def cors_origins(self) -> list[str]:
         return [origin.strip() for origin in self.allowed_origins.split(",") if origin.strip()]
@@ -70,8 +137,9 @@ class Settings(BaseSettings):
         if len(self.admin_api_key.strip()) < 16:
             raise RuntimeError("ADMIN_API_KEY insegura ou ausente em producao.")
         if self.payment_provider == "stripe":
-            if not self.stripe_secret_key or not self.stripe_webhook_secret:
-                raise RuntimeError("Credenciais Stripe obrigatorias em producao.")
+            has_stripe = bool(self.stripe_secret_key and self.stripe_webhook_secret)
+            if not has_stripe and not self.pix_key.strip():
+                raise RuntimeError("Credenciais Stripe ou PIX_KEY obrigatorias em producao.")
         elif not self.pix_key.strip():
             raise RuntimeError("PIX_KEY obrigatoria em producao no modo static_pix.")
 

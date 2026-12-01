@@ -133,32 +133,12 @@ describe('Pix Donation Flow on ComoAjudar', () => {
     expect(JSON.parse(init.body).donor_cpf).toBe('52998224725');
   });
 
-  it('displays configured Pix key and copies it to clipboard when clicking copy Pix key button', async () => {
-    const user = userEvent.setup();
-    const writeTextMock = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText: writeTextMock },
-    });
-
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          pix_key: 'pix-ong@example.org',
-        }),
-      })
-    );
-
+  it('does not render the direct Pix key transfer section in the UI', () => {
     render(<ComoAjudar />);
 
-    const keyInput = await screen.findByLabelText(/Chave Pix para transferência/i);
-    expect(keyInput).toHaveValue('pix-ong@example.org');
-
-    await user.click(screen.getByRole('button', { name: /Copiar chave Pix/i }));
-    expect(writeTextMock).toHaveBeenCalledWith('pix-ong@example.org');
-    expect(screen.getByRole('button', { name: /Chave Pix copiada!/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Ou pague copiando a chave Pix/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Chave Pix para transferência/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Copiar chave Pix/i })).not.toBeInTheDocument();
   });
 
   it('falls back to local SVG QR code if Stripe qr_image_url fails to load', async () => {

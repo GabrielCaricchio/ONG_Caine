@@ -2,7 +2,7 @@
 
 - **Fase Atual:** Concluído — Correção de geração Pix/QR Code, fallback `PIX_KEY` e cópia direta de chave Pix
 - **Branch Ativa:** `main`
-- **Último Commit Base:** `6452e1d`
+- **Último Commit Base:** `61ff1f3`
 - **Planos Concluídos:** `implementation_plan.md`
 
 ## Progresso das Fases

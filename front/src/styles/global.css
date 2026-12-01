@@ -13,14 +13,60 @@
   --blue-soft: #e8effa;
   --bg-soft: #f3f6fb;
   --white: #ffffff;
+  --surface: #ffffff;
+  --surface-alt: #f3f6fb;
+  --surface-card: #ffffff;
+  --surface-input: #ffffff;
+  --surface-hero: linear-gradient(135deg, #f4f8ff 0%, #e6eefc 100%);
+  --heading: #0b2a5b;
   --text: #1c3358;
   --text-muted: #5a6b86;
+  --link-accent: #1a4a94;
+  --alert-text: #a31023;
+  --success-text: #0f5f32;
   --border: #e3e9f2;
+  --border-input: #c9d5e8;
+  --btn-navy-bg: #0b2a5b;
+  --btn-blue-bg: #1a4a94;
+  --chip-bg: #ffffff;
+  --chip-border: #1a4a94;
+  --chip-text: #0b2a5b;
+  --chip-selected-bg: #0b2a5b;
+  --chip-selected-text: #ffffff;
+  --qr-surface: #ffffff;
 
   --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial,
     sans-serif;
   --container: 1286px;
   --gutter: clamp(20px, 5.3vw, 77px);
+}
+
+:root[data-theme='dark'] {
+  --pink-soft: #2e1924;
+  --blue-soft: #162847;
+  --bg-soft: #131f35;
+  --surface: #0d1524;
+  --surface-alt: #131f35;
+  --surface-card: #182640;
+  --surface-input: #101b2e;
+  --surface-hero: linear-gradient(135deg, #101c33 0%, #162647 100%);
+  --heading: #f1f5fc;
+  --text: #e2eaf7;
+  --text-muted: #b4c2d9;
+  --link-accent: #8bb8ff;
+  --alert-text: #ff8a98;
+  --success-text: #7be3a2;
+  --border: #2a3b5c;
+  --border-input: #3b517a;
+  --btn-navy-bg: #1e4fa3;
+  --btn-blue-bg: #1e4fa3;
+  --red-accent: #ff6b7d;
+  --chip-bg: #182640;
+  --chip-border: #8bb8ff;
+  --chip-text: #f1f5fc;
+  --chip-selected-bg: #8bb8ff;
+  --chip-selected-text: #0b1629;
+  --qr-surface: #ffffff;
 }
 
 *,
@@ -37,10 +83,11 @@ body {
   margin: 0;
   font-family: var(--font);
   color: var(--text);
-  background: var(--white);
+  background: var(--surface);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 h1,
@@ -81,7 +128,7 @@ svg {
   z-index: 200;
   padding: 12px 20px;
   border-radius: 8px;
-  background: var(--navy);
+  background: var(--btn-navy-bg);
   color: var(--white);
   font-weight: 700;
 }
@@ -116,7 +163,7 @@ svg {
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--blue);
+  color: var(--link-accent);
 }
 
 .btn {
@@ -142,7 +189,7 @@ svg {
 }
 
 .btn--navy {
-  background: var(--navy);
+  background: var(--btn-navy-bg);
 }
 
 .btn--red {
@@ -150,7 +197,7 @@ svg {
 }
 
 .btn--blue {
-  background: var(--blue);
+  background: var(--btn-blue-bg);
 }
 
 .btn--magenta {
@@ -187,6 +234,7 @@ svg {
     scroll-behavior: auto;
   }
 
+  body,
   .btn {
     transition: none;
   }

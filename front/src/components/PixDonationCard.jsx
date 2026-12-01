@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import { usePreferences } from '../hooks/usePreferences';
 import { createPixDonation, fetchDonationStatus } from '../services/api';
+import { extractCpfDigits, formatCpfInput } from '../utils/formatters';
 
 const PRESET_AMOUNTS = [
   { label: 'R$ 20', cents: 2000 },
@@ -22,6 +24,7 @@ function isTrustedStripeQrUrl(rawUrl) {
 }
 
 export default function PixDonationCard() {
+  const { t } = usePreferences();
   const [amountCents, setAmountCents] = useState(5000);
   const [customReais, setCustomReais] = useState('50');
   const [donorCpf, setDonorCpf] = useState('');
@@ -66,16 +69,21 @@ export default function PixDonationCard() {
     }
   };
 
+  const handleCpfChange = (event) => {
+    setDonorCpf(formatCpfInput(event.target.value));
+    if (error) setError('');
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
-    const digits = donorCpf.replace(/\D/g, '');
+    const digits = extractCpfDigits(donorCpf);
     if (digits.length !== 11) {
-      setError('Informe um CPF válido com 11 dígitos para gerar o Pix.');
+      setError(t.pix.errCpf);
       return;
     }
     if (amountCents < 100) {
-      setError('O valor mínimo da doação é R$ 1,00.');
+      setError(t.pix.errMinAmount);
       return;
     }
 
@@ -89,7 +97,7 @@ export default function PixDonationCard() {
       });
       setCharge(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro inesperado ao gerar o Pix.');
+      setError(err instanceof Error ? err.message : t.pix.errGeneric);
     } finally {
       setLoading(false);
     }
@@ -103,6 +111,15 @@ export default function PixDonationCard() {
   };
 
   const hasError = Boolean(error);
+  const cpfDigitsCount = extractCpfDigits(donorCpf).length;
+  const isCpfComplete = cpfDigitsCount === 11;
+  const cpfHint =
+    cpfDigitsCount === 0
+      ? t.pix.cpfHintEmpty
+      : isCpfComplete
+        ? t.pix.cpfHintComplete
+        : t.pix.cpfHintProgress.replace('{count}', String(cpfDigitsCount));
+  const cpfDescribedBy = hasError ? 'pix-cpf-hint pix-form-error' : 'pix-cpf-hint';
   const trustedQrImg = charge && isTrustedStripeQrUrl(charge.qr_image_url);
 
   return (
@@ -110,18 +127,16 @@ export default function PixDonationCard() {
       <div className="container">
         <div className="ca-pix__box">
           <div className="ca-pix__head">
-            <p className="eyebrow">Doação exclusiva via Pix</p>
+            <p className="eyebrow">{t.pix.eyebrow}</p>
             <h2 className="ca-section-title" id="pix-heading">
-              Contribua agora com segurança
+              {t.pix.heading}
             </h2>
-            <p className="ca-section-subtitle">
-              Pagamento processado exclusivamente via Pix em reais (BRL), sem taxas extras no formulário.
-            </p>
+            <p className="ca-section-subtitle">{t.pix.subtitle}</p>
           </div>
 
           <form className="ca-pix__form" onSubmit={handleSubmit} noValidate>
             <fieldset className="ca-pix__presets">
-              <legend>Escolha o valor da contribuição</legend>
+              <legend>{t.pix.presetLegend}</legend>
               <div className="ca-pix__preset-row">
                 {PRESET_AMOUNTS.map((item) => (
                   <button
@@ -139,7 +154,7 @@ export default function PixDonationCard() {
 
             <div className="ca-pix__fields">
               <label htmlFor="pix-custom-amount">
-                Outro valor (R$)
+                {t.pix.customAmountLabel}
                 <input
                   id="pix-custom-amount"
                   type="number"
@@ -153,22 +168,30 @@ export default function PixDonationCard() {
               </label>
 
               <label htmlFor="pix-donor-cpf">
-                CPF do doador (exigido para Pix)
+                {t.pix.cpfLabel}
                 <input
                   id="pix-donor-cpf"
                   type="text"
                   inputMode="numeric"
-                  placeholder="000.000.000-00"
+                  autoComplete="off"
+                  maxLength={14}
+                  placeholder={t.pix.cpfPlaceholder}
                   value={donorCpf}
-                  onChange={(e) => setDonorCpf(e.target.value)}
+                  onChange={handleCpfChange}
                   aria-invalid={hasError ? 'true' : undefined}
-                  aria-describedby={hasError ? 'pix-form-error' : undefined}
+                  aria-describedby={cpfDescribedBy}
                   required
                 />
+                <span
+                  id="pix-cpf-hint"
+                  className={`ca-pix__cpf-hint${isCpfComplete ? ' is-complete' : ''}`}
+                >
+                  {cpfHint}
+                </span>
               </label>
 
               <label htmlFor="pix-donor-name">
-                Nome (opcional)
+                {t.pix.nameLabel}
                 <input
                   id="pix-donor-name"
                   type="text"
@@ -179,7 +202,7 @@ export default function PixDonationCard() {
               </label>
 
               <label htmlFor="pix-donor-email">
-                E-mail para recibo (opcional)
+                {t.pix.emailLabel}
                 <input
                   id="pix-donor-email"
                   type="email"
@@ -197,7 +220,7 @@ export default function PixDonationCard() {
             )}
 
             <button type="submit" className="btn btn--navy" disabled={loading}>
-              {loading ? 'Gerando Pix...' : 'Gerar QR Code Pix'}
+              {loading ? t.pix.submitting : t.pix.submit}
             </button>
           </form>
 
@@ -207,7 +230,7 @@ export default function PixDonationCard() {
                 {trustedQrImg ? (
                   <img
                     src={charge.qr_image_url}
-                    alt="QR Code Pix para doação à ONG CAINE"
+                    alt={t.pix.qrAlt}
                     width={200}
                     height={200}
                   />
@@ -215,21 +238,19 @@ export default function PixDonationCard() {
                   <QRCodeSVG
                     value={charge.pix_copy_paste}
                     size={200}
-                    title="QR Code Pix para doação à ONG CAINE"
+                    title={t.pix.qrAlt}
                   />
                 )}
               </div>
 
               <div className="ca-pix__copy">
                 <p className="ca-pix__status">
-                  Status:{' '}
+                  {t.pix.statusLabel}{' '}
                   <strong>
-                    {charge.status === 'succeeded'
-                      ? 'Doação confirmada! Muito obrigado.'
-                      : 'Aguardando pagamento Pix'}
+                    {charge.status === 'succeeded' ? t.pix.statusPaid : t.pix.statusPending}
                   </strong>
                 </p>
-                <label htmlFor="pix-copy-paste-field">Código Pix Copia e Cola</label>
+                <label htmlFor="pix-copy-paste-field">{t.pix.copyPasteLabel}</label>
                 <textarea
                   id="pix-copy-paste-field"
                   readOnly
@@ -237,7 +258,7 @@ export default function PixDonationCard() {
                   value={charge.pix_copy_paste}
                 />
                 <button type="button" className="btn btn--blue" onClick={handleCopy}>
-                  {copied ? 'Código copiado!' : 'Copiar código Pix'}
+                  {copied ? t.pix.copied : t.pix.copyBtn}
                 </button>
               </div>
             </div>

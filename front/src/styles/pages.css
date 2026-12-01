@@ -1,7 +1,7 @@
 /* Estilos compartilhados para páginas institucionais, Transparência e Equipe */
 
 .pg-hero {
-  background: linear-gradient(135deg, #f4f8ff 0%, #e6eefc 100%);
+  background: var(--surface-hero);
   padding: clamp(44px, 6vw, 76px) 0;
 }
 
@@ -11,7 +11,7 @@
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.02em;
-  color: var(--navy);
+  color: var(--heading);
 }
 
 .pg-lead {
@@ -27,7 +27,7 @@
 }
 
 .pg-section--soft {
-  background: var(--bg-soft);
+  background: var(--surface-alt);
 }
 
 .pg-grid {
@@ -38,7 +38,7 @@
 }
 
 .pg-card {
-  background: #ffffff;
+  background: var(--surface-card);
   border: 1px solid var(--border);
   border-radius: 24px;
   padding: clamp(22px, 3vw, 32px);
@@ -49,14 +49,14 @@
 
 .pg-card--soft {
   background: var(--blue-soft);
-  border-color: transparent;
+  border-color: var(--border);
 }
 
 .pg-card h2,
 .pg-card h3 {
   font-size: 1.25rem;
   font-weight: 800;
-  color: var(--navy);
+  color: var(--heading);
 }
 
 .pg-card p {
@@ -67,7 +67,7 @@
 .pg-metric {
   font-size: clamp(1.8rem, 3.2vw, 2.5rem);
   font-weight: 800;
-  color: var(--navy);
+  color: var(--heading);
 }
 
 .pg-actions {
@@ -82,7 +82,7 @@
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background: #ffffff;
+  background: var(--surface-card);
 }
 
 .pg-table {
@@ -97,11 +97,12 @@
 .pg-table td {
   padding: 12px 16px;
   border-bottom: 1px solid var(--border);
+  color: var(--text);
 }
 
 .pg-table th {
-  background: var(--bg-soft);
-  color: var(--navy);
+  background: var(--surface-alt);
+  color: var(--heading);
   font-weight: 700;
 }
 
@@ -117,13 +118,15 @@
   flex-direction: column;
   gap: 8px;
   font-weight: 600;
-  color: var(--navy);
+  color: var(--heading);
 }
 
 .pg-admin-form input {
   padding: 12px 14px;
   border-radius: 12px;
-  border: 1px solid #c9d5e8;
+  border: 1px solid var(--border-input);
+  background: var(--surface-input);
+  color: var(--text);
   font-family: inherit;
   font-size: 0.95rem;
 }
@@ -131,7 +134,7 @@
 .pg-alert {
   margin-top: 16px;
   font-weight: 700;
-  color: var(--red-dark);
+  color: var(--alert-text);
 }
 
 @media (max-width: 600px) {

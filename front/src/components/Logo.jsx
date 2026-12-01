@@ -1,12 +1,12 @@
-import { ORG } from '../config/siteConfig';
+import { usePreferences } from '../hooks/usePreferences';
 
-function LogoMark() {
+function LogoMark({ ariaLabel }) {
   return (
     <svg
       className="logo__mark"
       viewBox="0 0 48 48"
       role="img"
-      aria-label="Símbolo da ONG CAINE"
+      aria-label={ariaLabel}
     >
       <circle cx="24" cy="24" r="23" fill="#e8203a" />
       {/* coração branco */}
@@ -31,15 +31,17 @@ function LogoMark() {
 }
 
 export default function Logo() {
+  const { t } = usePreferences();
+
   return (
     <span className="logo">
-      <LogoMark />
+      <LogoMark ariaLabel={t.logo.markAria} />
       <span className="logo__text">
         <span className="logo__wordmark">
           <span className="logo__ong">ong</span>
           <span className="logo__caine">caine</span>
         </span>
-        <span className="logo__tagline">{ORG.tagline}</span>
+        <span className="logo__tagline">{t.logo.tagline}</span>
       </span>
     </span>
   );

@@ -19,12 +19,12 @@ export const ROUTES = {
 };
 
 export const NAV_ITEMS = [
-  { label: 'Início', path: ROUTES.inicio },
-  { label: 'Sobre nós', path: ROUTES.sobreNos },
-  { label: 'Projetos', path: ROUTES.projetos },
-  { label: 'Transparência', path: ROUTES.transparencia },
-  { label: 'Como ajudar', path: ROUTES.comoAjudar },
-  { label: 'Contato', path: ROUTES.contato },
+  { key: 'inicio', label: 'Início', path: ROUTES.inicio },
+  { key: 'sobreNos', label: 'Sobre nós', path: ROUTES.sobreNos },
+  { key: 'projetos', label: 'Projetos', path: ROUTES.projetos },
+  { key: 'transparencia', label: 'Transparência', path: ROUTES.transparencia },
+  { key: 'comoAjudar', label: 'Como ajudar', path: ROUTES.comoAjudar },
+  { key: 'contato', label: 'Contato', path: ROUTES.contato },
 ];
 
 export const SOCIAL = {

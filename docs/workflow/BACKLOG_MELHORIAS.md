@@ -11,3 +11,4 @@ Itens identificados automaticamente durante desenvolvimento, revisão e auditori
 | IMP-005 | Conteúdo | Popular `documentos/` com estatuto/requisitos reais da ONG CAINE assim que fornecidos e ajustar textos institucionais finais | Média | Aguardando usuário |
 | IMP-006 | Back-end/DB | Adicionar Alembic migrations formais antes de rodar em PostgreSQL de produção | Média | Pendente |
 | IMP-007 | Front-end | Exibir resumo de transparência também em destaque na página `Como ajudar` | Baixa | Pendente |
+| IMP-008 | DevOps/Vercel | Configurar `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` (ou `PAYMENT_PROVIDER=static_pix` + `PIX_KEY`) no projeto `ongcaine` da Vercel e avaliar remoção do projeto vazio `ong-caine` | Alta | Pendente (aguarda credenciais do usuário) |

@@ -21,22 +21,24 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - name: Check Vercel secrets
+      - name: Deploy to Vercel Production
         run: |
-          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
-            echo "Missing VERCEL_TOKEN, VERCEL_ORG_ID, or VERCEL_PROJECT_ID repository secrets."
-            exit 1
+          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
+            npm install -g vercel@latest
+            vercel pull --yes --environment=production
+            vercel build --prod
+            vercel deploy --prebuilt --prod
+          elif [ -n "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            curl -fsS -X POST "$VERCEL_DEPLOY_HOOK_URL"
+            echo ""
+            echo "Triggered Vercel production Deploy Hook."
+          else
+            echo "Vercel Git Integration for GabrielCaricchio/ONG_Caine (project ongcaine) deploys pushes to main automatically."
+            echo "Optional: set VERCEL_TOKEN + VERCEL_ORG_ID + VERCEL_PROJECT_ID (or VERCEL_DEPLOY_HOOK_URL) to trigger deploys from GitHub Actions."
           fi
-      - name: Install Vercel CLI
-        run: npm install -g vercel@48
-      - name: Pull Vercel production environment
-        run: vercel pull --yes --environment=production
-      - name: Build Vercel artifacts
-        run: vercel build --prod
-      - name: Deploy prebuilt production to Vercel
-        run: vercel deploy --prebuilt --prod

@@ -2,7 +2,9 @@ import { useEffect, useRef } from 'react';
 import Footer from './components/Footer';
 import Header from './components/Header';
 import { ROUTES } from './config/siteConfig';
+import { PreferencesProvider } from './context/PreferencesContext';
 import { useHashRoute } from './hooks/useHashRoute';
+import { usePreferences } from './hooks/usePreferences';
 import ComoAjudar from './pages/ComoAjudar';
 import Contato from './pages/Contato';
 import Equipe from './pages/Equipe';
@@ -12,30 +14,21 @@ import SobreNos from './pages/SobreNos';
 import Transparencia from './pages/Transparencia';
 
 const PAGES = {
-  [ROUTES.inicio]: Inicio,
-  [ROUTES.sobreNos]: SobreNos,
-  [ROUTES.projetos]: Projetos,
-  [ROUTES.transparencia]: Transparencia,
-  [ROUTES.comoAjudar]: ComoAjudar,
-  [ROUTES.contato]: Contato,
-  [ROUTES.equipe]: Equipe,
+  [ROUTES.inicio]: { Component: Inicio, key: 'inicio' },
+  [ROUTES.sobreNos]: { Component: SobreNos, key: 'sobreNos' },
+  [ROUTES.projetos]: { Component: Projetos, key: 'projetos' },
+  [ROUTES.transparencia]: { Component: Transparencia, key: 'transparencia' },
+  [ROUTES.comoAjudar]: { Component: ComoAjudar, key: 'comoAjudar' },
+  [ROUTES.contato]: { Component: Contato, key: 'contato' },
+  [ROUTES.equipe]: { Component: Equipe, key: 'equipe' },
 };
 
-const PAGE_TITLES = {
-  [ROUTES.inicio]: 'ONG CAINE — Inclusão, acolhimento e oportunidades',
-  [ROUTES.sobreNos]: 'Sobre nós — ONG CAINE',
-  [ROUTES.projetos]: 'Projetos — ONG CAINE',
-  [ROUTES.transparencia]: 'Transparência — ONG CAINE',
-  [ROUTES.comoAjudar]: 'Como ajudar — ONG CAINE',
-  [ROUTES.contato]: 'Contato — ONG CAINE',
-  [ROUTES.equipe]: 'Painel da Equipe — ONG CAINE',
-};
-
-export default function App() {
+function AppShell() {
   const route = useHashRoute();
+  const { t } = usePreferences();
   const currentPath = PAGES[route] ? route : ROUTES.inicio;
-  const Page = PAGES[currentPath];
-  const pageTitle = PAGE_TITLES[currentPath] || PAGE_TITLES[ROUTES.inicio];
+  const { Component: Page, key: routeKey } = PAGES[currentPath];
+  const pageTitle = t.titles[routeKey] || t.titles.inicio;
   const mainRef = useRef(null);
   const initialRenderRef = useRef(true);
 
@@ -52,7 +45,7 @@ export default function App() {
   return (
     <>
       <a className="skip-link" href="#conteudo-principal">
-        Pular para o conteúdo principal
+        {t.skipLink}
       </a>
       <div className="sr-only" aria-live="polite">
         {pageTitle}
@@ -63,5 +56,13 @@ export default function App() {
       </main>
       <Footer />
     </>
+  );
+}
+
+export default function App() {
+  return (
+    <PreferencesProvider>
+      <AppShell />
+    </PreferencesProvider>
   );
 }

@@ -1,4 +1,7 @@
+import { usePreferences } from '../hooks/usePreferences';
+
 export default function SocialCard({ icon, title, description, buttonLabel, variant, href }) {
+  const { t } = usePreferences();
   const hasLink = Boolean(href);
 
   return (
@@ -16,7 +19,7 @@ export default function SocialCard({ icon, title, description, buttonLabel, vari
           {buttonLabel}
         </a>
       ) : (
-        <span className="social-card__soon">Canal em atualização</span>
+        <span className="social-card__soon">{t.socialCard.soon}</span>
       )}
     </article>
   );

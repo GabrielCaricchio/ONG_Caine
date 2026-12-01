@@ -57,7 +57,7 @@
   font-size: clamp(1.5rem, 2.4vw, 1.9rem);
   font-weight: 800;
   letter-spacing: -0.01em;
-  color: var(--navy);
+  color: var(--heading);
 }
 
 .ct-cards {
@@ -74,7 +74,7 @@
   padding: clamp(24px, 2.4vw, 32px);
   border: 1px solid var(--border);
   border-radius: 28px;
-  background: var(--white);
+  background: var(--surface-card);
 }
 
 .social-card__icon {
@@ -91,7 +91,7 @@
   margin-top: 28px;
   font-size: 1.4rem;
   font-weight: 800;
-  color: var(--navy);
+  color: var(--heading);
 }
 
 .social-card__text {
@@ -99,20 +99,17 @@
   max-width: 280px;
   font-size: 0.92rem;
   line-height: 1.6;
+  margin-bottom: 32px;
 }
 
 .social-card .btn {
   margin-top: auto;
 }
 
-.social-card__text {
-  margin-bottom: 32px;
-}
-
 /* ---------- Como podemos ajudar ---------- */
 
 .ct-help {
-  background: var(--bg-soft);
+  background: var(--surface-alt);
   padding: clamp(48px, 5vw, 72px) 0 clamp(48px, 5vw, 72px);
 }
 
@@ -134,7 +131,7 @@
   font-weight: 800;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  color: var(--navy);
+  color: var(--heading);
 }
 
 .ct-help__text {
@@ -148,7 +145,7 @@
   margin-top: 16px;
   font-size: 0.95rem;
   font-weight: 600;
-  color: var(--blue);
+  color: var(--link-accent);
 }
 
 .ct-topics li {
@@ -168,7 +165,7 @@
 .ct-topic__title {
   font-size: 1.1rem;
   font-weight: 800;
-  color: var(--navy);
+  color: var(--heading);
 }
 
 .ct-topic__text {
@@ -206,18 +203,17 @@
   }
 }
 
-
 /* ---------- Formulário de Contato (LGPD) ---------- */
 
 .ct-form-section {
   padding: clamp(40px, 5vw, 72px) 0;
-  background: var(--bg-soft);
+  background: var(--surface-alt);
 }
 
 .ct-form-card {
   max-width: 720px;
   margin-inline: auto;
-  background: #ffffff;
+  background: var(--surface-card);
   border: 1px solid var(--border);
   border-radius: 28px;
   padding: clamp(24px, 4vw, 44px);
@@ -235,7 +231,7 @@
   gap: 8px;
   font-size: 0.92rem;
   font-weight: 600;
-  color: var(--navy);
+  color: var(--heading);
 }
 
 .ct-form input,
@@ -243,10 +239,10 @@
 .ct-form textarea {
   padding: 12px 14px;
   border-radius: 12px;
-  border: 1px solid #c9d5e8;
+  border: 1px solid var(--border-input);
   font-family: inherit;
   font-size: 0.95rem;
-  background: #fff;
+  background: var(--surface-input);
   color: var(--text);
 }
 
@@ -270,7 +266,7 @@
   padding: 0 18px;
   border-radius: 999px;
   background: var(--blue-soft);
-  color: var(--navy);
+  color: var(--heading);
   font-weight: 700;
   font-size: 0.9rem;
 }
@@ -287,9 +283,9 @@
 }
 
 .ct-feedback--error {
-  color: var(--red-dark);
+  color: var(--alert-text);
 }
 
 .ct-feedback--ok {
-  color: var(--navy);
+  color: var(--success-text);
 }

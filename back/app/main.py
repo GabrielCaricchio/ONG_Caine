@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -8,6 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 
 from app.api.v1.admin import router as admin_router
 from app.api.v1.contact import router as contact_router
@@ -17,7 +19,7 @@ from app.api.v1.org import router as org_router
 from app.api.v1.transparency import router as transparency_router
 from app.api.v1.webhooks import router as webhooks_router
 from app.core.config import Settings, get_settings
-from app.core.logging import configure_logging
+from app.core.logging import configure_logging, redact_pii
 from app.core.security import (
     RateLimitMiddleware,
     RequestSizeLimitMiddleware,
@@ -26,6 +28,31 @@ from app.core.security import (
 from app.db.session import DatabaseManager
 
 logger = logging.getLogger(__name__)
+
+
+def _create_degraded_app(exc: Exception) -> FastAPI:
+    if isinstance(exc, ValidationError):
+        fields = ", ".join(str(err.get("loc", ("config",))[-1]) for err in exc.errors())
+        detail = f"Configuracao invalida nas variaveis de ambiente: {fields}."
+    elif isinstance(exc, RuntimeError):
+        detail = redact_pii(str(exc))
+    else:
+        detail = f"Falha ao inicializar API ({type(exc).__name__})."
+
+    logger.error("API startup degraded on Vercel: %s", detail)
+    fallback = FastAPI(title="ONG CAINE API (Degraded)")
+
+    @fallback.api_route(
+        "/{full_path:path}",
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    )
+    async def degraded_handler(full_path: str = "") -> JSONResponse:
+        return JSONResponse(
+            status_code=503,
+            content={"status": "degraded", "path": full_path, "detail": detail},
+        )
+
+    return fallback
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -80,4 +107,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     return app
 
 
-app = create_app()
+def _create_entrypoint_app() -> FastAPI:
+    if os.getenv("VERCEL") == "1":
+        try:
+            return create_app()
+        except Exception as startup_exc:
+            return _create_degraded_app(startup_exc)
+    return create_app()
+
+
+app = _create_entrypoint_app()

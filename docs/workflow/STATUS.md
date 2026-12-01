@@ -2,7 +2,7 @@
 
 - **Fase Atual:** Concluído — Correção de crash `FUNCTION_INVOCATION_FAILED` no startup Vercel e sanitização de variáveis de ambiente
 - **Branch Ativa:** `main`
-- **Último Commit Base:** `4bc5000`
+- **Último Commit Base:** `7f64242`
 - **Planos Concluídos:** `implementation_plan.md`
 
 ## Progresso das Fases
@@ -14,7 +14,7 @@
 
 ## Última Verificação Executada (Verde)
 - Hooks: `8/8` (`unittest`)
-- Back-end: `29/29` (`pytest`), `ruff`, `mypy app ../api/index.py` (24 arquivos), `bandit`, `validate_contract.py` (10 rotas OpenAPI / 8 requests Postman)
+- Back-end: `30/30` (`pytest`), `ruff`, `mypy app ../api/index.py` (24 arquivos), `bandit`, `validate_contract.py` (10 rotas OpenAPI / 8 requests Postman)
 - Front-end: `21/21` (`vitest` + `axe-core` em 6 arquivos), `eslint`, `vite build`
 
 ## Próximo Passo Exato

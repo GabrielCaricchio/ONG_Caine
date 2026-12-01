@@ -82,8 +82,14 @@ async def test_contact_requires_lgpd_consent_and_persists_masked(phase4_client) 
 async def test_org_info_and_anonymous_transparency_summary(phase4_client) -> None:
     org_resp = await phase4_client.get("/api/v1/org/info")
     assert org_resp.status_code == 200
-    assert org_resp.json()["name"] == "ONG CAINE"
-    assert org_resp.json()["pix_only"] is True
+    org_data = org_resp.json()
+    assert org_data["name"] == "ONG CAINE"
+    assert org_data["pix_only"] is True
+    assert org_data["instagram_url"] == "https://www.instagram.com/ongcaine/"
+    assert org_data["whatsapp_url"] == "https://wa.me/5581983223220"
+    assert org_data["facebook_url"] == "https://www.facebook.com/ongcaineoficial"
+    assert org_data["public_phone"] == "+55 81 98322-3220"
+    assert org_data["public_email"] == ""
 
     transp_resp = await phase4_client.get("/api/v1/transparency/summary")
     assert transp_resp.status_code == 200

@@ -5,7 +5,7 @@ import {
   InstagramIcon,
   WhatsappIcon,
 } from '../components/SocialIcons';
-import { ORG, SOCIAL, getWhatsappUrl } from '../config/siteConfig';
+import { CONTACT, ORG, SOCIAL, getWhatsappUrl } from '../config/siteConfig';
 import { usePreferences } from '../hooks/usePreferences';
 import { fetchOrgInfo, submitContactMessage } from '../services/api';
 import '../styles/contato.css';
@@ -26,6 +26,7 @@ export default function Contato() {
     instagram: SOCIAL.instagram,
     whatsapp: getWhatsappUrl(),
     facebook: SOCIAL.facebook,
+    phone: CONTACT.phone,
   });
 
   useEffect(() => {
@@ -37,6 +38,7 @@ export default function Contato() {
           instagram: info.instagram_url || SOCIAL.instagram,
           whatsapp: getWhatsappUrl(info.whatsapp_url || ''),
           facebook: info.facebook_url || SOCIAL.facebook,
+          phone: info.public_phone || CONTACT.phone,
         });
       })
       .catch(() => {
@@ -232,6 +234,13 @@ export default function Contato() {
             <h2 className="ct-help__title">{copy.helpTitle}</h2>
             <p className="ct-help__text">{copy.helpText}</p>
             <p className="ct-help__location">{ORG.location}</p>
+            {channels.phone && (
+              <p className="ct-help__location">
+                <a href={channels.whatsapp} target="_blank" rel="noopener noreferrer">
+                  WhatsApp: {channels.phone}
+                </a>
+              </p>
+            )}
           </div>
 
           <ul className="ct-topics">

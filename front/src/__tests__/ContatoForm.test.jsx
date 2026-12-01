@@ -66,4 +66,25 @@ describe('Contato Form & LGPD Consent', () => {
     expect(results.violations).toEqual([]);
     vi.unstubAllGlobals();
   });
+
+  it('links directly to official Instagram, WhatsApp, and Facebook channels with no public email', () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    render(<Contato />);
+
+    expect(screen.getByRole('link', { name: /Acessar Instagram/i })).toHaveAttribute(
+      'href',
+      'https://www.instagram.com/ongcaine/'
+    );
+    expect(screen.getByRole('link', { name: /Conversar no WhatsApp/i })).toHaveAttribute(
+      'href',
+      'https://wa.me/5581983223220'
+    );
+    expect(screen.getByRole('link', { name: /Acessar Facebook/i })).toHaveAttribute(
+      'href',
+      'https://www.facebook.com/ongcaineoficial'
+    );
+    expect(screen.getByText(/\+55 81 98322-3220/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /mailto:/i })).not.toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
 });

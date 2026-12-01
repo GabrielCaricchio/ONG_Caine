@@ -29,12 +29,12 @@ export const NAV_ITEMS = [
 
 export const SOCIAL = {
   instagram: 'https://www.instagram.com/ongcaine/',
-  whatsapp: '',
-  facebook: '',
+  whatsapp: '5581983223220',
+  facebook: 'https://www.facebook.com/ongcaineoficial',
 };
 
 export const CONTACT = {
-  phone: '',
+  phone: '+55 81 98322-3220',
   email: '',
 };
 

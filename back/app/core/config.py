@@ -83,10 +83,10 @@ class Settings(BaseSettings):
     max_request_body_bytes: int = Field(default=65536, ge=256, le=1048576)
     rate_limit_public: str = "60/minute"
 
-    org_whatsapp_digits: str = ""
-    org_facebook_url: str = ""
+    org_whatsapp_digits: str = "5581983223220"
+    org_facebook_url: str = "https://www.facebook.com/ongcaineoficial"
     org_public_email: str = ""
-    org_public_phone: str = ""
+    org_public_phone: str = "+55 81 98322-3220"
 
     @field_validator("app_env", "payment_provider", mode="before")
     @classmethod
@@ -102,6 +102,10 @@ class Settings(BaseSettings):
         "pix_key",
         "pii_hash_salt",
         "admin_api_key",
+        "org_whatsapp_digits",
+        "org_facebook_url",
+        "org_public_email",
+        "org_public_phone",
         mode="before",
     )
     @classmethod

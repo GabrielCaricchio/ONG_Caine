@@ -1,8 +1,8 @@
 # Status do Workflow — ONG CAINE
 
-- **Fase Atual:** Concluído — Correção de crash `FUNCTION_INVOCATION_FAILED` no startup Vercel e sanitização de variáveis de ambiente
+- **Fase Atual:** Concluído — Canais oficiais atualizados (Instagram, WhatsApp +55 81 98322-3220, Facebook, sem e-mail de contato)
 - **Branch Ativa:** `main`
-- **Último Commit Base:** `7f64242`
+- **Último Commit Base:** `16f208a`
 - **Planos Concluídos:** `implementation_plan.md`
 
 ## Progresso das Fases
@@ -15,7 +15,7 @@
 ## Última Verificação Executada (Verde)
 - Hooks: `8/8` (`unittest`)
 - Back-end: `30/30` (`pytest`), `ruff`, `mypy app ../api/index.py` (24 arquivos), `bandit`, `validate_contract.py` (10 rotas OpenAPI / 8 requests Postman)
-- Front-end: `21/21` (`vitest` + `axe-core` em 6 arquivos), `eslint`, `vite build`
+- Front-end: `22/22` (`vitest` + `axe-core` em 6 arquivos), `eslint`, `vite build`
 
 ## Próximo Passo Exato
 Executar `git push origin main` para publicar na Vercel e configurar `PIX_KEY` e/ou `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` no painel da Vercel (`ongcaine`).

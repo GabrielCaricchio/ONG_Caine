@@ -2,7 +2,7 @@
 
 - **Fase Atual:** Concluído — Canais oficiais atualizados (Instagram, WhatsApp +55 81 98322-3220, Facebook, sem e-mail de contato)
 - **Branch Ativa:** `main`
-- **Último Commit Base:** `16f208a`
+- **Último Commit Base:** `b1cd9d4`
 - **Planos Concluídos:** `implementation_plan.md`
 
 ## Progresso das Fases

@@ -16,6 +16,7 @@ describe('NGO Pages: Sobre nos, Projetos, Transparencia & Equipe', () => {
       screen.getByRole('heading', { level: 1, name: /Sobre a ONG CAINE/i })
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sobre nós' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getAllByRole('link', { name: 'Doar' })).toHaveLength(2);
 
     let results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
     expect(results.violations).toEqual([]);

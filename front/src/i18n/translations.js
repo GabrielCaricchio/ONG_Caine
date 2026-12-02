@@ -119,7 +119,7 @@ export const TRANSLATIONS = {
       title: 'Sobre a ONG CAINE',
       lead: 'A CAINE — Centro de Apoio e Integração (ONG CAINE | PCD E TEA) — nasce do desejo de caminhar ao lado das famílias, fortalecendo vínculos, escuta qualificada e caminhos reais de inclusão em Jaboatão dos Guararapes – PE.',
       btnProjects: 'Conhecer nossos projetos',
-      btnSupport: 'Apoiar a ONG',
+      btnSupport: 'Doar',
       valuesEyebrow: 'Nossos valores em prática',
       pillars: [
         {
@@ -441,7 +441,7 @@ export const TRANSLATIONS = {
       title: 'About ONG CAINE',
       lead: 'CAINE — Center for Support and Integration (ONG CAINE | PWD & ASD) — was born from the commitment to walk alongside families, strengthening bonds, qualified listening and real inclusion in Jaboatão dos Guararapes – PE.',
       btnProjects: 'Explore our projects',
-      btnSupport: 'Support the NGO',
+      btnSupport: 'Donate',
       valuesEyebrow: 'Our values in practice',
       pillars: [
         {
@@ -763,7 +763,7 @@ export const TRANSLATIONS = {
       title: 'Sobre ONG CAINE',
       lead: 'CAINE — Centro de Apoyo e Integración (ONG CAINE | PCD Y TEA) — nace del deseo de caminar junto a las familias, fortaleciendo vínculos, escucha cualificada y caminos reales de inclusión en Jaboatão dos Guararapes – PE.',
       btnProjects: 'Conocer nuestros proyectos',
-      btnSupport: 'Apoyar a la ONG',
+      btnSupport: 'Donar',
       valuesEyebrow: 'Nuestros valores en práctica',
       pillars: [
         {

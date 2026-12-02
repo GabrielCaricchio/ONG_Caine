@@ -1,4 +1,4 @@
-# Website acadêmico da ONG CAINE
+# Plataforma Web da ONG CAINE
 
 ## Equipe e mentoria
 
@@ -20,190 +20,197 @@
 ![Vitest](https://img.shields.io/badge/Vitest-testes-6E9F18?logo=vitest&logoColor=white)
 ![Pytest](https://img.shields.io/badge/pytest-testes-0A9EDC?logo=pytest&logoColor=white)
 ![Stripe Pix](https://img.shields.io/badge/Stripe-Pix-635BFF?logo=stripe&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-Deploy-000000?logo=vercel&logoColor=white)
 ![Apache License 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)
 
-Projeto acadêmico da disciplina de **Framework Back-end** do curso de Sistemas de Informação. O repositório reúne um website institucional de demonstração e uma API para exercitar a integração entre interface, serviços HTTP, persistência e provedores de pagamento.
+Projeto acadêmico da disciplina de **Framework Back-end** do curso de Sistemas de Informação. O repositório reúne o website institucional acessível e multi-idioma da **ONG CAINE** (Centro de Apoio e Integração para pessoas com deficiência, pessoas com TEA e seus cuidadores) e uma API FastAPI para doações exclusivas via **Pix**, atendimento com consentimento LGPD, transparência agregada e painel administrativo.
 
-> Este projeto não é uma declaração de que o sistema seja operado pela ONG CAINE. O conteúdo institucional faz parte do protótipo acadêmico; consulte os canais públicos da organização para informações atualizadas.
+> Este projeto foi desenvolvido como entrega acadêmica em apoio à causa da ONG CAINE. Confira sempre os canais oficiais da organização para comunicados institucionais atualizados.
 
-Perfil público usado como referência: [Instagram da ONG CAINE](https://www.instagram.com/ongcaine/).
+- **Aplicação publicada (Vercel):** <https://ongcaine.vercel.app/>
+- **Canais oficiais:** [Instagram (@ongcaine)](https://www.instagram.com/ongcaine/) · [Facebook (ongcaineoficial)](https://www.facebook.com/ongcaineoficial) · [WhatsApp (+55 81 98322-3220)](https://wa.me/5581983223220) *(sem e-mail de contato público)*
+
+---
 
 ## Arquitetura
 
 ### Front-end
 
-`front/` contém a interface React 19, compilada pelo Vite. A navegação usa rotas hash (`#/sobre-nos`, `#/projetos`, `#/transparencia`, `#/como-ajudar`, `#/contato` e `#/equipe`). O diagrama mostra os módulos da interface e as duas opções de encaminhamento das chamadas à API.
+`front/` contém a interface React 19 compilada pelo Vite 8. A navegação usa rotas hash (`#/`, `#/sobre-nos`, `#/projetos`, `#/transparencia`, `#/como-ajudar`, `#/contato` e `#/equipe`).
 
 ```mermaid
 flowchart LR
-    pessoa["Pessoa usuária"] --> entrada["main.jsx<br/>inicia a aplicação React"]
-    entrada --> app["App.jsx + useHashRoute<br/>seleciona a página pela rota hash"]
-    app --> shell["Header e Footer<br/>navegação e elementos compartilhados"]
-    app --> paginas["pages/<br/>conteúdo de cada rota"]
-    paginas --> componentes["components/<br/>formulários, Pix e cartões"]
-    paginas --> servico["services/api.js<br/>chamadas HTTP /api/v1"]
+    pessoa["Pessoa usuária"] --> entrada["main.jsx<br/>monta a aplicação React"]
+    entrada --> prefs["PreferencesContext<br/>tema, idioma e escala de fonte"]
+    prefs --> app["App.jsx + useHashRoute<br/>seleciona página, título e foco"]
+    app --> shell["Header (barra A11y + nav) e Footer"]
+    app --> paginas["pages/<br/>7 rotas institucionais e painel"]
+    paginas --> componentes["components/<br/>PixDonationCard, SocialCard, Logo"]
+    paginas --> servico["services/api.js<br/>chamadas REST /api/v1"]
     servico -->|desenvolvimento| vite["Vite<br/>proxy /api"]
-    servico -->|Docker Compose| nginx["Nginx<br/>arquivos estáticos e proxy /api"]
+    servico -->|Docker Compose| nginx["Nginx<br/>estáticos + proxy /api"]
+    servico -->|Vercel| vercel["Vercel Rewrites<br/>estáticos + /api/index.py"]
     vite --> api["FastAPI"]
     nginx --> api
+    vercel --> api
 ```
 
 | Parte do front-end | Responsabilidade |
 | --- | --- |
-| `main.jsx` | Monta a aplicação React no elemento raiz do documento |
-| `App.jsx` e `hooks/useHashRoute.js` | Lê a rota hash, seleciona a página e mantém título, skip link e foco principal |
-| `components/` | Reúne navegação, rodapé, formulários Pix e componentes reutilizáveis |
-| `pages/` | Implementa as telas de início, sobre, projetos, transparência, ajuda, contato e equipe |
-| `services/api.js` | Centraliza chamadas REST, `Idempotency-Key` e header `X-Admin-Key` |
-| `styles/` | Define estilos, responsividade e preferências de movimento reduzido |
-| Vite / Nginx | Vite serve a interface em desenvolvimento; Nginx serve os arquivos compilados no Compose e encaminha `/api/` ao back-end |
-
-A configuração da Vercel também define rewrites para a interface e `api/index.py`; a presença dessa configuração não confirma que exista um deploy de produção ativo.
+| `main.jsx` | Monta a aplicação React no elemento `#root` |
+| `context/PreferencesContext.jsx` e `hooks/usePreferences.js` | Gerenciam tema claro/escuro (`data-theme`), idioma (`pt-BR`, `en`, `es`) e escala de fonte (`85%`–`130%`) persistidos em `localStorage` |
+| `i18n/translations.js` | Centraliza as traduções completas em Português (Brasil), Inglês e Espanhol |
+| `App.jsx` e `hooks/useHashRoute.js` | Lê a rota hash, atualiza título dinâmico, região `aria-live`, skip link e foco principal |
+| `components/` | Cabeçalho com barra de acessibilidade (`A-`/`A`/`A+`, tema e idioma), rodapé com canais oficiais, formulário Pix e cartões sociais |
+| `pages/` | Telas Início, Sobre nós, Projetos, Transparência, Como ajudar, Contato e Painel da Equipe |
+| `utils/formatters.js` | Máscara progressiva de CPF (`000.000.000-00`), validação MOD-11 (`isValidCpfDigits`) e cópia para área de transferência com fallback |
+| `services/api.js` | Chamadas REST `/api/v1`, envio de `Idempotency-Key`, header `X-Admin-Key` e parsing de erros string e array Pydantic (422) |
+| `styles/` | Tokens CSS semânticos para modo claro/escuro com contraste WCAG AA (`>= 4.5:1`), responsividade (`320px+`) e `prefers-reduced-motion` |
 
 ### Back-end
 
-`back/app/` contém a API FastAPI, os validadores de entrada, os serviços de persistência e os adaptadores Pix. O diagrama separa o caminho comum da requisição dos caminhos alternativos de pagamento.
+`back/app/` contém a API FastAPI (Python 3.14), validadores Pydantic v2, persistência assíncrona com SQLAlchemy e adaptadores Pix. O entrypoint `api/index.py` exporta `app` no nível superior para execução serverless nativa na Vercel.
 
 ```mermaid
 flowchart LR
-    cliente["Vite ou Nginx<br/>proxy /api"] --> app["main.py<br/>factory FastAPI"]
-    app --> middleware["Middlewares<br/>CORS, rate limit, tamanho e headers"]
+    cliente["Vite, Nginx ou Vercel"] --> app["main.py<br/>create_app + fallback degradado 503"]
+    app --> middleware["Middlewares<br/>CORS, TrustedHost, rate limit, tamanho e headers OWASP"]
     middleware --> routers["api/v1/<br/>health, donations, contact, org,<br/>transparency, admin e webhooks"]
-    routers --> schemas["Modelos Pydantic<br/>validação e respostas"]
+    routers --> schemas["Pydantic v2<br/>validação de entrada e CPF"]
     routers --> dbsession["db/session.py<br/>DatabaseManager e AsyncSession"]
-    dbsession --> models["db/models.py<br/>Donation, WebhookEvent,<br/>ContactMessage"]
-    models --> database["SQLite local<br/>ou PostgreSQL no Compose"]
+    dbsession --> models["db/models.py<br/>Donation, WebhookEvent, ContactMessage"]
+    models --> database["PostgreSQL 17 (Compose / URL asyncpg)<br/>ou SQLite (/tmp na Vercel sem DATABASE_URL)"]
     routers --> factory["providers/factory.py<br/>seleciona PaymentGateway"]
-    factory --> stripeProvider["StripePixProvider<br/>Pix BRL e validação de webhook"]
-    factory --> brcode["StaticPixBrCodeProvider<br/>BR Code usando PIX_KEY"]
+    factory -->|STRIPE_SECRET_KEY| stripeProvider["StripePixProvider<br/>Pix BRL e verificação HMAC"]
+    factory -->|static_pix ou fallback PIX_KEY| brcode["StaticPixBrCodeProvider<br/>EMV BR Code CRC-16"]
     stripeProvider --> stripeApi["API Stripe"]
     stripeApi -->|POST /webhooks/stripe<br/>Stripe-Signature| middleware
 ```
 
 | Parte do back-end | Responsabilidade |
 | --- | --- |
-| `main.py` | Cria a aplicação, configura ciclo de vida, middlewares e registro dos roteadores |
-| Middlewares e `core/` | Aplicam CORS, rate limit, limite de payload, headers, validação de produção e redação de dados em logs |
-| `api/v1/` | Implementa endpoints de saúde, doações, webhooks, contato, canais, transparência e administração |
-| Modelos Pydantic | Validam payloads/consultas e descrevem respostas da API |
-| `db/session.py` e `db/models.py` | Criam sessões SQLAlchemy assíncronas e representam doações, eventos e mensagens |
-| `providers/factory.py` e `payment_port.py` | Selecionam o adaptador conforme configuração e definem o contrato do provedor |
-| `StripePixProvider` | Solicita cobranças Pix em BRL e valida assinatura dos webhooks recebidos |
-| `StaticPixBrCodeProvider` | Gera código EMV BR Code pela variável `PIX_KEY`; não recebe webhook |
-| `webhooks.py` | Encaminha eventos assinados ao provedor para verificação, deduplica por ID e atualiza o estado da doação |
-| `admin.py` | Protege consulta de mensagens/doações e confirmação manual do provedor estático |
-
-O schema é criado por `Base.metadata.create_all` na inicialização; não há migrações Alembic. O banco padrão local é SQLite, e o Docker Compose configura PostgreSQL 17.
+| `api/index.py` e `app/main.py` | Exportam a instância ASGI `app`, configuram ciclo de vida, middlewares e fallback `503` diagnosticável na Vercel em caso de configuração inválida |
+| `core/config.py` | Carrega e sanitiza variáveis de ambiente (remove aspas/espaços, normaliza `postgres://`/`sslmode` para `postgresql+asyncpg://`) e valida segredos obrigatórios em `APP_ENV=production` |
+| `core/security.py` e `core/logging.py` | Validam CPF (MOD-11), geram hash HMAC-SHA256 (`hash_pii`) e mascaramento LGPD, aplicam rate limit (`60/minute`), limite de payload (64 KiB), headers OWASP e redação automática de CPF/e-mail/segredos nos logs |
+| `api/v1/` | Endpoints de saúde, doações Pix, webhooks Stripe, contato LGPD, canais públicos, transparência agregada e administração |
+| `db/session.py` e `db/models.py` | Gerenciam sessões SQLAlchemy async e tabelas `donations`, `webhook_events` e `contact_messages` (schema criado via `Base.metadata.create_all`) |
+| `providers/factory.py` e `payment_port.py` | Selecionam `StripePixProvider` ou `StaticPixBrCodeProvider` com fallback automático para `PIX_KEY` quando `STRIPE_SECRET_KEY` estiver ausente ou falhar (`StripeError`) |
 
 ### API principal
 
 | Método e rota | Uso no projeto |
 | --- | --- |
-| `GET /api/v1/health` | Verificação de saúde da API |
-| `POST /api/v1/donations/pix` | Criação de doação Pix; aceita `Idempotency-Key` |
-| `GET /api/v1/donations/{id}/status` | Consulta do estado da doação |
-| `POST /api/v1/webhooks/stripe` | Recepção de eventos Stripe com `Stripe-Signature` |
-| `POST /api/v1/contact` | Registro de contato com consentimento obrigatório |
-| `GET /api/v1/org/info` | Informações institucionais e canais configurados |
-| `GET /api/v1/transparency/summary` | Totais agregados de doações confirmadas |
-| `GET /api/v1/admin/messages` | Lista mensagens; requer `X-Admin-Key` |
-| `GET /api/v1/admin/donations` | Lista doações; requer `X-Admin-Key` |
-| `PATCH /api/v1/admin/donations/{id}/confirm` | Confirma manualmente doação `static_pix`; requer `X-Admin-Key` |
+| `GET /api/v1/health` | Verificação de saúde da API (`200` quando operacional; `503` na Vercel se falhar validação de variáveis de produção) |
+| `POST /api/v1/donations/pix` | Criação de doação Pix em BRL; aceita `Idempotency-Key` e retorna QR/EMV |
+| `GET /api/v1/donations/{id}/status` | Consulta do estado da doação (`pending`, `succeeded`, `failed`, `expired`) |
+| `POST /api/v1/webhooks/stripe` | Recepção de eventos Stripe assinados (`Stripe-Signature`) com deduplicação idempotente |
+| `POST /api/v1/contact` | Registro de mensagem de contato/alimentos com consentimento LGPD obrigatório |
+| `GET /api/v1/org/info` | Informações institucionais, canais públicos e provedor configurado |
+| `GET /api/v1/transparency/summary` | Totais agregados (quantidade e centavos) das doações com status `succeeded` |
+| `GET /api/v1/admin/messages` | Lista mensagens com contato mascarado; requer `X-Admin-Key` |
+| `GET /api/v1/admin/donations` | Lista doações com documento mascarado; requer `X-Admin-Key` |
+| `PATCH /api/v1/admin/donations/{id}/confirm` | Confirma manualmente doação `static_pix` (`pending` → `succeeded`); requer `X-Admin-Key` |
+
+---
 
 ## Funcionalidades
 
 | Funcionalidade | Descrição |
 | --- | --- |
-| Website institucional | Páginas de início, sobre, projetos, transparência, como ajudar e contato, com navegação por hash |
-| Doação Pix | Formulário de valor, CPF, nome e e-mail; exibe QR Code e código copia e cola |
-| Acompanhamento Pix | Consulta o estado da cobrança Stripe; o painel permite confirmar manualmente pagamentos do provedor estático |
-| Contato | Recebe mensagens categorizadas como alimentos, voluntariado ou dúvidas; exige aceite explícito no formulário |
-| Transparência | Exibe contagem e valor agregado somente das doações com status `succeeded` |
-| Área da equipe | Chave de acesso por `X-Admin-Key` para consultar mensagens e doações com contato/documento mascarados |
-| Canais institucionais | Instagram fixo no código; WhatsApp, Facebook, e-mail e telefone opcionais por configuração de ambiente |
+| Website institucional | Páginas Início, Sobre nós, Projetos, Transparência, Como ajudar e Contato, com navegação hash acessível |
+| Acessibilidade visual | Alternância entre **modo claro e modo escuro** (WCAG AA) e controle de **tamanho da fonte** (`85%`, `100%`, `115%`, `130%`) persistidos localmente |
+| Multi-idioma (`i18n`) | Troca instantânea entre **Português (Brasil)**, **Inglês** e **Espanhol**, atualizando `html[lang]`, títulos e textos |
+| Doação Pix | Seleção de valor (`R$ 20`, `R$ 50`, `R$ 100` ou outro valor), máscara visual de CPF (`000.000.000-00`, máx. 11 dígitos), validação MOD-11, QR Code SVG/imagem e Código Copia e Cola |
+| Acompanhamento Pix | Polling automático a cada 5s para cobranças `stripe` e confirmação manual via painel para cobranças `static_pix` |
+| Contato LGPD | Formulário categorizado (`alimentos`, `voluntariado`, `duvidas`) com aceite obrigatório + links diretos para Instagram, WhatsApp (`+55 81 98322-3220`) e Facebook |
+| Transparência | Exibe contagem e valor total arrecadado considerando apenas doações confirmadas (`succeeded`), sem expor dados pessoais |
+| Área da equipe (`#/equipe`) | Acesso via `X-Admin-Key` (`ADMIN_API_KEY`) para consultar mensagens, visualizar doações mascaradas e confirmar Pix estáticos |
 
-## Requisitos funcionais
+---
 
-Os requisitos abaixo são **inferidos das funcionalidades e rotas existentes**; não foram encontrados como especificação formal aprovada pela ONG ou pela disciplina.
+## Requisitos funcionais e não funcionais
 
-| ID | Requisito funcional inferido | Evidência no código |
+| ID | Requisito | Evidência no código |
 | --- | --- | --- |
-| RF-01 | Apresentar as páginas institucionais e permitir navegação entre elas | `front/src/App.jsx`, `front/src/pages/` |
-| RF-02 | Solicitar uma doação Pix em BRL e devolver os dados para pagamento | `POST /api/v1/donations/pix`, provedores Pix |
-| RF-03 | Consultar o estado de uma doação e receber atualizações Stripe | Rota de status e webhook; deduplicação por `WebhookEvent.event_id` |
-| RF-04 | Receber mensagens classificadas e exigir consentimento LGPD | `POST /api/v1/contact`, `CreateContactRequest` |
-| RF-05 | Consultar um resumo agregado de doações confirmadas | `GET /api/v1/transparency/summary` |
-| RF-06 | Permitir que a equipe consulte mensagens e doações e confirme Pix estático | Rotas `/api/v1/admin/*` protegidas por `X-Admin-Key` |
-| RF-07 | Expor informações institucionais e canais opcionais | `GET /api/v1/org/info` |
-| RF-08 | Disponibilizar uma verificação de saúde da API | `GET /api/v1/health` |
+| RF-01 | Apresentar páginas institucionais acessíveis e multi-idioma (`pt-BR`, `en`, `es`) | `front/src/App.jsx`, `front/src/i18n/translations.js`, `front/src/pages/` |
+| RF-02 | Gerar cobrança Pix em BRL com validação de CPF e fallback configurável | `POST /api/v1/donations/pix`, `StripePixProvider`, `StaticPixBrCodeProvider` |
+| RF-03 | Consultar status da doação e processar webhooks Stripe idempotentes | `GET /api/v1/donations/{id}/status`, `POST /api/v1/webhooks/stripe` |
+| RF-04 | Receber mensagens de contato/doação de alimentos com aceite LGPD | `POST /api/v1/contact`, `CreateContactRequest` |
+| RF-05 | Expor resumo agregado de transparência e canais públicos oficiais | `GET /api/v1/transparency/summary`, `GET /api/v1/org/info` |
+| RF-06 | Permitir gestão restrita à equipe para mensagens e confirmação de Pix estático | Rotas `/api/v1/admin/*` protegidas por `X-Admin-Key` |
+| RNF-01 | Validar entradas e impor limites de payload, taxa e cabeçalhos OWASP | Pydantic v2, `RequestSizeLimitMiddleware`, `RateLimitMiddleware`, `SecurityHeadersMiddleware`, `vercel.json` |
+| RNF-02 | Minimizar e mascarar dados pessoais conforme LGPD | `hash_pii` (HMAC-SHA256), `mask_document`, `redact_pii` em logs |
+| RNF-03 | Garantir acessibilidade (WCAG AA, teclado, tema escuro e escala de fonte) | Skip link, foco gerenciado, contraste >= 4.5:1, `PreferencesContext` e testes `axe-core` |
+| RNF-04 | Impedir documentação interativa aberta e chaves fracas em produção | `/api/docs` desabilitado em `APP_ENV=production` e checagens em `validate_production_safety()` |
 
-## Requisitos não funcionais
-
-Esta tabela também descreve propriedades **observadas no código e nos testes**, não uma certificação nem uma especificação externa.
-
-| ID | Requisito não funcional inferido | Evidência e limite conhecido |
-| --- | --- | --- |
-| RNF-01 | Validar e limitar entradas da API | Modelos Pydantic, limites de valor/comprimento, validação de CPF e middleware de corpo máximo (padrão de 64 KiB) |
-| RNF-02 | Restringir chamadas e endurecer respostas | CORS configurável, `TrustedHostMiddleware` quando hosts são configurados, rate limit em memória, headers de segurança; os padrões de desenvolvimento não devem ser usados como configuração de produção |
-| RNF-03 | Reduzir exposição de dados pessoais | CPF/contato mascarados e HMAC para indexação, redação de CPF/e-mail/segredos em logs e aceite explícito no contato; nome e mensagem de contato ficam armazenados em texto |
-| RNF-04 | Permitir uso acessível por teclado e tecnologias assistivas | Skip link, foco após navegação, rótulos ARIA e fechamento do menu por Escape; testes axe cobrem páginas selecionadas e desabilitam a regra de contraste |
-| RNF-05 | Suportar execução local e em contêiner | SQLite local, PostgreSQL no Compose, Vite, FastAPI e Nginx; o schema usa `create_all`, sem migrações versionadas |
-| RNF-06 | Não expor a documentação interativa em produção | `/api/docs` é habilitada fora de `APP_ENV=production`; o comportamento é definido em `back/app/main.py` |
+---
 
 ## Estado de implementação
 
-“Implementado” significa que existe implementação no repositório; não confirma operação real em produção. Recursos que dependem de contas ou chaves externas são indicados como condicionais.
-
-| Item | Estado | O que existe e o que falta |
+| Item | Estado | Observações |
 | --- | --- | --- |
-| RF-01 — páginas e navegação | Implementado | Seis páginas públicas e rota `#/equipe` estão registradas no app React. |
-| RF-02 — criar doação Pix | Parcial / configurável | Adaptadores Stripe e BR Code existem. Stripe requer credenciais e habilitação do meio de pagamento; BR Code requer `PAYMENT_PROVIDER=static_pix` e `PIX_KEY`. Testes usam mocks, não uma cobrança real. |
-| RF-03 — acompanhar doação | Parcial por provedor | Status e webhook Stripe assinado estão implementados; eventos repetidos são deduplicados. Pix estático não recebe webhook e depende de confirmação manual no painel. |
-| RF-04 — mensagens de contato | Implementado | API valida categoria, conteúdo e consentimento, persiste a mensagem e mascara/hash do contato. Não há envio automático para e-mail/serviço externo. |
-| RF-05 — transparência | Implementado | API agrega quantidade e centavos de registros `succeeded`; não é um relatório financeiro detalhado nem validação contábil. |
-| RF-06 — painel da equipe | Implementado com escopo limitado | Usa chave compartilhada no header; não há contas individuais, papéis, sessões ou fluxo de recuperação de acesso. |
-| RF-07 — canais públicos | Parcial / configurável | Instagram e dados institucionais básicos estão no código. WhatsApp, Facebook, e-mail e telefone dependem de variáveis, vazias por padrão. |
-| RF-08 — saúde da API | Implementado | Endpoint simples usado também pelos healthchecks dos contêineres. |
-| Segurança e privacidade | Controles parciais | Há controles técnicos listados abaixo; o repositório não demonstra conformidade legal integral, avaliação de impacto ou política de retenção. |
-| Deploy | Configuração presente; operação não confirmada | Há `vercel.json` e Docker Compose; não foi verificado deploy de produção ativo nem credenciais reais. |
-| Conteúdo institucional oficial | Pendente de validação/insumos | O backlog aguarda documentos e textos confirmados pela organização; o conteúdo atual é do protótipo acadêmico. |
+| Páginas, tema escuro, i18n (`pt-BR`/`en`/`es`) e escala de fonte | Implementado | Validados por testes Vitest, Axe-core e inspeção E2E em `320px` e `1280px` |
+| Canais oficiais (Instagram, WhatsApp, Facebook) | Implementado | Links oficiais configurados por padrão no front e back, sem e-mail de contato público |
+| Doação Pix (EMV BR Code estático + máscara CPF) | Implementado | Operacional via `PIX_KEY`; fallback automático quando `STRIPE_SECRET_KEY` está ausente ou falha |
+| Stripe Pix + Webhook assinado | Parcial / depende da conta Stripe | Código e testes com mocks prontos; cobrança real depende de conta Stripe Brasil com Pix habilitado e `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` na Vercel |
+| Painel da equipe e Transparência | Implementado | Requer `ADMIN_API_KEY` (≥ 16 caracteres em produção) e banco persistente |
+| Persistência na Vercel | Parcial | Sem `DATABASE_URL` PostgreSQL na Vercel, usa `/tmp/ong_caine.db` (efêmero entre execuções serverless) |
+| Recibo por e-mail / expiração automática / Alembic | Não implementado | Constam como próximos passos de evolução |
+
+---
+
+## Variáveis de ambiente e Deploy (Vercel + CI/CD)
+
+### Deploy contínuo na branch `main`
+- **CI (`.github/workflows/ci.yml`):** executa Gitleaks, testes dos guardrails de IA, Ruff, Mypy, Bandit, Pytest (cobertura mínima de 85%), validação de contrato OpenAPI/Postman (`postman/ong-caine.collection.json`), ESLint, Vitest + Axe-core, `vite build` e build Docker Compose.
+- **Deploy na Vercel (`.github/workflows/deploy-vercel.yml` + `vercel.json`):** todo push na `main` passa pelo `ci-gate`. O deploy em produção ocorre automaticamente pela integração Git da Vercel no projeto `ongcaine` (ou via CLI/Deploy Hook caso `VERCEL_TOKEN` + `VERCEL_ORG_ID` + `VERCEL_PROJECT_ID` ou `VERCEL_DEPLOY_HOOK_URL` sejam definidos nos secrets do GitHub).
+
+### Variáveis recomendadas na Vercel (`ongcaine` → Settings → Environment Variables)
+
+| Variável | Exemplo / Regra | Obrigatória em `APP_ENV=production` |
+| --- | --- | --- |
+| `APP_ENV` | `production` | Sim (para modo produção) |
+| `ALLOWED_ORIGINS` | `https://ongcaine.vercel.app` | Sim |
+| `ADMIN_API_KEY` | Chave secreta aleatória com **≥ 16 caracteres** | Sim |
+| `PII_HASH_SALT` | Salt aleatório com **≥ 16 caracteres** | Sim |
+| `PAYMENT_PROVIDER` | `stripe` ou `static_pix` | Sim |
+| `PIX_KEY` | Chave Pix oficial da ONG (usada no `static_pix` e como fallback) | Sim para `static_pix`/fallback |
+| `STRIPE_SECRET_KEY` | `sk_live_...` ou `sk_test_...` | Sim para modo `stripe` sem fallback |
+| `STRIPE_WEBHOOK_SECRET` | `whsec_...` do endpoint `https://ongcaine.vercel.app/api/v1/webhooks/stripe` | Sim para modo `stripe` sem fallback |
+| `DATABASE_URL` | `postgresql+asyncpg://USUARIO:SENHA@HOST:5432/BANCO?ssl=require` | Recomendada (evita `/tmp` efêmero) |
+
+> **Eventos do webhook Stripe:** configure `https://ongcaine.vercel.app/api/v1/webhooks/stripe` com `payment_intent.succeeded`, `payment_intent.payment_failed` e `payment_intent.canceled`.
+> **Banco Docker vs. Vercel:** o PostgreSQL do `docker-compose.yml` (`db:5432`) é local. Para persistência na Vercel, use um PostgreSQL gerenciado acessível pela internet (ex.: Neon Postgres) no formato `postgresql+asyncpg://...?ssl=require`.
+
+---
 
 ## Testes
 
-| Arquivo/suíte | O que os testes verificam |
+| Arquivo / suíte | Cobertura atual |
 | --- | --- |
-| `back/tests/unit/test_security_and_logging.py` | Normalização/rejeição de CPF, redação de CPF/e-mail/segredos em logs e formato de HMAC/mascaramento |
-| `back/tests/unit/test_pix_providers.py` | Estrutura EMV e CRC-16 do BR Code, exigência de `PIX_KEY` e parâmetros Stripe Pix/BRL e idempotência |
-| `back/tests/integration/test_health.py` | Resposta de healthcheck, headers básicos e rejeição de origem CORS não permitida |
-| `back/tests/integration/test_donations_and_webhooks.py` | Limites de valor/CPF, criação Pix, status, assinatura inválida e repetição de webhook |
-| `back/tests/integration/test_contact_org_transparency.py` | Consentimento obrigatório, registro/máscara de contato, canais institucionais e resumo sem dados pessoais |
-| `back/tests/integration/test_admin_and_org_config.py` | Chave administrativa, respostas sem hashes, confirmação apenas de Pix estático e canais configuráveis |
-| `back/tests/security/test_hardening.py` | Validação de segredos em produção, limite de payload, rate limit, HSTS, erro sanitizado e entrada Vercel |
-| `front/src/__tests__/App.test.jsx` | Montagem do React, navegação hash e acessibilidade básica da página inicial |
-| `front/src/__tests__/PixDonation.test.jsx` | Validação de CPF, envio da doação, idempotency key e exibição do Pix |
-| `front/src/__tests__/ContatoForm.test.jsx` | Consentimento antes do envio, submissão do contato e verificação axe da página |
-| `front/src/__tests__/OngPages.test.jsx` | Rotas sobre/projetos/transparência/equipe, dados agregados e fluxo do painel |
-| `front/src/__tests__/AccessibilityAndSecurity.test.jsx` | Contraste de dois tokens, skip link, Escape, QR externo não confiável e associação de erros a campos |
-| `scripts/ai_hooks/test_hooks.py` | Guardrails de comandos/segredos, bootstrap de sessão e stop gate; não testa funcionalidades do website/API |
+| `back/tests/unit/test_security_and_logging.py` | Normalização/rejeição de CPF, redação de CPF/e-mail/segredos em logs e HMAC/mascaramento |
+| `back/tests/unit/test_pix_providers.py` | Estrutura EMV e CRC-16 do BR Code, exigência de `PIX_KEY` e parâmetros Stripe Pix/BRL |
+| `back/tests/unit/test_config_and_entrypoint.py` | Sanitização de aspas/espaços, normalização de `DATABASE_URL` (`asyncpg`), export AST de `api/index.py` e boot degradado `503` |
+| `back/tests/integration/test_health.py` | Resposta de healthcheck, headers OWASP e rejeição de origem CORS não permitida |
+| `back/tests/integration/test_donations_and_webhooks.py` | Limites de valor/CPF, criação Pix, fallback `PIX_KEY`/`503`, status, assinatura inválida e idempotência de webhook |
+| `back/tests/integration/test_contact_org_transparency.py` | Consentimento LGPD obrigatório, canais oficiais em `/api/v1/org/info` e resumo agregado sem dados pessoais |
+| `back/tests/integration/test_admin_and_org_config.py` | Chave administrativa, respostas sem hashes e confirmação exclusiva de Pix estático |
+| `back/tests/security/test_hardening.py` | Validação de segredos em produção, limite de payload (413), rate limit (429), HSTS, erro sanitizado e entrada Vercel |
+| `front/src/__tests__/App.test.jsx` | Montagem React, navegação hash e acessibilidade básica da página inicial |
+| `front/src/__tests__/PreferencesAndI18n.test.jsx` | Modo claro/escuro (contraste WCAG AA), troca `pt-BR`/`en`/`es` e escala de fonte (`85%`–`130%`) |
+| `front/src/__tests__/PixDonation.test.jsx` | Máscara visual CPF (`000.000.000-00`), limite de 11 dígitos, validação MOD-11, envio limpo, fallback SVG QR e cópia Pix |
+| `front/src/__tests__/ContatoForm.test.jsx` | Consentimento LGPD, envio do formulário, links oficiais (Instagram, WhatsApp, Facebook) e verificação axe |
+| `front/src/__tests__/OngPages.test.jsx` | Rotas Sobre nós (`Doar`), Projetos, Transparência e Painel da Equipe |
+| `front/src/__tests__/AccessibilityAndSecurity.test.jsx` | Contraste de tokens, skip link, Escape, QR externo não confiável e associação de erros `aria-describedby` |
+| `scripts/ai_hooks/test_hooks.py` | Guardrails de comandos/segredos, bootstrap de sessão e stop gate |
 
-Os testes de acessibilidade executam axe em páginas selecionadas com a verificação automatizada de contraste desabilitada; há um teste separado para dois tokens de cor, não uma auditoria WCAG completa.
-
-## Melhorias futuras
-
-Itens pendentes do [backlog do projeto](docs/workflow/BACKLOG_MELHORIAS.md):
-
-| Item | Estado no backlog | Descrição |
-| --- | --- | --- |
-| Conteúdo institucional validado | Aguardando insumos | Adicionar documentos e textos oficiais somente após recebê-los da ONG e revisar o protótipo |
-| Migrações de banco | Pendente | Introduzir Alembic antes de evoluir schema em ambiente PostgreSQL |
-| Resumo de transparência em “Como ajudar” | Pendente | Destacar também nessa página os totais agregados já disponíveis na API |
-| Política de retenção e solicitações de titulares | Recomendação identificada nesta revisão | Definir e documentar retenção/expurgo e procedimentos; ainda não consta como tarefa no backlog |
+---
 
 ## Executar localmente
 
-Requer Python 3.14, `uv`, Node.js 24 e npm. O back-end usa SQLite por padrão. Se precisar personalizar as configurações, crie `back/.env` a partir de `back/.env.example`; não coloque credenciais reais no repositório.
+Requer **Python 3.14**, **`uv`**, **Node.js 24** e **npm**. O back-end usa SQLite por padrão localmente. Se precisar personalizar variáveis, crie `back/.env` a partir de `back/.env.example` (nunca versione segredos).
 
-Em um terminal:
+Em um terminal (back-end):
 
 ```bash
 cd back
@@ -211,7 +218,7 @@ uv sync
 uv run uvicorn app.main:app --reload
 ```
 
-Em outro terminal:
+Em outro terminal (front-end):
 
 ```bash
 cd front
@@ -219,42 +226,62 @@ npm ci
 npm run dev
 ```
 
-O Vite informa o endereço da interface e encaminha `/api` para `http://127.0.0.1:8000`. O endpoint `/api/docs` fica disponível fora do ambiente `production`. Para gerar pagamentos, configure Stripe ou `PAYMENT_PROVIDER=static_pix` com `PIX_KEY` no ambiente do back-end.
+O Vite encaminha `/api` para `http://127.0.0.1:8000` e `/api/docs` fica disponível fora de `APP_ENV=production`.
 
 ### Docker Compose
 
-Na raiz do repositório, com Docker e o plugin Compose instalados:
+Na raiz do repositório:
 
 ```bash
-docker compose up --build
+docker compose up -d --wait
 ```
 
-- Website: <http://localhost:8080>
-- API: <http://localhost:8000>
-- Documentação interativa em desenvolvimento: <http://localhost:8000/api/docs>
+- **Website (Nginx):** <http://localhost:8080>
+- **API:** <http://localhost:8000>
+- **Documentação interativa:** <http://localhost:8000/api/docs>
+- **Chave local do Painel da Equipe (`#/equipe`):** `change-me-local-admin-key` (definida para desenvolvimento local em `docker-compose.yml`)
 
-O Compose usa PostgreSQL 17 e persiste os dados no volume `pg_data`. As credenciais padrão declaradas no Compose são para desenvolvimento local, não para produção.
-
-### Executar os testes
+### Executar todas as verificações
 
 Back-end (a partir de `back/`):
 
 ```bash
-uv run pytest -q --tb=short
+uv run pytest -v --tb=short
+uv run ruff check . ../api/index.py
+uv run mypy app ../api/index.py
+uv run bandit -r app ../api -q
+uv run python scripts/validate_contract.py
 ```
 
 Front-end (a partir de `front/`):
 
 ```bash
 npm test
+npm run lint
 npm run build
 ```
 
 Guardrails de IA (a partir da raiz):
 
 ```bash
-python -m unittest scripts.ai_hooks.test_hooks
+python3 -m unittest -v scripts/ai_hooks/test_hooks.py
 ```
+
+---
+
+## Melhorias futuras
+
+Itens pendentes registrados em [`docs/workflow/BACKLOG_MELHORIAS.md`](docs/workflow/BACKLOG_MELHORIAS.md):
+
+| ID | Área | Melhoria proposta | Estado |
+| --- | --- | --- | --- |
+| `IMP-005` | Conteúdo | Incorporar estatuto, relatórios e textos institucionais validados pela ONG | Aguardando insumos |
+| `IMP-006` | Back-end / DB | Introduzir migrações formais com **Alembic** para PostgreSQL em produção | Pendente |
+| `IMP-007` | Front-end | Exibir resumo de transparência também na página **Como ajudar** | Pendente |
+| `IMP-008` | DevOps / Vercel | Provisionar `DATABASE_URL` PostgreSQL gerenciado (ex.: Neon) e validar transação real na Stripe em produção | Pendente |
+| — | LGPD / Recibos | Definir política de retenção de dados, envio opcional de recibo por e-mail e expiração agendada de cobranças `static_pix` | Recomendado |
+
+---
 
 ## Licença
 

@@ -1,8 +1,8 @@
 # Status do Workflow — ONG CAINE
 
-- **Fase Atual:** Concluído — Canais oficiais atualizados (Instagram, WhatsApp +55 81 98322-3220, Facebook, sem e-mail de contato)
+- **Fase Atual:** Concluído — Documentação `readme.md` atualizada com arquitetura, acessibilidade, canais oficiais, deploy Vercel e testes
 - **Branch Ativa:** `main`
-- **Último Commit Base:** `b1cd9d4`
+- **Último Commit Base:** `76a0966`
 - **Planos Concluídos:** `implementation_plan.md`
 
 ## Progresso das Fases

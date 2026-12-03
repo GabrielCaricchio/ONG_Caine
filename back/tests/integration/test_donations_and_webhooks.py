@@ -30,6 +30,9 @@ class FakePixGateway:
             provider_payment_id=data["payment_intent_id"],
         )
 
+    def get_payment_status(self, provider_payment_id: str) -> str:
+        return "pending"
+
 
 @pytest.fixture
 async def donation_client(tmp_path):

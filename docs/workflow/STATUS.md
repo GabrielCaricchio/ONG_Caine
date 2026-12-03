@@ -11,6 +11,7 @@
 - [x] Docker Compose (`db` Postgres 17 + `backend` + `frontend` Nginx) e `readme.md` completo
 - [x] Tema Claro/Escuro, Idiomas (`pt-BR`, `en`, `es`), Escala de Fonte (`85%`–`130%`), Máscara CPF (`000.000.000-00`), botão `Doar` e correção de deploy Vercel na `main`
 - [x] Correção de erro 500/422 na geração do QR Code Pix, fallback `PIX_KEY` e opção de copiar a chave Pix
+- [ ] Correção Pix/Stripe + DB persistente, CRUD admin Projetos e página Publicações, e-mail em doação de alimentos, Vercel Flags (`@vercel/flags-core`) [Em execução via Swarm]
 
 ## Última Verificação Executada (Verde)
 - Hooks: `8/8` (`unittest`)

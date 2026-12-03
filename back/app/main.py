@@ -16,6 +16,8 @@ from app.api.v1.contact import router as contact_router
 from app.api.v1.donations import router as donations_router
 from app.api.v1.health import router as health_router
 from app.api.v1.org import router as org_router
+from app.api.v1.projects import router as projects_router
+from app.api.v1.publications import router as publications_router
 from app.api.v1.transparency import router as transparency_router
 from app.api.v1.webhooks import router as webhooks_router
 from app.core.config import Settings, get_settings
@@ -93,7 +95,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=cfg.cors_origins,
         allow_credentials=False,
-        allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type", "Idempotency-Key", "X-Admin-Key"],
     )
 
@@ -102,6 +104,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(webhooks_router, prefix="/api/v1")
     app.include_router(contact_router, prefix="/api/v1")
     app.include_router(org_router, prefix="/api/v1")
+    app.include_router(projects_router, prefix="/api/v1")
+    app.include_router(publications_router, prefix="/api/v1")
     app.include_router(transparency_router, prefix="/api/v1")
     app.include_router(admin_router, prefix="/api/v1")
     return app

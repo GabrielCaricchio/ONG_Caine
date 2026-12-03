@@ -38,6 +38,7 @@ export default function PixDonationCard() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedKey, setCopiedKey] = useState(false);
   const [qrImgFailed, setQrImgFailed] = useState(false);
   const [charge, setCharge] = useState(null);
 
@@ -122,6 +123,14 @@ export default function PixDonationCard() {
     }
   };
 
+  const handleCopyKey = async () => {
+    if (!charge?.pix_key) return;
+    if (await copyTextToClipboard(charge.pix_key)) {
+      setCopiedKey(true);
+      setTimeout(() => setCopiedKey(false), 3000);
+    }
+  };
+
   const hasError = Boolean(error);
   const cpfDigitsCount = extractCpfDigits(donorCpf).length;
   const isCpfComplete = cpfDigitsCount === 11;
@@ -133,6 +142,19 @@ export default function PixDonationCard() {
         : t.pix.cpfHintProgress.replace('{count}', String(cpfDigitsCount));
   const cpfDescribedBy = hasError ? 'pix-cpf-hint pix-form-error' : 'pix-cpf-hint';
   const trustedQrImg = charge && !qrImgFailed && isTrustedStripeQrUrl(charge.qr_image_url);
+  const isStaticPix = charge?.provider === 'static_pix';
+  const isFallbackNotice = Boolean(charge && (isStaticPix || charge.fallback_used));
+  const providerLabel = charge
+    ? charge.provider_label ||
+      (isStaticPix ? t.pix.providerStaticLabel : t.pix.providerStripeLabel)
+    : '';
+  const statusText = charge
+    ? charge.status === 'succeeded'
+      ? t.pix.statusPaid
+      : charge.status === 'expired'
+        ? t.pix.statusExpired
+        : t.pix.statusPending
+    : '';
 
   return (
     <section className="ca-pix" id="doar-pix" aria-labelledby="pix-heading">
@@ -257,12 +279,17 @@ export default function PixDonationCard() {
               </div>
 
               <div className="ca-pix__copy">
-                <p className="ca-pix__status">
-                  {t.pix.statusLabel}{' '}
-                  <strong>
-                    {charge.status === 'succeeded' ? t.pix.statusPaid : t.pix.statusPending}
-                  </strong>
+                <p className="ca-pix__provider">
+                  {t.pix.providerLabelPrefix} <strong>{providerLabel}</strong>
                 </p>
+                <p className="ca-pix__status">
+                  {t.pix.statusLabel} <strong>{statusText}</strong>
+                </p>
+                {isFallbackNotice && (
+                  <p className="ca-pix__notice" role="note">
+                    {t.pix.staticFallbackNotice}
+                  </p>
+                )}
                 <label htmlFor="pix-copy-paste-field">{t.pix.copyPasteLabel}</label>
                 <textarea
                   id="pix-copy-paste-field"
@@ -273,6 +300,20 @@ export default function PixDonationCard() {
                 <button type="button" className="btn btn--blue" onClick={handleCopyCode}>
                   {copiedCode ? t.pix.copied : t.pix.copyBtn}
                 </button>
+                {isStaticPix && charge.pix_key && (
+                  <div className="ca-pix__key-box">
+                    <label htmlFor="pix-direct-key-field">{t.pix.pixKeyLabel}</label>
+                    <input
+                      id="pix-direct-key-field"
+                      type="text"
+                      readOnly
+                      value={charge.pix_key}
+                    />
+                    <button type="button" className="btn btn--navy" onClick={handleCopyKey}>
+                      {copiedKey ? t.pix.pixKeyCopied : t.pix.copyPixKeyBtn}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           )}

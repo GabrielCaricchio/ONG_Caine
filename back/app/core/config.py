@@ -88,7 +88,17 @@ class Settings(BaseSettings):
     org_public_email: str = ""
     org_public_phone: str = "+55 81 98322-3220"
 
-    @field_validator("app_env", "payment_provider", mode="before")
+    email_provider: Literal["none", "resend", "smtp"] = "none"
+    resend_api_key: str = ""
+    email_from: str = "ONG CAINE <onboarding@resend.dev>"
+    food_donation_notify_email: str = "g.caricchio.si@gmail.com"
+    smtp_host: str = ""
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_use_tls: bool = True
+
+    @field_validator("app_env", "payment_provider", "email_provider", mode="before")
     @classmethod
     def normalize_enum_env(cls, value: object) -> object:
         cleaned = _clean_env_str(value)
@@ -106,6 +116,12 @@ class Settings(BaseSettings):
         "org_facebook_url",
         "org_public_email",
         "org_public_phone",
+        "resend_api_key",
+        "email_from",
+        "food_donation_notify_email",
+        "smtp_host",
+        "smtp_user",
+        "smtp_password",
         mode="before",
     )
     @classmethod
@@ -124,6 +140,10 @@ class Settings(BaseSettings):
         if os.getenv("VERCEL") == "1" and self.database_url == _DEFAULT_SQLITE_URL:
             self.database_url = "sqlite+aiosqlite:////tmp/ong_caine.db"
         return self
+
+    @property
+    def is_ephemeral_db(self) -> bool:
+        return self.database_url.startswith("sqlite")
 
     @property
     def cors_origins(self) -> list[str]:

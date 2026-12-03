@@ -21,9 +21,19 @@ from app.providers.payment_port import PaymentGateway, PixChargeRequest
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/donations", tags=["donations"])
 
+_RECONCILABLE_STATUSES = {"succeeded", "failed", "expired"}
+
 
 def get_payment_gateway(settings: Settings) -> PaymentGateway:
     return build_payment_gateway(settings)
+
+
+def _provider_label(provider: str) -> str:
+    return "Stripe Pix" if provider == "stripe" else "Pix Direto — Chave da ONG"
+
+
+def _is_fallback(settings: Settings, provider: str) -> bool:
+    return settings.payment_provider == "stripe" and provider == "static_pix"
 
 
 class CreatePixDonationRequest(BaseModel):
@@ -46,6 +56,8 @@ class PixDonationResponse(BaseModel):
     amount_cents: int
     currency: str
     provider: str
+    fallback_used: bool = False
+    provider_label: str = "Stripe Pix"
     pix_copy_paste: str
     pix_key: str | None = None
     qr_image_url: str | None
@@ -57,6 +69,8 @@ class DonationStatusResponse(BaseModel):
     status: str
     amount_cents: int
     currency: str
+    provider: str = "stripe"
+    fallback_used: bool = False
     expires_at: datetime | None
 
 
@@ -86,6 +100,8 @@ async def create_pix_donation(
             amount_cents=existing.amount_cents,
             currency=existing.currency,
             provider=existing.provider,
+            fallback_used=_is_fallback(settings, existing.provider),
+            provider_label=_provider_label(existing.provider),
             pix_copy_paste=existing.pix_copy_paste,
             pix_key=settings.pix_key.strip() or None,
             qr_image_url=existing.qr_image_url,
@@ -155,6 +171,8 @@ async def create_pix_donation(
         amount_cents=donation.amount_cents,
         currency=donation.currency,
         provider=donation.provider,
+        fallback_used=_is_fallback(settings, donation.provider),
+        provider_label=_provider_label(donation.provider),
         pix_copy_paste=donation.pix_copy_paste,
         pix_key=settings.pix_key.strip() or None,
         qr_image_url=donation.qr_image_url,
@@ -165,15 +183,38 @@ async def create_pix_donation(
 @router.get("/{donation_id}/status", response_model=DonationStatusResponse)
 async def get_donation_status(
     donation_id: str,
+    request: Request,
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> DonationStatusResponse:
     donation = await session.get(Donation, donation_id)
     if donation is None:
         raise HTTPException(status_code=404, detail="Doacao nao encontrada.")
+
+    settings: Settings = request.app.state.settings
+    if (
+        donation.provider == "stripe"
+        and donation.status == "pending"
+        and donation.provider_payment_id
+    ):
+        try:
+            gateway = get_payment_gateway(settings)
+            remote_status = gateway.get_payment_status(donation.provider_payment_id)
+            if remote_status in _RECONCILABLE_STATUSES and remote_status != donation.status:
+                donation.status = remote_status
+                await session.commit()
+                await session.refresh(donation)
+        except Exception as exc:
+            logger.warning(
+                "Stripe status reconciliation skipped (%s).",
+                type(exc).__name__,
+            )
+
     return DonationStatusResponse(
         donation_id=donation.id,
         status=donation.status,
         amount_cents=donation.amount_cents,
         currency=donation.currency,
+        provider=donation.provider,
+        fallback_used=_is_fallback(settings, donation.provider),
         expires_at=donation.expires_at,
     )

@@ -42,7 +42,10 @@ class StripePixProvider:
             "payment_method_options": {
                 "pix": {"expires_after_seconds": self._expires_seconds},
             },
-            "metadata": {"source": "ong-caine-web"},
+            "metadata": {
+                "source": "ong-caine-web",
+                "idempotency_key": request.idempotency_key,
+            },
         }
         if request.donor_tax_id:
             params["payment_method_data"]["billing_details"]["tax_id"] = request.donor_tax_id
@@ -78,3 +81,13 @@ class StripePixProvider:
             event_type=str(event["type"]),
             provider_payment_id=data_obj.get("id"),
         )
+
+    def get_payment_status(self, provider_payment_id: str) -> str:
+        pi = self._client.v1.payment_intents.retrieve(provider_payment_id)
+        status = str(getattr(pi, "status", "") or "")
+        mapping = {
+            "succeeded": "succeeded",
+            "canceled": "expired",
+            "requires_payment_method": "failed",
+        }
+        return mapping.get(status, "pending")

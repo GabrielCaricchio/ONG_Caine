@@ -1,16 +1,17 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "installCommand": "cd front && npm ci",
+  "installCommand": "npm --prefix api ci && cd front && npm ci",
   "buildCommand": "cd front && npm run build",
   "outputDirectory": "front/dist",
   "functions": {
     "api/index.py": {
       "includeFiles": "back/app/**",
-      "excludeFiles": "{back/tests/**,back/.venv/**,front/**,docs/**,.env*,.agents/**,.github/**,scripts/**,Para_Cloves/**}"
+      "excludeFiles": "{back/tests/**,back/.venv/**,front/**,docs/**,.env*,.agents/**,.github/**,scripts/**,Para_Cloves/**,api/node_modules/**}"
     }
   },
   "rewrites": [
+    { "source": "/api/flags", "destination": "/api/flags.ts" },
     { "source": "/api/(.*)", "destination": "/api/index.py" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],

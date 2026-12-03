@@ -173,4 +173,80 @@ describe('Pix Donation Flow on ComoAjudar', () => {
 
     expect(container.querySelector('.ca-pix__qr svg')).toBeInTheDocument();
   });
+
+  it('displays Stripe provider label without manual team notice when provider is stripe', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          donation_id: 'don-stripe-1',
+          status: 'pending',
+          amount_cents: 5000,
+          currency: 'brl',
+          provider: 'stripe',
+          provider_label: 'Stripe Pix',
+          fallback_used: false,
+          pix_copy_paste: '000201STRIPECODE',
+          qr_image_url: null,
+        }),
+      })
+    );
+
+    render(<ComoAjudar />);
+    await user.type(screen.getByLabelText(/CPF do doador/i), '52998224725');
+    await user.click(screen.getByRole('button', { name: /Gerar QR Code Pix/i }));
+
+    expect(await screen.findByText(/Stripe Pix/i)).toBeInTheDocument();
+    expect(screen.queryByText(/#\/equipe/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Copiar chave Pix/i })).not.toBeInTheDocument();
+  });
+
+  it('displays static_pix fallback notice referencing #/equipe and copyable Pix key when provided', async () => {
+    const user = userEvent.setup();
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: writeTextMock },
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          donation_id: 'don-static-1',
+          status: 'pending',
+          amount_cents: 5000,
+          currency: 'brl',
+          provider: 'static_pix',
+          provider_label: 'Pix Direto — Chave da ONG',
+          fallback_used: true,
+          pix_key: 'pix-ong@caine.org.br',
+          pix_copy_paste: '000201STATICCODE',
+          qr_image_url: null,
+        }),
+      })
+    );
+
+    const { container } = render(<ComoAjudar />);
+    await user.type(screen.getByLabelText(/CPF do doador/i), '52998224725');
+    await user.click(screen.getByRole('button', { name: /Gerar QR Code Pix/i }));
+
+    expect(await screen.findByText(/Pix Direto — Chave da ONG/i)).toBeInTheDocument();
+    expect(screen.getByText(/#\/equipe/i)).toBeInTheDocument();
+
+    const keyInput = screen.getByLabelText(/Chave Pix da ONG/i);
+    expect(keyInput).toHaveValue('pix-ong@caine.org.br');
+
+    const copyKeyBtn = screen.getByRole('button', { name: /Copiar chave Pix/i });
+    await user.click(copyKeyBtn);
+    expect(writeTextMock).toHaveBeenCalledWith('pix-ong@caine.org.br');
+
+    const results = await axe.run(container, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(results.violations).toEqual([]);
+  });
 });

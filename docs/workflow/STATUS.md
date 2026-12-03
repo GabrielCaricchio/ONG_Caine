@@ -1,8 +1,8 @@
 # Status do Workflow — ONG CAINE
 
-- **Fase Atual:** Concluído — Documentação `readme.md` atualizada com arquitetura, acessibilidade, canais oficiais, deploy Vercel e testes
+- **Fase Atual:** Concluído — Diagnóstico/correção Pix & persistência DB, CRUD admin de Projetos e página Publicações, e-mail em doação de alimentos e Vercel Flags (`@vercel/flags-core`)
 - **Branch Ativa:** `main`
-- **Último Commit Base:** `76a0966`
+- **Último Commit Base:** `ce002ec`
 - **Planos Concluídos:** `implementation_plan.md`
 
 ## Progresso das Fases
@@ -11,12 +11,15 @@
 - [x] Docker Compose (`db` Postgres 17 + `backend` + `frontend` Nginx) e `readme.md` completo
 - [x] Tema Claro/Escuro, Idiomas (`pt-BR`, `en`, `es`), Escala de Fonte (`85%`–`130%`), Máscara CPF (`000.000.000-00`), botão `Doar` e correção de deploy Vercel na `main`
 - [x] Correção de erro 500/422 na geração do QR Code Pix, fallback `PIX_KEY` e opção de copiar a chave Pix
-- [ ] Correção Pix/Stripe + DB persistente, CRUD admin Projetos e página Publicações, e-mail em doação de alimentos, Vercel Flags (`@vercel/flags-core`) [Em execução via Swarm]
+- [x] Correção Pix/Stripe + diagnóstico de persistência DB, CRUD admin Projetos e página Publicações, e-mail em doação de alimentos, Vercel Flags (`@vercel/flags-core`) via Swarm
 
 ## Última Verificação Executada (Verde)
 - Hooks: `8/8` (`unittest`)
-- Back-end: `30/30` (`pytest`), `ruff`, `mypy app ../api/index.py` (24 arquivos), `bandit`, `validate_contract.py` (10 rotas OpenAPI / 8 requests Postman)
-- Front-end: `22/22` (`vitest` + `axe-core` em 6 arquivos), `eslint`, `vite build`
+- Vercel Flags (`api/`): `tsc --noEmit` + `3/3` (`node --test flags.test.mjs`)
+- Back-end: `42/42` (`pytest`, `93.56%` cobertura), `ruff`, `mypy app ../api/index.py` (27 arquivos), `bandit`, `validate_contract.py` (19 rotas OpenAPI / 21 requests Postman)
+- Front-end: `36/36` (`vitest` + `axe-core` em 9 arquivos), `eslint`, `vite build`
 
 ## Próximo Passo Exato
-Executar `git push origin main` para publicar na Vercel e configurar `PIX_KEY` e/ou `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` no painel da Vercel (`ongcaine`).
+1. Configurar `DATABASE_URL` PostgreSQL (`postgresql+asyncpg://...`) e provedor de e-mail (`RESEND_API_KEY` ou `SMTP_*`) nas variáveis de ambiente de produção da Vercel (`ongcaine`).
+2. Concluir os requisitos de KYC na conta Stripe Live (`acct_1UcNruFvVqeG9hCv`) para habilitar `pix_payments` e cadastrar o Webhook Live (`https://ongcaine.vercel.app/api/v1/webhooks/stripe`).
+3. Executar `git push origin main` após commit final para publicar as atualizações na Vercel.

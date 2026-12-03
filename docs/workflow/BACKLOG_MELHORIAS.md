@@ -12,5 +12,5 @@ Itens identificados automaticamente durante desenvolvimento, revisão e auditori
 | IMP-006 | Back-end/DB | Adicionar Alembic migrations formais antes de rodar em PostgreSQL de produção | Média | Pendente |
 | IMP-007 | Front-end | Exibir resumo de transparência também em destaque na página `Como ajudar` | Baixa | Pendente |
 | IMP-008 | DevOps/Vercel | Configurar `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` (ou `PAYMENT_PROVIDER=static_pix` + `PIX_KEY`), `DATABASE_URL` (`postgresql+asyncpg://`) e `RESEND_API_KEY`/`SMTP_*` no projeto `ongcaine` da Vercel e avaliar remoção do projeto vazio `ong-caine` | Alta | Parcial (suporte implementado em código; aguarda env vars/credenciais em produção) |
-| IMP-009 | Segurança/Vercel | Avaliar `img-src` na CSP de `vercel.json` (`'self' data: https://*.stripe.com`): publicações com `cover_image_url` em domínios externos `https://` serão bloqueadas em produção sem `https:` ou allowlist de CDN | Média | Pendente |
+| IMP-009 | Segurança/Vercel | Permitir imagens `https:` na CSP `img-src` de `vercel.json` para suportar `cover_image_url` (`https://`) em publicações sem bloqueio em produção | Média | Concluído |
 | IMP-010 | Front-end/Testes | Eliminar warnings de `act(...)` em `App.test.jsx` e `OngPages.test.jsx` causados por `fetch` assíncrono inicial em `FeatureFlagsProvider` e `Projetos` | Baixa | Pendente |

@@ -4,12 +4,11 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.security import hash_pii
-from app.db.models import ContactMessage
-from app.db.session import get_db_session
+from app.db.models import ContactMessageRecord
+from app.db.repository import DatabaseRepository, get_db_repo
 from app.providers.email_notifier import ConfiguredEmailNotifier, EmailNotifier
 
 router = APIRouter(prefix="/contact", tags=["contact"])
@@ -56,7 +55,7 @@ class ContactResponse(BaseModel):
 async def submit_contact(
     payload: CreateContactRequest,
     request: Request,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
 ) -> ContactResponse:
     settings: Settings = request.app.state.settings
     raw_contact = payload.sender_contact.strip()
@@ -76,18 +75,17 @@ async def submit_contact(
         except Exception:
             notification_sent = False
 
-    record = ContactMessage(
-        category=payload.category,
-        sender_name=clean_name,
-        sender_contact_masked=_mask_contact(normalized_contact),
-        sender_contact_hash=hash_pii(normalized_contact, salt=settings.pii_hash_salt),
-        message=clean_message,
-        lgpd_consent=True,
-        email_notified=notification_sent,
+    record = await repo.create_contact_message(
+        ContactMessageRecord(
+            category=payload.category,
+            sender_name=clean_name,
+            sender_contact_masked=_mask_contact(normalized_contact),
+            sender_contact_hash=hash_pii(normalized_contact, salt=settings.pii_hash_salt),
+            message=clean_message,
+            lgpd_consent=True,
+            email_notified=notification_sent,
+        )
     )
-    session.add(record)
-    await session.commit()
-    await session.refresh(record)
     return ContactResponse(
         message_id=record.id,
         category=record.category,

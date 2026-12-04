@@ -35,25 +35,25 @@ class FakePixGateway:
 
 
 @pytest.fixture
-async def donation_client(tmp_path):
-    db_file = tmp_path / "test_donations.db"
+async def donation_client():
     settings = Settings(
         app_env="test",
-        database_url=f"sqlite+aiosqlite:///{db_file}",
         payment_provider="stripe",
         stripe_secret_key="sk_test_dummy",
         stripe_webhook_secret="whsec_dummy",
         pii_hash_salt="unit-test-salt",
     )
     app = create_app(settings=settings)
-    with patch("app.api.v1.donations.get_payment_gateway", return_value=FakePixGateway()), patch(
-        "app.api.v1.webhooks.get_payment_gateway", return_value=FakePixGateway()
+    with (
+        patch("app.api.v1.donations.get_payment_gateway", return_value=FakePixGateway()),
+        patch("app.api.v1.webhooks.get_payment_gateway", return_value=FakePixGateway()),
     ):
         async with AsyncClient(
             transport=ASGITransport(app=app),
             base_url="http://testserver",
         ) as client:
             yield client
+    await app.state.db.close()
 
 
 async def test_create_pix_donation_validates_amount_and_cpf(donation_client) -> None:
@@ -100,6 +100,20 @@ async def test_donation_lifecycle_and_idempotent_stripe_webhook(donation_client)
 
     donation_id = created["donation_id"]
 
+    # Repeating the same Idempotency-Key returns the existing donation
+    replay_create = await donation_client.post(
+        "/api/v1/donations/pix",
+        headers={"Idempotency-Key": "donation-abc-1"},
+        json={
+            "amount_cents": 2500,
+            "donor_name": "Carlos",
+            "donor_email": "carlos@example.org",
+            "donor_cpf": "52998224725",
+        },
+    )
+    assert replay_create.status_code == 201
+    assert replay_create.json()["donation_id"] == donation_id
+
     bad_wh = await donation_client.post(
         "/api/v1/webhooks/stripe",
         content=b"{}",
@@ -136,11 +150,44 @@ async def test_donation_lifecycle_and_idempotent_stripe_webhook(donation_client)
     assert status_resp.json()["status"] == "succeeded"
 
 
-async def test_pix_donation_returns_503_when_no_provider_configured(tmp_path) -> None:
-    db_file = tmp_path / "test_unconfigured.db"
+async def test_thin_event_webhook_type_updates_donation_status(donation_client) -> None:
+    create_resp = await donation_client.post(
+        "/api/v1/donations/pix",
+        headers={"Idempotency-Key": "donation-thin-1"},
+        json={
+            "amount_cents": 3000,
+            "donor_name": "Marina",
+            "donor_email": "marina@example.org",
+            "donor_cpf": "52998224725",
+        },
+    )
+    assert create_resp.status_code == 201
+    donation_id = create_resp.json()["donation_id"]
+
+    thin_payload = json.dumps(
+        {
+            "id": "evt_thin_int_1",
+            "type": "v1.payment_intent.succeeded",
+            "payment_intent_id": "pi_donation-thin-1",
+        }
+    ).encode("utf-8")
+
+    ok_wh = await donation_client.post(
+        "/api/v1/webhooks/stripe",
+        content=thin_payload,
+        headers={"Stripe-Signature": "valid-sig"},
+    )
+    assert ok_wh.status_code == 200
+    assert ok_wh.json() == {"processed": True, "duplicate": False}
+
+    status_resp = await donation_client.get(f"/api/v1/donations/{donation_id}/status")
+    assert status_resp.status_code == 200
+    assert status_resp.json()["status"] == "succeeded"
+
+
+async def test_pix_donation_returns_503_when_no_provider_configured() -> None:
     settings = Settings(
         app_env="test",
-        database_url=f"sqlite+aiosqlite:///{db_file}",
         payment_provider="stripe",
         stripe_secret_key="",
         pix_key="",
@@ -159,14 +206,12 @@ async def test_pix_donation_returns_503_when_no_provider_configured(tmp_path) ->
             assert resp.status_code == 503
             assert "PIX_KEY" in resp.json()["detail"]
     finally:
-        await app.state.db.dispose()
+        await app.state.db.close()
 
 
-async def test_pix_donation_falls_back_to_static_pix_when_pix_key_set(tmp_path) -> None:
-    db_file = tmp_path / "test_fallback.db"
+async def test_pix_donation_falls_back_to_static_pix_when_pix_key_set() -> None:
     settings = Settings(
         app_env="test",
-        database_url=f"sqlite+aiosqlite:///{db_file}",
         payment_provider="stripe",
         stripe_secret_key="",
         pix_key="chave-teste@ongcaine.org",
@@ -192,4 +237,4 @@ async def test_pix_donation_falls_back_to_static_pix_when_pix_key_set(tmp_path) 
             assert body["pix_copy_paste"].startswith("000201")
             assert body["pix_key"] == "chave-teste@ongcaine.org"
     finally:
-        await app.state.db.dispose()
+        await app.state.db.close()

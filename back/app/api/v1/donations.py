@@ -8,13 +8,11 @@ from uuid import uuid4
 import stripe
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.security import hash_pii, mask_document, validate_cpf
-from app.db.models import Donation
-from app.db.session import get_db_session
+from app.db.models import DonationRecord
+from app.db.repository import DatabaseRepository, get_db_repo
 from app.providers.factory import build_payment_gateway, build_static_pix_gateway
 from app.providers.payment_port import PaymentGateway, PixChargeRequest
 
@@ -78,7 +76,7 @@ class DonationStatusResponse(BaseModel):
 async def create_pix_donation(
     payload: CreatePixDonationRequest,
     request: Request,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> PixDonationResponse:
     settings: Settings = request.app.state.settings
@@ -92,7 +90,7 @@ async def create_pix_donation(
         )
 
     idem = (idempotency_key or str(uuid4()))[:128]
-    existing = await session.scalar(select(Donation).where(Donation.idempotency_key == idem))
+    existing = await repo.get_donation_by_idempotency_key(idem)
     if existing is not None:
         return PixDonationResponse(
             donation_id=existing.id,
@@ -140,30 +138,31 @@ async def create_pix_donation(
             ),
         ) from exc
 
-    donation = Donation(
-        amount_cents=payload.amount_cents,
-        currency="brl",
-        provider=charge.provider,
-        provider_payment_id=charge.provider_payment_id,
-        idempotency_key=idem,
-        status="pending",
-        donor_name=payload.donor_name.strip() or None,
-        donor_doc_hash=(
-            hash_pii(payload.donor_cpf, salt=settings.pii_hash_salt) if payload.donor_cpf else None
-        ),
-        donor_doc_masked=mask_document(payload.donor_cpf) if payload.donor_cpf else None,
-        donor_email_hash=(
-            hash_pii(payload.donor_email.strip().lower(), salt=settings.pii_hash_salt)
-            if payload.donor_email.strip()
-            else None
-        ),
-        pix_copy_paste=charge.pix_copy_paste,
-        qr_image_url=charge.qr_image_url,
-        expires_at=charge.expires_at,
+    donation = await repo.create_donation(
+        DonationRecord(
+            amount_cents=payload.amount_cents,
+            currency="brl",
+            provider=charge.provider,
+            provider_payment_id=charge.provider_payment_id,
+            idempotency_key=idem,
+            status="pending",
+            donor_name=payload.donor_name.strip() or None,
+            donor_doc_hash=(
+                hash_pii(payload.donor_cpf, salt=settings.pii_hash_salt)
+                if payload.donor_cpf
+                else None
+            ),
+            donor_doc_masked=mask_document(payload.donor_cpf) if payload.donor_cpf else None,
+            donor_email_hash=(
+                hash_pii(payload.donor_email.strip().lower(), salt=settings.pii_hash_salt)
+                if payload.donor_email.strip()
+                else None
+            ),
+            pix_copy_paste=charge.pix_copy_paste,
+            qr_image_url=charge.qr_image_url,
+            expires_at=charge.expires_at,
+        )
     )
-    session.add(donation)
-    await session.commit()
-    await session.refresh(donation)
 
     return PixDonationResponse(
         donation_id=donation.id,
@@ -184,9 +183,9 @@ async def create_pix_donation(
 async def get_donation_status(
     donation_id: str,
     request: Request,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
 ) -> DonationStatusResponse:
-    donation = await session.get(Donation, donation_id)
+    donation = await repo.get_donation(donation_id)
     if donation is None:
         raise HTTPException(status_code=404, detail="Doacao nao encontrada.")
 
@@ -200,9 +199,9 @@ async def get_donation_status(
             gateway = get_payment_gateway(settings)
             remote_status = gateway.get_payment_status(donation.provider_payment_id)
             if remote_status in _RECONCILABLE_STATUSES and remote_status != donation.status:
-                donation.status = remote_status
-                await session.commit()
-                await session.refresh(donation)
+                updated = await repo.update_donation_status(donation.id, remote_status)
+                if updated is not None:
+                    donation = updated
         except Exception as exc:
             logger.warning(
                 "Stripe status reconciliation skipped (%s).",

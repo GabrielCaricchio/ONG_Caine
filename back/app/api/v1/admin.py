@@ -7,8 +7,6 @@ from typing import Annotated, Literal
 import stripe
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import asc, desc, select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.projects import ProjectItem, PublicProjectsResponse, to_project_item
 from app.api.v1.publications import (
@@ -18,8 +16,8 @@ from app.api.v1.publications import (
 )
 from app.core.config import Settings
 from app.core.security import require_admin_key
-from app.db.models import ContactMessage, Donation, Project, Publication
-from app.db.session import get_db_session
+from app.db.models import ProjectRecord, PublicationRecord
+from app.db.repository import DatabaseRepository, get_db_repo
 from app.providers.email_notifier import ConfiguredEmailNotifier
 from app.providers.factory import build_payment_gateway
 from app.providers.payment_port import PaymentGateway
@@ -144,7 +142,7 @@ class AdminPublicationUpdateRequest(BaseModel):
 async def get_system_status(request: Request) -> AdminSystemStatusResponse:
     settings: Settings = request.app.state.settings
     return AdminSystemStatusResponse(
-        database_mode="ephemeral" if settings.is_ephemeral_db else "persistent",
+        database_mode="persistent",
         payment_provider=settings.payment_provider,
         stripe_configured=bool(
             settings.stripe_secret_key.strip() and settings.stripe_webhook_secret.strip()
@@ -156,14 +154,10 @@ async def get_system_status(request: Request) -> AdminSystemStatusResponse:
 
 @router.get("/messages", response_model=AdminMessagesResponse)
 async def list_contact_messages(
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> AdminMessagesResponse:
-    rows = (
-        await session.scalars(
-            select(ContactMessage).order_by(desc(ContactMessage.created_at)).limit(limit)
-        )
-    ).all()
+    rows = await repo.list_contact_messages(limit=limit)
     return AdminMessagesResponse(
         items=[
             AdminMessageItem(
@@ -182,14 +176,10 @@ async def list_contact_messages(
 
 @router.get("/donations", response_model=AdminDonationsResponse)
 async def list_donations(
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> AdminDonationsResponse:
-    rows = (
-        await session.scalars(
-            select(Donation).order_by(desc(Donation.created_at)).limit(limit)
-        )
-    ).all()
+    rows = await repo.list_donations(limit=limit)
     return AdminDonationsResponse(
         items=[
             AdminDonationItem(
@@ -210,9 +200,9 @@ async def list_donations(
 @router.patch("/donations/{donation_id}/confirm", response_model=AdminDonationActionResponse)
 async def confirm_static_pix_donation(
     donation_id: str,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
 ) -> AdminDonationActionResponse:
-    donation = await session.get(Donation, donation_id)
+    donation = await repo.get_donation(donation_id)
     if donation is None:
         raise HTTPException(status_code=404, detail="Doacao nao encontrada.")
     if donation.provider != "static_pix":
@@ -220,17 +210,17 @@ async def confirm_static_pix_donation(
             status_code=409,
             detail="Doacoes Stripe sao confirmadas exclusivamente via webhook assinado.",
         )
-    donation.status = "succeeded"
-    await session.commit()
-    return AdminDonationActionResponse(donation_id=donation.id, status=donation.status)
+    updated = await repo.update_donation_status(donation.id, "succeeded")
+    final_status = updated.status if updated is not None else "succeeded"
+    return AdminDonationActionResponse(donation_id=donation.id, status=final_status)
 
 
 @router.patch("/donations/{donation_id}/reject", response_model=AdminDonationActionResponse)
 async def reject_static_pix_donation(
     donation_id: str,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
 ) -> AdminDonationActionResponse:
-    donation = await session.get(Donation, donation_id)
+    donation = await repo.get_donation(donation_id)
     if donation is None:
         raise HTTPException(status_code=404, detail="Doacao nao encontrada.")
     if donation.provider != "static_pix":
@@ -243,18 +233,18 @@ async def reject_static_pix_donation(
             status_code=409,
             detail="Apenas doacoes Pix pendentes podem ser rejeitadas.",
         )
-    donation.status = "expired"
-    await session.commit()
-    return AdminDonationActionResponse(donation_id=donation.id, status=donation.status)
+    updated = await repo.update_donation_status(donation.id, "expired")
+    final_status = updated.status if updated is not None else "expired"
+    return AdminDonationActionResponse(donation_id=donation.id, status=final_status)
 
 
 @router.post("/donations/{donation_id}/sync", response_model=AdminDonationActionResponse)
 async def sync_stripe_donation(
     donation_id: str,
     request: Request,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
 ) -> AdminDonationActionResponse:
-    donation = await session.get(Donation, donation_id)
+    donation = await repo.get_donation(donation_id)
     if donation is None:
         raise HTTPException(status_code=404, detail="Doacao nao encontrada.")
     if donation.provider != "stripe" or not donation.provider_payment_id:
@@ -273,39 +263,36 @@ async def sync_stripe_donation(
             detail="Nao foi possivel consultar o status do pagamento na Stripe.",
         ) from exc
 
+    current_status = donation.status
     if remote_status in _SYNCABLE_STATUSES and remote_status != donation.status:
-        donation.status = remote_status
-        await session.commit()
-    return AdminDonationActionResponse(donation_id=donation.id, status=donation.status)
+        updated = await repo.update_donation_status(donation.id, remote_status)
+        if updated is not None:
+            current_status = updated.status
+    return AdminDonationActionResponse(donation_id=donation.id, status=current_status)
 
 
 @router.get("/projects", response_model=PublicProjectsResponse)
 async def list_admin_projects(
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
 ) -> PublicProjectsResponse:
-    rows = (
-        await session.scalars(
-            select(Project).order_by(asc(Project.display_order), asc(Project.created_at))
-        )
-    ).all()
+    rows = await repo.list_projects(only_active=False)
     return PublicProjectsResponse(items=[to_project_item(row) for row in rows])
 
 
 @router.post("/projects", response_model=ProjectItem, status_code=status.HTTP_201_CREATED)
 async def create_project(
     payload: AdminProjectCreateRequest,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
 ) -> ProjectItem:
-    project = Project(
-        title=payload.title.strip(),
-        tag=payload.tag.strip(),
-        description=payload.description.strip(),
-        status=payload.status,
-        display_order=payload.display_order,
+    project = await repo.create_project(
+        ProjectRecord(
+            title=payload.title.strip(),
+            tag=payload.tag.strip(),
+            description=payload.description.strip(),
+            status=payload.status,
+            display_order=payload.display_order,
+        )
     )
-    session.add(project)
-    await session.commit()
-    await session.refresh(project)
     return to_project_item(project)
 
 
@@ -313,61 +300,53 @@ async def create_project(
 async def update_project(
     project_id: str,
     payload: AdminProjectUpdateRequest,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
 ) -> ProjectItem:
-    project = await session.get(Project, project_id)
+    updates = {
+        k: (v.strip() if isinstance(v, str) else v)
+        for k, v in payload.model_dump(exclude_unset=True).items()
+    }
+    project = await repo.update_project(project_id, updates)
     if project is None:
         raise HTTPException(status_code=404, detail="Projeto nao encontrado.")
-    updates = payload.model_dump(exclude_unset=True)
-    for field_name, value in updates.items():
-        if isinstance(value, str):
-            value = value.strip()
-        setattr(project, field_name, value)
-    await session.commit()
-    await session.refresh(project)
     return to_project_item(project)
 
 
 @router.delete("/projects/{project_id}", response_model=AdminDeleteResponse)
 async def delete_project(
     project_id: str,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
 ) -> AdminDeleteResponse:
-    project = await session.get(Project, project_id)
-    if project is None:
+    deleted = await repo.delete_project(project_id)
+    if not deleted:
         raise HTTPException(status_code=404, detail="Projeto nao encontrado.")
-    await session.delete(project)
-    await session.commit()
     return AdminDeleteResponse(deleted=True, id=project_id)
 
 
 @router.get("/publications", response_model=PublicPublicationsResponse)
 async def list_admin_publications(
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
 ) -> PublicPublicationsResponse:
-    rows = (
-        await session.scalars(select(Publication).order_by(desc(Publication.created_at)))
-    ).all()
+    rows = await repo.list_publications(only_published=False)
     return PublicPublicationsResponse(items=[to_publication_item(row) for row in rows])
 
 
 @router.post("/publications", response_model=PublicationItem, status_code=status.HTTP_201_CREATED)
 async def create_publication(
     payload: AdminPublicationCreateRequest,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
 ) -> PublicationItem:
-    publication = Publication(
-        title=payload.title.strip(),
-        category=payload.category.strip(),
-        summary=payload.summary.strip(),
-        content=payload.content.strip(),
-        cover_image_url=payload.cover_image_url,
-        is_published=payload.is_published,
-        published_at=datetime.now(UTC) if payload.is_published else None,
+    publication = await repo.create_publication(
+        PublicationRecord(
+            title=payload.title.strip(),
+            category=payload.category.strip(),
+            summary=payload.summary.strip(),
+            content=payload.content.strip(),
+            cover_image_url=payload.cover_image_url,
+            is_published=payload.is_published,
+            published_at=datetime.now(UTC) if payload.is_published else None,
+        )
     )
-    session.add(publication)
-    await session.commit()
-    await session.refresh(publication)
     return to_publication_item(publication)
 
 
@@ -375,31 +354,24 @@ async def create_publication(
 async def update_publication(
     publication_id: str,
     payload: AdminPublicationUpdateRequest,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
 ) -> PublicationItem:
-    publication = await session.get(Publication, publication_id)
+    updates = {
+        k: (v.strip() if isinstance(v, str) else v)
+        for k, v in payload.model_dump(exclude_unset=True).items()
+    }
+    publication = await repo.update_publication(publication_id, updates)
     if publication is None:
         raise HTTPException(status_code=404, detail="Publicacao nao encontrada.")
-    updates = payload.model_dump(exclude_unset=True)
-    for field_name, value in updates.items():
-        if isinstance(value, str):
-            value = value.strip()
-        setattr(publication, field_name, value)
-    if updates.get("is_published") is True and publication.published_at is None:
-        publication.published_at = datetime.now(UTC)
-    await session.commit()
-    await session.refresh(publication)
     return to_publication_item(publication)
 
 
 @router.delete("/publications/{publication_id}", response_model=AdminDeleteResponse)
 async def delete_publication(
     publication_id: str,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
 ) -> AdminDeleteResponse:
-    publication = await session.get(Publication, publication_id)
-    if publication is None:
+    deleted = await repo.delete_publication(publication_id)
+    if not deleted:
         raise HTTPException(status_code=404, detail="Publicacao nao encontrada.")
-    await session.delete(publication)
-    await session.commit()
     return AdminDeleteResponse(deleted=True, id=publication_id)

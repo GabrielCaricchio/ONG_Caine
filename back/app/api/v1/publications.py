@@ -5,11 +5,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
-from sqlalchemy import desc, select
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Publication
-from app.db.session import get_db_session
+from app.db.models import PublicationRecord
+from app.db.repository import DatabaseRepository, get_db_repo
 
 router = APIRouter(prefix="/publications", tags=["publications"])
 
@@ -31,7 +29,7 @@ class PublicPublicationsResponse(BaseModel):
     items: list[PublicationItem]
 
 
-def to_publication_item(row: Publication) -> PublicationItem:
+def to_publication_item(row: PublicationRecord) -> PublicationItem:
     return PublicationItem(
         id=row.id,
         title=row.title,
@@ -48,13 +46,7 @@ def to_publication_item(row: Publication) -> PublicationItem:
 
 @router.get("", response_model=PublicPublicationsResponse)
 async def list_public_publications(
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
 ) -> PublicPublicationsResponse:
-    rows = (
-        await session.scalars(
-            select(Publication)
-            .where(Publication.is_published.is_(True))
-            .order_by(desc(Publication.published_at), desc(Publication.created_at))
-        )
-    ).all()
+    rows = await repo.list_publications(only_published=True)
     return PublicPublicationsResponse(items=[to_publication_item(row) for row in rows])

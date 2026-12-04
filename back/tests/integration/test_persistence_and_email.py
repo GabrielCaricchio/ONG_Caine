@@ -4,11 +4,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import stripe
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import text
 
 from app.core.config import Settings
-from app.db.models import ContactMessage, Donation, SystemState
-from app.db.session import DatabaseManager
+from app.db.memory_repository import InMemoryRepository
+from app.db.models import ContactMessageRecord, DonationRecord
 from app.main import create_app
 from app.providers.email_notifier import ConfiguredEmailNotifier
 from app.providers.payment_port import PixChargeRequest
@@ -16,9 +15,9 @@ from app.providers.static_pix_brcode import StaticPixBrCodeProvider
 from app.providers.stripe_pix import StripePixProvider
 
 
-def test_settings_email_config_and_ephemeral_db_property() -> None:
+def test_settings_email_config_and_firebase_defaults() -> None:
     cfg = Settings(
-        database_url="sqlite+aiosqlite:///./ong_caine.db",
+        firebase_project_id="ong-caine-prod",
         email_provider=' "RESEND" ',  # type: ignore[arg-type]
         resend_api_key=' "re_test_123" ',
         email_from=" 'ONG CAINE <noreply@ongcaine.org>' ",
@@ -34,80 +33,25 @@ def test_settings_email_config_and_ephemeral_db_property() -> None:
     assert cfg.smtp_host == "smtp.example.com"
     assert cfg.smtp_user == "user"
     assert cfg.smtp_password == "dummy-smtp-token"  # noqa: S105
-    assert cfg.is_ephemeral_db is True
-
-    pg_cfg = Settings(database_url="postgres://u:p@host.neon.tech/db?sslmode=require")
-    assert pg_cfg.is_ephemeral_db is False
+    assert cfg.firebase_project_id == "ong-caine-prod"
+    assert cfg.firebase_database_id == "(default)"
 
 
-async def test_ensure_schema_migrates_email_notified_and_seeds_projects_once(tmp_path) -> None:
-    db_path = tmp_path / "legacy.db"
-    db_url = f"sqlite+aiosqlite:///{db_path}"
+async def test_ensure_ready_seeds_projects_once() -> None:
+    repo = InMemoryRepository()
+    await repo.ensure_ready()
 
-    # Create legacy contact_messages table without email_notified column
-    legacy_db = DatabaseManager(db_url)
-    async with legacy_db.engine.begin() as conn:
-        await conn.execute(
-            text(
-                """
-                CREATE TABLE contact_messages (
-                    id VARCHAR(36) PRIMARY KEY,
-                    category VARCHAR(32) NOT NULL,
-                    sender_name VARCHAR(120) NOT NULL,
-                    sender_contact_masked VARCHAR(120) NOT NULL,
-                    sender_contact_hash VARCHAR(64) NOT NULL,
-                    message TEXT NOT NULL,
-                    lgpd_consent BOOLEAN NOT NULL DEFAULT 0,
-                    created_at DATETIME
-                )
-                """
-            )
-        )
-    await legacy_db.dispose()
+    projects = await repo.list_projects(only_active=False)
+    assert len(projects) == 3
 
-    db = DatabaseManager(db_url)
-    try:
-        await db.ensure_schema()
-        async with db.session_factory() as session:
-            # Verify column exists by inserting/querying ContactMessage
-            msg = ContactMessage(
-                category="alimentos",
-                sender_name="Maria",
-                sender_contact_masked="ma***@example.org",
-                sender_contact_hash="hash1",
-                message="Cestas basicas disponiveis.",
-                lgpd_consent=True,
-                email_notified=True,
-            )
-            session.add(msg)
-            await session.commit()
+    for p in projects:
+        await repo.delete_project(p.id)
+    assert len(await repo.list_projects(only_active=False)) == 0
 
-            state = await session.get(SystemState, "projects_seeded")
-            assert state is not None
-            assert state.value == "1"
-
-            projects = (await session.scalars(text("SELECT id FROM projects"))).all()
-            assert len(projects) == 3
-
-            # Delete one project and ensure subsequent ensure_schema does NOT re-seed
-            await session.execute(text("DELETE FROM projects"))
-            await session.commit()
-
-        db._schema_ready = False
-        await db.ensure_schema()
-        async with db.session_factory() as session:
-            projects_after = (await session.scalars(text("SELECT id FROM projects"))).all()
-            assert len(projects_after) == 0
-    finally:
-        await db.dispose()
-
-
-def test_vercel_postgres_uses_null_pool(monkeypatch) -> None:
-    from sqlalchemy.pool import NullPool
-
-    monkeypatch.setenv("VERCEL", "1")
-    db = DatabaseManager("postgresql+asyncpg://user:pass@ep-cool.neon.tech/neondb?ssl=require")
-    assert isinstance(db.engine.pool, NullPool)
+    # Reset internal cached flag to confirm system_state marker prevents re-seeding
+    repo._seeded = False
+    await repo.ensure_ready()
+    assert len(await repo.list_projects(only_active=False)) == 0
 
 
 def test_stripe_pix_includes_idempotency_metadata_and_retrieves_status() -> None:
@@ -147,10 +91,9 @@ def test_stripe_pix_includes_idempotency_metadata_and_retrieves_status() -> None
     assert static_provider.get_payment_status("static_1") == "pending"
 
 
-async def test_health_reports_database_mode_and_payment_provider(tmp_path) -> None:
+async def test_health_reports_firestore_database_and_payment_provider() -> None:
     settings = Settings(
         app_env="test",
-        database_url=f"sqlite+aiosqlite:///{tmp_path / 'h.db'}",
         payment_provider="static_pix",
         pix_key="pix@ongcaine.org",
     )
@@ -163,16 +106,15 @@ async def test_health_reports_database_mode_and_payment_provider(tmp_path) -> No
             resp = await client.get("/api/v1/health")
             assert resp.status_code == 200
             data = resp.json()
-            assert data["database"] == "ephemeral"
+            assert data["database"] == "firestore"
             assert data["payment_provider"] == "static_pix"
     finally:
-        await app.state.db.dispose()
+        await app.state.db.close()
 
 
-async def test_donation_fallback_flags_and_status_reconciliation(tmp_path) -> None:
+async def test_donation_fallback_flags_and_status_reconciliation() -> None:
     settings = Settings(
         app_env="test",
-        database_url=f"sqlite+aiosqlite:///{tmp_path / 'don_reconcile.db'}",
         payment_provider="stripe",
         stripe_secret_key="sk_test_dummy",
         stripe_webhook_secret="whsec_dummy",
@@ -180,7 +122,7 @@ async def test_donation_fallback_flags_and_status_reconciliation(tmp_path) -> No
         pii_hash_salt="test-salt-1234567890",
     )
     app = create_app(settings=settings)
-    await app.state.db.ensure_schema()
+    await app.state.db.ensure_ready()
 
     class FailingStripeGateway:
         def create_pix_charge(self, req):
@@ -202,20 +144,18 @@ async def test_donation_fallback_flags_and_status_reconciliation(tmp_path) -> No
         def get_payment_status(self, provider_payment_id: str) -> str:
             return "succeeded"
 
-    async with app.state.db.session_factory() as session:
-        session.add(
-            Donation(
-                id="don-stripe-reconcile",
-                amount_cents=5000,
-                currency="brl",
-                provider="stripe",
-                provider_payment_id="pi_reconcile_1",
-                idempotency_key="idem-rec-1",
-                status="pending",
-                pix_copy_paste="000201STRIPE",
-            )
+    await app.state.db.create_donation(
+        DonationRecord(
+            id="don-stripe-reconcile",
+            amount_cents=5000,
+            currency="brl",
+            provider="stripe",
+            provider_payment_id="pi_reconcile_1",
+            idempotency_key="idem-rec-1",
+            status="pending",
+            pix_copy_paste="000201STRIPE",
         )
-        await session.commit()
+    )
 
     try:
         with patch("app.api.v1.donations.get_payment_gateway", return_value=FailingStripeGateway()):
@@ -246,10 +186,10 @@ async def test_donation_fallback_flags_and_status_reconciliation(tmp_path) -> No
                 assert st_data["provider"] == "stripe"
                 assert st_data["fallback_used"] is False
     finally:
-        await app.state.db.dispose()
+        await app.state.db.close()
 
 
-async def test_email_notifier_resend_escapes_html_and_contact_handles_failure(tmp_path) -> None:
+async def test_email_notifier_resend_escapes_html_and_contact_handles_failure() -> None:
     cfg = Settings(
         email_provider="none",
         resend_api_key="re_test_key",
@@ -276,11 +216,8 @@ async def test_email_notifier_resend_escapes_html_and_contact_handles_failure(tm
     assert "<script>" not in sent_json["html"]
     assert "&lt;script&gt;" in sent_json["html"]
 
-    # Now test POST /api/v1/contact with food donation & failing email notifier
-    db_file = tmp_path / "contact_email.db"
     app_settings = Settings(
         app_env="test",
-        database_url=f"sqlite+aiosqlite:///{db_file}",
         pii_hash_salt="contact-email-salt-1234",
     )
     app = create_app(settings=app_settings)
@@ -329,8 +266,11 @@ async def test_email_notifier_resend_escapes_html_and_contact_handles_failure(tm
                 )
                 assert resp_ok.status_code == 201
                 assert resp_ok.json()["notification_sent"] is True
+                # Sanity-check ContactMessageRecord stored in repo
+                msgs = await app.state.db.list_contact_messages(limit=10)
+                assert any(isinstance(m, ContactMessageRecord) and m.email_notified for m in msgs)
     finally:
-        await app.state.db.dispose()
+        await app.state.db.close()
 
 
 async def test_email_notifier_smtp_and_unconfigured_paths() -> None:
@@ -370,4 +310,3 @@ async def test_email_notifier_smtp_and_unconfigured_paths() -> None:
     fake_smtp.starttls.assert_called_once()
     fake_smtp.login.assert_called_once()
     fake_smtp.send_message.assert_called_once()
-

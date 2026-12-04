@@ -27,9 +27,23 @@ from app.core.security import (
     RequestSizeLimitMiddleware,
     SecurityHeadersMiddleware,
 )
-from app.db.session import DatabaseManager
+from app.db.memory_repository import InMemoryRepository
+from app.db.repository import DatabaseRepository, FirestoreRepository
 
 logger = logging.getLogger(__name__)
+
+
+def _resolve_repository(cfg: Settings, db: DatabaseRepository | None) -> DatabaseRepository:
+    if db is not None:
+        return db
+    has_creds = bool(
+        cfg.firebase_service_account_json.strip()
+        or cfg.has_google_application_credentials_file
+        or cfg.has_firestore_emulator
+    )
+    if cfg.app_env == "test" and not has_creds:
+        return InMemoryRepository()
+    return FirestoreRepository(cfg)
 
 
 def _create_degraded_app(exc: Exception) -> FastAPI:
@@ -57,19 +71,22 @@ def _create_degraded_app(exc: Exception) -> FastAPI:
     return fallback
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    db: DatabaseRepository | None = None,
+) -> FastAPI:
     cfg = settings or get_settings()
     cfg.validate_production_safety()
     configure_logging()
-    db = DatabaseManager(cfg.database_url)
+    repo = _resolve_repository(cfg, db)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        await db.ensure_schema()
+        await repo.ensure_ready()
         try:
             yield
         finally:
-            await db.dispose()
+            await repo.close()
 
     app = FastAPI(
         title=cfg.app_name,
@@ -79,7 +96,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.settings = cfg
-    app.state.db = db
+    app.state.db = repo
 
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(_request: Request, exc: Exception) -> JSONResponse:

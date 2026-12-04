@@ -14,6 +14,6 @@ async def health_check(request: Request) -> dict[str, str]:
         "status": "ok",
         "service": settings.service_name,
         "env": settings.app_env,
-        "database": "ephemeral" if settings.is_ephemeral_db else "persistent",
+        "database": "firestore",
         "payment_provider": settings.payment_provider,
     }

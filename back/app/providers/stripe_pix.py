@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 from typing import Any
 
@@ -74,12 +75,41 @@ class StripePixProvider:
     def verify_webhook(self, payload: bytes, signature: str) -> VerifiedWebhookEvent:
         if not self._webhook_secret:
             raise ValueError("STRIPE_WEBHOOK_SECRET nao configurado.")
+
+        parsed_meta: dict[str, Any] = {}
+        try:
+            decoded = json.loads(payload.decode("utf-8"))
+            if isinstance(decoded, dict):
+                parsed_meta = decoded
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            parsed_meta = {}
+
+        if parsed_meta.get("object") == "v2.core.event":
+            notification = self._client.parse_event_notification(
+                payload, signature, self._webhook_secret
+            )
+            related_obj = getattr(notification, "related_object", None)
+            provider_payment_id = getattr(related_obj, "id", None)
+            if provider_payment_id is None:
+                fetcher = getattr(notification, "fetch_related_object", None)
+                if callable(fetcher):
+                    provider_payment_id = getattr(fetcher(), "id", None)
+            return VerifiedWebhookEvent(
+                event_id=str(notification.id),
+                event_type=str(notification.type),
+                provider_payment_id=(
+                    str(provider_payment_id) if provider_payment_id is not None else None
+                ),
+            )
+
         event = stripe.Webhook.construct_event(payload, signature, self._webhook_secret)
-        data_obj = event.get("data", {}).get("object", {})
+        event_dict = event.to_dict() if hasattr(event, "to_dict") else dict(event)
+        data_obj = (event_dict.get("data") or {}).get("object") or {}
+        raw_payment_id = data_obj.get("id") if isinstance(data_obj, dict) else None
         return VerifiedWebhookEvent(
-            event_id=str(event["id"]),
-            event_type=str(event["type"]),
-            provider_payment_id=data_obj.get("id"),
+            event_id=str(event_dict["id"]),
+            event_type=str(event_dict["type"]),
+            provider_payment_id=str(raw_payment_id) if raw_payment_id is not None else None,
         )
 
     def get_payment_status(self, provider_payment_id: str) -> str:

@@ -4,17 +4,16 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.core.config import Settings
-from app.db.models import ContactMessage, Donation
+from app.db.models import ContactMessageRecord, DonationRecord
 from app.main import create_app
 
 _ADMIN_HEADERS = {"X-Admin-Key": "super-secret-admin-key-2026"}
 
 
 @pytest.fixture
-async def full_admin_client(tmp_path):
+async def full_admin_client():
     settings = Settings(
         app_env="test",
-        database_url=f"sqlite+aiosqlite:///{tmp_path / 'projects_admin.db'}",
         admin_api_key="super-secret-admin-key-2026",
         pii_hash_salt="admin-test-salt-123456",
         payment_provider="stripe",
@@ -24,44 +23,42 @@ async def full_admin_client(tmp_path):
         resend_api_key="re_test_dummy",
     )
     app = create_app(settings=settings)
-    await app.state.db.ensure_schema()
-    async with app.state.db.session_factory() as session:
-        session.add(
-            ContactMessage(
-                id="msg-food-1",
-                category="alimentos",
-                sender_name="Beatriz",
-                sender_contact_masked="be***@example.org",
-                sender_contact_hash="hash-secret-1",
-                message="Posso entregar cestas basicas.",
-                lgpd_consent=True,
-                email_notified=True,
-            )
+    await app.state.db.ensure_ready()
+    await app.state.db.create_contact_message(
+        ContactMessageRecord(
+            id="msg-food-1",
+            category="alimentos",
+            sender_name="Beatriz",
+            sender_contact_masked="be***@example.org",
+            sender_contact_hash="hash-secret-1",
+            message="Posso entregar cestas basicas.",
+            lgpd_consent=True,
+            email_notified=True,
         )
-        session.add(
-            Donation(
-                id="don-static-pending",
-                amount_cents=1500,
-                currency="brl",
-                provider="static_pix",
-                idempotency_key="idem-st-1",
-                status="pending",
-                pix_copy_paste="000201STATIC",
-            )
+    )
+    await app.state.db.create_donation(
+        DonationRecord(
+            id="don-static-pending",
+            amount_cents=1500,
+            currency="brl",
+            provider="static_pix",
+            idempotency_key="idem-st-1",
+            status="pending",
+            pix_copy_paste="000201STATIC",
         )
-        session.add(
-            Donation(
-                id="don-stripe-pending",
-                amount_cents=3500,
-                currency="brl",
-                provider="stripe",
-                provider_payment_id="pi_sync_1",
-                idempotency_key="idem-sp-1",
-                status="pending",
-                pix_copy_paste="000201STRIPE",
-            )
+    )
+    await app.state.db.create_donation(
+        DonationRecord(
+            id="don-stripe-pending",
+            amount_cents=3500,
+            currency="brl",
+            provider="stripe",
+            provider_payment_id="pi_sync_1",
+            idempotency_key="idem-sp-1",
+            status="pending",
+            pix_copy_paste="000201STRIPE",
         )
-        await session.commit()
+    )
 
     try:
         async with AsyncClient(
@@ -70,21 +67,18 @@ async def full_admin_client(tmp_path):
         ) as client:
             yield client
     finally:
-        await app.state.db.dispose()
+        await app.state.db.close()
 
 
 async def test_public_projects_seeded_and_admin_projects_crud(full_admin_client) -> None:
-    # Public endpoint returns the 3 seeded active projects ordered by display_order
     pub_list = await full_admin_client.get("/api/v1/projects")
     assert pub_list.status_code == 200
     items = pub_list.json()["items"]
     assert len(items) == 3
     assert [p["display_order"] for p in items] == [1, 2, 3]
 
-    # Unauthorized admin access blocked
     assert (await full_admin_client.get("/api/v1/admin/projects")).status_code == 401
 
-    # Create archived project + active project
     archived = await full_admin_client.post(
         "/api/v1/admin/projects",
         headers=_ADMIN_HEADERS,
@@ -113,18 +107,15 @@ async def test_public_projects_seeded_and_admin_projects_crud(full_admin_client)
     assert created.status_code == 201
     created_id = created.json()["id"]
 
-    # Public list only shows active projects, sorted with display_order=0 first
     pub_after = await full_admin_client.get("/api/v1/projects")
     pub_items = pub_after.json()["items"]
     assert len(pub_items) == 4
     assert pub_items[0]["id"] == created_id
 
-    # Admin list shows all 5 projects (including archived)
     adm_list = await full_admin_client.get("/api/v1/admin/projects", headers=_ADMIN_HEADERS)
     assert adm_list.status_code == 200
     assert len(adm_list.json()["items"]) == 5
 
-    # Update project
     patched = await full_admin_client.patch(
         f"/api/v1/admin/projects/{created_id}",
         headers=_ADMIN_HEADERS,
@@ -134,7 +125,6 @@ async def test_public_projects_seeded_and_admin_projects_crud(full_admin_client)
     assert patched.json()["title"] == "Oficina de Arte e Musica"
     assert patched.json()["status"] == "archived"
 
-    # Delete project
     deleted = await full_admin_client.delete(
         f"/api/v1/admin/projects/{archived_id}",
         headers=_ADMIN_HEADERS,
@@ -144,7 +134,6 @@ async def test_public_projects_seeded_and_admin_projects_crud(full_admin_client)
 
 
 async def test_public_publications_and_admin_publications_crud(full_admin_client) -> None:
-    # Reject non-https cover_image_url
     bad_img = await full_admin_client.post(
         "/api/v1/admin/publications",
         headers=_ADMIN_HEADERS,
@@ -159,7 +148,6 @@ async def test_public_publications_and_admin_publications_crud(full_admin_client
     )
     assert bad_img.status_code == 422
 
-    # Create draft and published publications
     draft = await full_admin_client.post(
         "/api/v1/admin/publications",
         headers=_ADMIN_HEADERS,
@@ -193,13 +181,11 @@ async def test_public_publications_and_admin_publications_crud(full_admin_client
     pub_id = published.json()["id"]
     assert published.json()["published_at"] is not None
 
-    # Public endpoint returns only published items
     public_resp = await full_admin_client.get("/api/v1/publications")
     assert public_resp.status_code == 200
     pub_items = public_resp.json()["items"]
     assert [p["id"] for p in pub_items] == [pub_id]
 
-    # Publish the draft via PATCH
     patched = await full_admin_client.patch(
         f"/api/v1/admin/publications/{draft_id}",
         headers=_ADMIN_HEADERS,
@@ -212,7 +198,6 @@ async def test_public_publications_and_admin_publications_crud(full_admin_client
     public_after = await full_admin_client.get("/api/v1/publications")
     assert len(public_after.json()["items"]) == 2
 
-    # Delete publication
     deleted = await full_admin_client.delete(
         f"/api/v1/admin/publications/{pub_id}",
         headers=_ADMIN_HEADERS,
@@ -228,7 +213,7 @@ async def test_admin_system_status_messages_sync_and_reject(full_admin_client) -
     assert status_resp.status_code == 200
     sys_data = status_resp.json()
     assert sys_data == {
-        "database_mode": "ephemeral",
+        "database_mode": "persistent",
         "payment_provider": "stripe",
         "stripe_configured": True,
         "pix_key_configured": True,
@@ -239,7 +224,6 @@ async def test_admin_system_status_messages_sync_and_reject(full_admin_client) -
     assert msgs_resp.status_code == 200
     assert msgs_resp.json()["items"][0]["email_notified"] is True
 
-    # Reject static_pix donation
     rej_ok = await full_admin_client.patch(
         "/api/v1/admin/donations/don-static-pending/reject",
         headers=_ADMIN_HEADERS,
@@ -247,21 +231,18 @@ async def test_admin_system_status_messages_sync_and_reject(full_admin_client) -
     assert rej_ok.status_code == 200
     assert rej_ok.json() == {"donation_id": "don-static-pending", "status": "expired"}
 
-    # Cannot reject stripe donation
     rej_stripe = await full_admin_client.patch(
         "/api/v1/admin/donations/don-stripe-pending/reject",
         headers=_ADMIN_HEADERS,
     )
     assert rej_stripe.status_code == 409
 
-    # Cannot sync static_pix donation
     sync_static = await full_admin_client.post(
         "/api/v1/admin/donations/don-static-pending/sync",
         headers=_ADMIN_HEADERS,
     )
     assert sync_static.status_code == 409
 
-    # Sync stripe donation via gateway
     class FakeSyncGateway:
         def get_payment_status(self, provider_payment_id: str) -> str:
             assert provider_payment_id == "pi_sync_1"

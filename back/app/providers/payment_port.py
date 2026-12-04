@@ -28,6 +28,7 @@ class VerifiedWebhookEvent:
     event_id: str
     event_type: str
     provider_payment_id: str | None
+    alternate_payment_id: str | None = None
 
 
 class PaymentGateway(Protocol):

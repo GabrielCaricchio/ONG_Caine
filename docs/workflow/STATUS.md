@@ -2,7 +2,7 @@
 
 - **Fase Atual:** Migração completa de Stripe para **Asaas API v3** concluída e validada em produção (`https://ongcaine.vercel.app`)
 - **Branch Ativa:** `main`
-- **Último Commit Base:** `4413d9e`
+- **Último Commit Base:** `c874021` *(próximo commit: suporte Asaas < R$ 5,00 via `/pix/qrCodes/static`)*
 - **Planos Concluídos:** `implementation_plan.md` (migração Cloud Firestore), `0001-asaas-pix-architecture.md`
 
 ## Progresso das Fases
@@ -15,7 +15,7 @@
 - [x] Provisionamento do banco Cloud Firestore `(default)` (`STANDARD`, `southamerica-east1`) e deploy de `firestore.rules` + `firestore.indexes.json` em `ongcaine-eac59`
 - [x] Cadastro de `FIREBASE_PROJECT_ID`, `FIREBASE_DATABASE_ID` e `FIREBASE_SERVICE_ACCOUNT_JSON` na Vercel (`ongcaine`), redeploy e validação live em produção (`200 OK`)
 - [x] Remoção integral da Stripe no código (`back/`, `front/`, `api/`, `vercel.json`, dependências) e na Vercel (`STRIPE_*` env vars e flag `stripe-pix-enabled`)
-- [x] Implementação TDD do `AsaasPixProvider` (`POST /v3/payments` + `/pixQrCode`), webhook `/api/v1/webhooks/asaas` (`asaas-access-token`), flag `asaas-pix-enabled`, cadastro de `ASAAS_API_KEY` + `ASAAS_WEBHOOK_TOKEN` na Vercel e validação live (`201 Created`, `"provider": "asaas"`, `"fallback_used": false`)
+- [x] Implementação TDD do `AsaasPixProvider` (`POST /v3/payments` para `>= R$ 5,00` e `POST /v3/pix/qrCodes/static` para `R$ 1,00–R$ 4,99`), webhook `/api/v1/webhooks/asaas` (`asaas-access-token` com match por `payment.id` e `pixQrCodeId`), flag `asaas-pix-enabled`, cadastro de `ASAAS_API_KEY` + `ASAAS_WEBHOOK_TOKEN` na Vercel e validação live
 - [x] Remoção da exibição e cópia da chave Pix direta na tela de doação; QR Code e código Pix Copia e Cola preservados
 
 ## Última Verificação Completa (Verde)

@@ -13,6 +13,7 @@ from app.providers.payment_port import PixChargeRequest, PixChargeResult, Verifi
 _BRT = timezone(timedelta(hours=-3))
 _ASAAS_PROD_URL = "https://api.asaas.com/v3"
 _ASAAS_SANDBOX_URL = "https://api-sandbox.asaas.com/v3"
+_MIN_DYNAMIC_PAYMENT_CENTS = 500
 
 _ASAAS_STATUS_MAP = {
     "RECEIVED": "succeeded",
@@ -57,6 +58,15 @@ def _parse_asaas_expiration(raw_value: Any) -> datetime | None:
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=_BRT)
     return parsed.astimezone(UTC)
+
+
+def _format_qr_image_url(raw_image: Any) -> str | None:
+    encoded_image = str(raw_image or "").strip()
+    if not encoded_image:
+        return None
+    if encoded_image.startswith("data:image/"):
+        return encoded_image
+    return f"data:image/png;base64,{encoded_image}"
 
 
 def _extract_asaas_error(response: httpx.Response) -> str:
@@ -182,9 +192,59 @@ class AsaasPixProvider:
             raise AsaasApiError("Asaas nao retornou identificador do cliente.")
         return str(customer_id)
 
+    def _resolve_pix_address_key(self) -> str:
+        listed = self._request_json("GET", "/pix/addressKeys")
+        items = listed.get("data")
+        if isinstance(items, list):
+            for entry in items:
+                if (
+                    isinstance(entry, dict)
+                    and entry.get("key")
+                    and str(entry.get("status") or "").upper() in {"ACTIVE", ""}
+                ):
+                    return str(entry["key"])
+
+        created = self._request_json("POST", "/pix/addressKeys", json_body={"type": "EVP"})
+        key_val = created.get("key")
+        if not key_val:
+            raise AsaasApiError("Asaas nao retornou chave Pix para cobranca.")
+        return str(key_val)
+
+    def _create_low_value_pix_qr(self, request: PixChargeRequest) -> PixChargeResult:
+        address_key = self._resolve_pix_address_key()
+        qr_data = self._request_json(
+            "POST",
+            "/pix/qrCodes/static",
+            json_body={
+                "addressKey": address_key,
+                "description": "Doacao ONG CAINE",
+                "value": round(request.amount_cents / 100, 2),
+                "format": "ALL",
+                "externalReference": request.idempotency_key[:100],
+                "allowsMultiplePayments": False,
+            },
+        )
+        qr_id = str(qr_data.get("id") or "").strip()
+        pix_payload = str(qr_data.get("payload") or "").strip()
+        if not qr_id or not pix_payload:
+            raise AsaasApiError("Asaas nao retornou QR Code Pix.")
+
+        return PixChargeResult(
+            provider="asaas",
+            provider_payment_id=qr_id,
+            pix_copy_paste=pix_payload,
+            qr_image_url=_format_qr_image_url(qr_data.get("encodedImage")),
+            expires_at=_parse_asaas_expiration(qr_data.get("expirationDate")),
+        )
+
     def create_pix_charge(self, request: PixChargeRequest) -> PixChargeResult:
         if not self._api_key:
             raise ValueError("ASAAS_API_KEY nao configurada.")
+
+        # Asaas /v3/payments rejects values below R$ 5.00;
+        # use /v3/pix/qrCodes/static for R$ 1.00-4.99.
+        if request.amount_cents < _MIN_DYNAMIC_PAYMENT_CENTS:
+            return self._create_low_value_pix_qr(request)
 
         customer_id = self._ensure_customer(request)
         due_date = datetime.now(_BRT).date().isoformat()
@@ -209,21 +269,11 @@ class AsaasPixProvider:
         if not pix_payload:
             raise AsaasApiError("Asaas nao retornou codigo Pix Copia e Cola.")
 
-        encoded_image = str(qr_data.get("encodedImage") or "").strip()
-        if encoded_image:
-            qr_image_url: str | None = (
-                encoded_image
-                if encoded_image.startswith("data:image/")
-                else f"data:image/png;base64,{encoded_image}"
-            )
-        else:
-            qr_image_url = None
-
         return PixChargeResult(
             provider="asaas",
             provider_payment_id=str(payment_id),
             pix_copy_paste=pix_payload,
-            qr_image_url=qr_image_url,
+            qr_image_url=_format_qr_image_url(qr_data.get("encodedImage")),
             expires_at=_parse_asaas_expiration(qr_data.get("expirationDate")),
         )
 
@@ -247,7 +297,9 @@ class AsaasPixProvider:
 
         payment_obj = decoded.get("payment")
         raw_payment_id = payment_obj.get("id") if isinstance(payment_obj, dict) else None
+        raw_qr_id = payment_obj.get("pixQrCodeId") if isinstance(payment_obj, dict) else None
         provider_payment_id = str(raw_payment_id) if raw_payment_id else None
+        alternate_payment_id = str(raw_qr_id) if raw_qr_id else None
 
         raw_event_id = str(decoded.get("id") or "").strip()
         event_id = raw_event_id or (
@@ -258,9 +310,18 @@ class AsaasPixProvider:
             event_id=event_id,
             event_type=event_type,
             provider_payment_id=provider_payment_id,
+            alternate_payment_id=alternate_payment_id,
         )
 
     def get_payment_status(self, provider_payment_id: str) -> str:
-        payment = self._request_json("GET", f"/payments/{provider_payment_id}")
-        raw_status = str(payment.get("status") or "").strip().upper()
-        return _ASAAS_STATUS_MAP.get(raw_status, "pending")
+        if provider_payment_id.startswith("pay_"):
+            payment = self._request_json("GET", f"/payments/{provider_payment_id}")
+            raw_status = str(payment.get("status") or "").strip().upper()
+            return _ASAAS_STATUS_MAP.get(raw_status, "pending")
+
+        listed = self._request_json("GET", "/payments", params={"pixQrCodeId": provider_payment_id})
+        items = listed.get("data")
+        if isinstance(items, list) and items and isinstance(items[0], dict):
+            raw_status = str(items[0].get("status") or "").strip().upper()
+            return _ASAAS_STATUS_MAP.get(raw_status, "pending")
+        return "pending"

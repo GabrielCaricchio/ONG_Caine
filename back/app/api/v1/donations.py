@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.config import Settings
+from app.core.logging import redact_pii
 from app.core.security import hash_pii, mask_document, validate_cpf
 from app.db.models import DonationRecord
 from app.db.repository import DatabaseRepository, get_db_repo
@@ -119,16 +120,22 @@ async def create_pix_donation(
         gateway = get_payment_gateway(settings)
         charge = gateway.create_pix_charge(charge_req)
     except (AsaasApiError, httpx.HTTPError) as exc:
+        err_msg = redact_pii(str(exc))
         if not settings.pix_key.strip():
             logger.warning(
-                "Asaas Pix unavailable (%s) and no PIX_KEY configured.",
+                "Asaas Pix unavailable (%s: %s) and no PIX_KEY configured.",
                 type(exc).__name__,
+                err_msg,
             )
             raise HTTPException(
                 status_code=502,
                 detail="Nao foi possivel gerar a cobranca Pix via Asaas no momento.",
             ) from exc
-        logger.warning("Asaas Pix failed (%s); falling back to static_pix.", type(exc).__name__)
+        logger.warning(
+            "Asaas Pix failed (%s: %s); falling back to static_pix.",
+            type(exc).__name__,
+            err_msg,
+        )
         charge = build_static_pix_gateway(settings).create_pix_charge(charge_req)
     except ValueError as exc:
         raise HTTPException(

@@ -197,3 +197,64 @@ def test_asaas_pix_provider_verifies_webhook_token_and_maps_statuses() -> None:
     assert provider.get_payment_status("pay_1") == "failed"
     assert provider.get_payment_status("pay_1") == "pending"
     assert datetime(2030, 1, 1, tzinfo=UTC).year == 2030
+
+
+def test_asaas_pix_provider_uses_static_qr_endpoint_for_amounts_under_5_brl() -> None:
+    mock_client = MagicMock(spec=httpx.Client)
+    mock_client.get.side_effect = [
+        _mock_response(200, {"data": [{"key": "evp-key-123", "status": "ACTIVE"}]}),
+        _mock_response(200, {"data": [{"id": "pay_from_qr", "status": "RECEIVED"}]}),
+    ]
+    mock_client.post.return_value = _mock_response(
+        200,
+        {
+            "id": "ONGCAINE000001ASA",
+            "encodedImage": "iVBORw0KGgoAAAANSUhEUg==",
+            "payload": "000201STATICASAAS1BRL",
+            "expirationDate": None,
+        },
+    )
+
+    provider = AsaasPixProvider(
+        api_key="$aact_prod_abc",
+        webhook_token="tok_1234567890",
+        http_client=mock_client,
+    )
+    res = provider.create_pix_charge(
+        PixChargeRequest(
+            amount_cents=100,
+            donor_name="Maria",
+            donor_tax_id="52998224725",
+            idempotency_key="idem-1real",
+        )
+    )
+
+    assert mock_client.get.call_args_list[0].args[0] == "/pix/addressKeys"
+    post_call = mock_client.post.call_args
+    assert post_call.args[0] == "/pix/qrCodes/static"
+    assert post_call.kwargs["json"]["addressKey"] == "evp-key-123"
+    assert post_call.kwargs["json"]["value"] == 1.0
+    assert post_call.kwargs["json"]["allowsMultiplePayments"] is False
+    assert post_call.kwargs["json"]["externalReference"] == "idem-1real"
+
+    assert res.provider == "asaas"
+    assert res.provider_payment_id == "ONGCAINE000001ASA"
+    assert res.pix_copy_paste == "000201STATICASAAS1BRL"
+    assert res.qr_image_url == "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg=="
+
+    assert provider.get_payment_status("ONGCAINE000001ASA") == "succeeded"
+    assert mock_client.get.call_args_list[1].args[0] == "/payments"
+    assert mock_client.get.call_args_list[1].kwargs["params"] == {
+        "pixQrCodeId": "ONGCAINE000001ASA"
+    }
+
+    qr_wh = json.dumps(
+        {
+            "id": "evt_qr_1",
+            "event": "PAYMENT_RECEIVED",
+            "payment": {"id": "pay_from_qr", "pixQrCodeId": "ONGCAINE000001ASA"},
+        }
+    ).encode("utf-8")
+    verified = provider.verify_webhook(qr_wh, "tok_1234567890")
+    assert verified.provider_payment_id == "pay_from_qr"
+    assert verified.alternate_payment_id == "ONGCAINE000001ASA"

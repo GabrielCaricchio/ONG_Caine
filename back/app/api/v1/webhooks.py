@@ -50,8 +50,12 @@ async def handle_asaas_webhook(
         return {"processed": False, "duplicate": True}
 
     new_status = _STATUS_MAP.get(event.event_type)
-    if new_status and event.provider_payment_id:
-        donation = await repo.get_donation_by_provider_payment_id(event.provider_payment_id)
+    if new_status and (event.provider_payment_id or event.alternate_payment_id):
+        donation = None
+        if event.provider_payment_id:
+            donation = await repo.get_donation_by_provider_payment_id(event.provider_payment_id)
+        if donation is None and event.alternate_payment_id:
+            donation = await repo.get_donation_by_provider_payment_id(event.alternate_payment_id)
         if donation is not None:
             await repo.update_donation_status(donation.id, new_status)
 

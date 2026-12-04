@@ -29,6 +29,7 @@ class FakeAsaasPixGateway:
             event_id=data["id"],
             event_type=data["event"],
             provider_payment_id=payment.get("id"),
+            alternate_payment_id=payment.get("pixQrCodeId"),
         )
 
     def get_payment_status(self, provider_payment_id: str) -> str:
@@ -191,6 +192,40 @@ async def test_asaas_confirmed_and_overdue_webhook_events(donation_client) -> No
     status_resp = await donation_client.get(f"/api/v1/donations/{donation_id}/status")
     assert status_resp.status_code == 200
     assert status_resp.json()["status"] == "expired"
+
+
+async def test_asaas_webhook_matches_donation_by_pix_qr_code_id(donation_client) -> None:
+    create_resp = await donation_client.post(
+        "/api/v1/donations/pix",
+        headers={"Idempotency-Key": "donation-qr-1"},
+        json={
+            "amount_cents": 100,
+            "donor_name": "Lucas",
+            "donor_cpf": "52998224725",
+        },
+    )
+    assert create_resp.status_code == 201
+    donation_id = create_resp.json()["donation_id"]
+
+    qr_wh_payload = json.dumps(
+        {
+            "id": "evt_qr_match_1",
+            "event": "PAYMENT_RECEIVED",
+            "payment": {"id": "pay_generated_by_asaas", "pixQrCodeId": "pay_donation-qr-1"},
+        }
+    ).encode("utf-8")
+
+    ok_wh = await donation_client.post(
+        "/api/v1/webhooks/asaas",
+        content=qr_wh_payload,
+        headers={"asaas-access-token": "valid-asaas-token"},
+    )
+    assert ok_wh.status_code == 200
+    assert ok_wh.json() == {"processed": True, "duplicate": False}
+
+    status_resp = await donation_client.get(f"/api/v1/donations/{donation_id}/status")
+    assert status_resp.status_code == 200
+    assert status_resp.json()["status"] == "succeeded"
 
 
 async def test_pix_donation_returns_503_when_no_provider_configured() -> None:

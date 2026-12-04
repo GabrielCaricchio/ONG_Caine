@@ -18,10 +18,12 @@ class StripePixProvider:
         client: stripe.StripeClient,
         webhook_secret: str,
         expires_seconds: int = 3600,
+        return_url: str | None = None,
     ) -> None:
         self._client = client
         self._webhook_secret = webhook_secret
         self._expires_seconds = expires_seconds
+        self._return_url = (return_url or "").strip()
 
     def create_pix_charge(self, request: PixChargeRequest) -> PixChargeResult:
         billing_details: dict[str, Any] = {
@@ -37,7 +39,7 @@ class StripePixProvider:
         params: dict[str, Any] = {
             "amount": request.amount_cents,
             "currency": "brl",
-            "payment_method_types": ["pix"],
+            "allowed_payment_method_types": ["pix"],
             "confirm": True,
             "payment_method_data": payment_method_data,
             "payment_method_options": {
@@ -48,6 +50,8 @@ class StripePixProvider:
                 "idempotency_key": request.idempotency_key,
             },
         }
+        if self._return_url:
+            params["return_url"] = self._return_url
         if request.donor_tax_id:
             params["payment_method_data"]["billing_details"]["tax_id"] = request.donor_tax_id
 

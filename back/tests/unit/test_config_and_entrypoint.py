@@ -94,3 +94,17 @@ async def test_api_index_exposes_diagnostic_app_instead_of_crashing_on_bad_env(
         get_settings.cache_clear()
         sys.modules.pop("api.index", None)
         sys.modules.pop("app.main", None)
+
+
+def test_settings_resolved_stripe_return_url() -> None:
+    explicit = Settings(stripe_return_url="https://ongcaine.vercel.app/obrigado")
+    assert explicit.resolved_stripe_return_url == "https://ongcaine.vercel.app/obrigado"
+
+    from_https = Settings(allowed_origins="http://localhost:5173,https://ongcaine.vercel.app")
+    assert from_https.resolved_stripe_return_url == "https://ongcaine.vercel.app/#ajudar"
+
+    from_local = Settings(allowed_origins="http://localhost:5173")
+    assert from_local.resolved_stripe_return_url == "http://localhost:5173/#ajudar"
+
+    empty = Settings(allowed_origins="")
+    assert empty.resolved_stripe_return_url == "https://ongcaine.vercel.app/#ajudar"

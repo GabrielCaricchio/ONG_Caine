@@ -27,6 +27,7 @@ def build_payment_gateway(settings: Settings) -> PaymentGateway:
             client=client,
             webhook_secret=settings.stripe_webhook_secret,
             expires_seconds=settings.stripe_pix_expires_seconds,
+            return_url=settings.resolved_stripe_return_url,
         )
     if settings.pix_key.strip():
         return build_static_pix_gateway(settings)

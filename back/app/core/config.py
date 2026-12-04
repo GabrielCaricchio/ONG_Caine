@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
     stripe_pix_expires_seconds: int = Field(default=3600, ge=60, le=1209600)
+    stripe_return_url: str = ""
 
     pix_key: str = ""
     pix_merchant_name: str = "ONG CAINE"
@@ -87,6 +88,7 @@ class Settings(BaseSettings):
         "firebase_service_account_json",
         "stripe_secret_key",
         "stripe_webhook_secret",
+        "stripe_return_url",
         "pix_key",
         "pii_hash_salt",
         "admin_api_key",
@@ -113,6 +115,19 @@ class Settings(BaseSettings):
     @property
     def trusted_hosts(self) -> list[str]:
         return [host.strip() for host in self.allowed_hosts.split(",") if host.strip()]
+
+    @property
+    def resolved_stripe_return_url(self) -> str:
+        """Return explicit STRIPE_RETURN_URL or derive an HTTPS fallback from ALLOWED_ORIGINS."""
+        explicit = self.stripe_return_url.strip()
+        if explicit:
+            return explicit
+        for origin in self.cors_origins:
+            if origin.startswith("https://"):
+                return f"{origin.rstrip('/')}/#ajudar"
+        if self.cors_origins:
+            return f"{self.cors_origins[0].rstrip('/')}/#ajudar"
+        return "https://ongcaine.vercel.app/#ajudar"
 
     def parse_service_account_info(self) -> dict[str, Any] | None:
         """Decode FIREBASE_SERVICE_ACCOUNT_JSON from raw JSON or Base64 JSON."""

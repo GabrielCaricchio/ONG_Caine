@@ -68,6 +68,7 @@ def test_stripe_pix_provider_forces_pix_only_brl() -> None:
         client=fake_client,
         webhook_secret="whsec_test",
         expires_seconds=3600,
+        return_url="https://ongcaine.vercel.app/#ajudar",
     )
     res = provider.create_pix_charge(
         PixChargeRequest(
@@ -84,7 +85,9 @@ def test_stripe_pix_provider_forces_pix_only_brl() -> None:
     params = call_kwargs["params"]
     assert params["amount"] == 5000
     assert params["currency"] == "brl"
-    assert params["payment_method_types"] == ["pix"]
+    assert "payment_method_types" not in params
+    assert params["allowed_payment_method_types"] == ["pix"]
+    assert params["return_url"] == "https://ongcaine.vercel.app/#ajudar"
     assert params["confirm"] is True
     assert params["payment_method_data"]["type"] == "pix"
     assert call_kwargs["options"]["idempotency_key"] == "idem-1"

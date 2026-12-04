@@ -217,7 +217,7 @@ def test_asaas_pix_provider_uses_static_qr_endpoint_for_amounts_under_5_brl() ->
 
     provider = AsaasPixProvider(
         api_key="$aact_prod_abc",
-        webhook_token="tok_1234567890",
+        webhook_token="dummy-webhook-token",
         http_client=mock_client,
     )
     res = provider.create_pix_charge(
@@ -255,6 +255,6 @@ def test_asaas_pix_provider_uses_static_qr_endpoint_for_amounts_under_5_brl() ->
             "payment": {"id": "pay_from_qr", "pixQrCodeId": "ONGCAINE000001ASA"},
         }
     ).encode("utf-8")
-    verified = provider.verify_webhook(qr_wh, "tok_1234567890")
+    verified = provider.verify_webhook(qr_wh, "dummy-webhook-token")
     assert verified.provider_payment_id == "pay_from_qr"
     assert verified.alternate_payment_id == "ONGCAINE000001ASA"

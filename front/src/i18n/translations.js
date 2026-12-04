@@ -293,9 +293,6 @@ export const TRANSLATIONS = {
       copyPasteLabel: 'Código Pix Copia e Cola',
       copied: 'Código copiado!',
       copyBtn: 'Copiar código Pix',
-      pixKeyLabel: 'Chave Pix da ONG',
-      copyPixKeyBtn: 'Copiar chave Pix',
-      pixKeyCopied: 'Chave copiada!',
     },
     contato: {
       eyebrow: 'Contato',
@@ -695,9 +692,6 @@ export const TRANSLATIONS = {
       copyPasteLabel: 'Pix Copy & Paste Code',
       copied: 'Code copied!',
       copyBtn: 'Copy Pix code',
-      pixKeyLabel: 'NGO Pix Key',
-      copyPixKeyBtn: 'Copy Pix key',
-      pixKeyCopied: 'Key copied!',
     },
     contato: {
       eyebrow: 'Contact',
@@ -1097,9 +1091,6 @@ export const TRANSLATIONS = {
       copyPasteLabel: 'Código Pix Copiar y Pegar',
       copied: '¡Código copiado!',
       copyBtn: 'Copiar código Pix',
-      pixKeyLabel: 'Clave Pix de la ONG',
-      copyPixKeyBtn: 'Copiar clave Pix',
-      pixKeyCopied: '¡Clave copiada!',
     },
     contato: {
       eyebrow: 'Contacto',

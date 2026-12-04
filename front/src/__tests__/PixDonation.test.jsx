@@ -207,7 +207,7 @@ describe('Pix Donation Flow on ComoAjudar', () => {
     expect(screen.queryByRole('button', { name: /Copiar chave Pix/i })).not.toBeInTheDocument();
   });
 
-  it('displays static_pix fallback notice referencing #/equipe and copyable Pix key when provided', async () => {
+  it('displays the static_pix fallback without exposing the direct Pix key', async () => {
     const user = userEvent.setup();
     const writeTextMock = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
@@ -240,13 +240,14 @@ describe('Pix Donation Flow on ComoAjudar', () => {
 
     expect(await screen.findByText(/Pix Direto — Chave da ONG/i)).toBeInTheDocument();
     expect(screen.getByText(/#\/equipe/i)).toBeInTheDocument();
-
-    const keyInput = screen.getByLabelText(/Chave Pix da ONG/i);
-    expect(keyInput).toHaveValue('pix-ong@caine.org.br');
-
-    const copyKeyBtn = screen.getByRole('button', { name: /Copiar chave Pix/i });
-    await user.click(copyKeyBtn);
-    expect(writeTextMock).toHaveBeenCalledWith('pix-ong@caine.org.br');
+    expect(screen.queryByLabelText(/Chave Pix da ONG/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Copiar chave Pix/i })
+    ).not.toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: /QR Code Pix/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Código Pix Copia e Cola/i)).toHaveValue('000201STATICCODE');
+    await user.click(screen.getByRole('button', { name: /Copiar código Pix/i }));
+    expect(writeTextMock).toHaveBeenCalledWith('000201STATICCODE');
 
     const results = await axe.run(container, {
       rules: { 'color-contrast': { enabled: false } },

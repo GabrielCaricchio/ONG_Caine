@@ -37,7 +37,7 @@ def _is_fallback(settings: Settings, provider: str) -> bool:
 
 
 class CreatePixDonationRequest(BaseModel):
-    amount_cents: int = Field(ge=100, le=1_000_000)
+    amount_cents: int = Field(ge=500, le=1_000_000)
     donor_name: str = Field(default="", max_length=120)
     donor_email: str = Field(default="", max_length=160)
     donor_cpf: str = Field(default="", max_length=18)

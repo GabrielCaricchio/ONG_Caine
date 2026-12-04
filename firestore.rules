@@ -30,7 +30,7 @@ rules_version = '2';
 //   - where("status", "==", "succeeded") + count/sum aggregation
 // Fields:
 //   - id: string (required, immutable, 1..64 chars)
-//   - amount_cents: int (required, immutable, 100..1000000)
+//   - amount_cents: int (required, immutable, 500..1000000)
 //   - currency: string (required, immutable, "brl")
 //   - provider: string (required, immutable, "asaas" | "static_pix")
 //   - provider_payment_id: string | null (optional/nullable, <= 128 chars)
@@ -271,7 +271,7 @@ service cloud.firestore {
         hasRequiredFields(required) &&
         validStringLength('id', 1, 64) &&
         data.amount_cents is int &&
-        data.amount_cents >= 100 &&
+        data.amount_cents >= 500 &&
         data.amount_cents <= 1000000 &&
         data.currency == 'brl' &&
         data.provider in ['asaas', 'static_pix'] &&

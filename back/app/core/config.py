@@ -54,8 +54,8 @@ class Settings(BaseSettings):
 
     pii_hash_salt: str = _DEFAULT_DEV_SALT
     admin_api_key: str = ""
-    max_donation_cents: int = Field(default=1000000, ge=100)
-    min_donation_cents: int = Field(default=100, ge=100)
+    max_donation_cents: int = Field(default=1000000, ge=500)
+    min_donation_cents: int = Field(default=500, ge=500)
     max_request_body_bytes: int = Field(default=65536, ge=256, le=1048576)
     rate_limit_public: str = "60/minute"
 

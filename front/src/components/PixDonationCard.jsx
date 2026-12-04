@@ -98,7 +98,7 @@ export default function PixDonationCard() {
       setError(t.pix.errInvalidCpf);
       return;
     }
-    if (amountCents < 100) {
+    if (amountCents < 500) {
       setError(t.pix.errMinAmount);
       return;
     }
@@ -189,11 +189,11 @@ export default function PixDonationCard() {
                 <input
                   id="pix-custom-amount"
                   type="number"
-                  min="1"
+                  min="5"
                   step="1"
                   value={customReais}
                   onChange={handleCustomChange}
-                  aria-invalid={hasError && amountCents < 100 ? 'true' : undefined}
+                  aria-invalid={hasError && amountCents < 500 ? 'true' : undefined}
                   aria-describedby={hasError ? 'pix-form-error' : undefined}
                 />
               </label>

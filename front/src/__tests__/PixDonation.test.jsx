@@ -254,4 +254,28 @@ describe('Pix Donation Flow on ComoAjudar', () => {
     });
     expect(results.violations).toEqual([]);
   });
+
+  it('rejects donations below R$ 5.00 in the form without calling backend', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ pix_key: '' }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<ComoAjudar />);
+
+    const amountInput = screen.getByLabelText(/Outro valor/i);
+    expect(amountInput).toHaveAttribute('min', '5');
+    await user.clear(amountInput);
+    await user.type(amountInput, '4');
+    await user.type(screen.getByLabelText(/CPF do doador/i), '52998224725');
+    await user.click(screen.getByRole('button', { name: /Gerar QR Code Pix/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/R\$\s*5,00/i);
+    const donationCalls = fetchMock.mock.calls.filter(([u]) =>
+      String(u).includes('/api/v1/donations/pix')
+    );
+    expect(donationCalls).toHaveLength(0);
+  });
 });

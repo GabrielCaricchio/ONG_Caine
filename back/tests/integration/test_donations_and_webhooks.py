@@ -62,7 +62,7 @@ async def test_create_pix_donation_validates_amount_and_cpf(donation_client) -> 
     bad_amount = await donation_client.post(
         "/api/v1/donations/pix",
         json={
-            "amount_cents": 50,
+            "amount_cents": 499,
             "donor_name": "Ana",
             "donor_email": "a@b.com",
             "donor_cpf": "52998224725",
@@ -199,7 +199,7 @@ async def test_asaas_webhook_matches_donation_by_pix_qr_code_id(donation_client)
         "/api/v1/donations/pix",
         headers={"Idempotency-Key": "donation-qr-1"},
         json={
-            "amount_cents": 100,
+            "amount_cents": 500,
             "donor_name": "Lucas",
             "donor_cpf": "52998224725",
         },

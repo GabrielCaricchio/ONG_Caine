@@ -2,7 +2,7 @@
 
 - **Fase Atual:** Migração completa de Stripe para **Asaas API v3** concluída e validada em produção (`https://ongcaine.vercel.app`)
 - **Branch Ativa:** `main`
-- **Último Commit Base:** `c874021` *(próximo commit: suporte Asaas < R$ 5,00 via `/pix/qrCodes/static`)*
+- **Último Commit Base:** `10feada` *(próximo commit: valor mínimo de doação R$ 5,00)*
 - **Planos Concluídos:** `implementation_plan.md` (migração Cloud Firestore), `0001-asaas-pix-architecture.md`
 
 ## Progresso das Fases

@@ -44,11 +44,11 @@ function createAdminFetchMock(overrides = {}) {
       donor_doc_masked: '***.***.***-25',
     },
     {
-      id: 'don-stripe',
+      id: 'don-asaas',
       amount_cents: 10000,
       currency: 'brl',
-      provider: 'stripe',
-      provider_label: 'Stripe Pix',
+      provider: 'asaas',
+      provider_label: 'Asaas Pix',
       status: 'pending',
       donor_name: 'Ana',
       donor_doc_masked: '***.***.***-11',
@@ -57,8 +57,8 @@ function createAdminFetchMock(overrides = {}) {
 
   const systemStatus = overrides.systemStatus || {
     database_mode: 'ephemeral',
-    payment_provider: 'stripe',
-    stripe_configured: true,
+    payment_provider: 'asaas',
+    asaas_configured: true,
     pix_key_configured: true,
     email_configured: true,
   };
@@ -71,7 +71,7 @@ function createAdminFetchMock(overrides = {}) {
       return {
         ok: true,
         json: async () => ({
-          flags: { 'publications-page': true, 'food-donation-email': true, 'stripe-pix-enabled': true },
+          flags: { 'publications-page': true, 'food-donation-email': true, 'asaas-pix-enabled': true },
           source: 'fallback',
         }),
       };
@@ -104,9 +104,9 @@ function createAdminFetchMock(overrides = {}) {
       donationsDb = donationsDb.map((d) => (d.id === 'don-static' ? { ...d, status: 'expired' } : d));
       return { ok: true, json: async () => ({ donation_id: 'don-static', status: 'expired' }) };
     }
-    if (target.endsWith('/api/v1/admin/donations/don-stripe/sync') && method === 'POST') {
-      donationsDb = donationsDb.map((d) => (d.id === 'don-stripe' ? { ...d, status: 'succeeded' } : d));
-      return { ok: true, json: async () => ({ donation_id: 'don-stripe', status: 'succeeded' }) };
+    if (target.endsWith('/api/v1/admin/donations/don-asaas/sync') && method === 'POST') {
+      donationsDb = donationsDb.map((d) => (d.id === 'don-asaas' ? { ...d, status: 'succeeded' } : d));
+      return { ok: true, json: async () => ({ donation_id: 'don-asaas', status: 'succeeded' }) };
     }
     if (target.endsWith('/api/v1/admin/projects') && method === 'GET') {
       return { ok: true, json: async () => ({ items: projectsDb }) };
@@ -172,7 +172,7 @@ describe('Expanded Equipe Dashboard & Session Persistence', () => {
     await user.click(screen.getByRole('button', { name: /Rejeitar Pix/i }));
     expect(await screen.findByText('expired')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Sincronizar Stripe/i }));
+    await user.click(screen.getByRole('button', { name: /Sincronizar Asaas/i }));
     expect(await screen.findByText('succeeded')).toBeInTheDocument();
 
     tabDonations.focus();
@@ -208,8 +208,8 @@ describe('Expanded Equipe Dashboard & Session Persistence', () => {
       createAdminFetchMock({
         systemStatus: {
           database_mode: 'persistent',
-          payment_provider: 'stripe',
-          stripe_configured: true,
+          payment_provider: 'asaas',
+          asaas_configured: true,
           pix_key_configured: false,
           email_configured: false,
         },

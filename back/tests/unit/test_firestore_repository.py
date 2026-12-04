@@ -279,15 +279,15 @@ async def test_in_memory_repository_covers_crud_seed_and_aggregations() -> None:
     await repo.ensure_ready()
     assert len(await repo.list_projects(only_active=True)) == 2
 
-    assert await repo.record_webhook_event_if_new("evt_1", "payment_intent.succeeded") is True
-    assert await repo.record_webhook_event_if_new("evt_1", "payment_intent.succeeded") is False
+    assert await repo.record_webhook_event_if_new("evt_1", "PAYMENT_RECEIVED") is True
+    assert await repo.record_webhook_event_if_new("evt_1", "PAYMENT_RECEIVED") is False
 
     d1 = DonationRecord(
         id="don-1",
         amount_cents=2500,
         currency="brl",
-        provider="stripe",
-        provider_payment_id="pi_1",
+        provider="asaas",
+        provider_payment_id="pay_1",
         idempotency_key="idem-1",
         status="pending",
         pix_copy_paste="000201",
@@ -297,7 +297,7 @@ async def test_in_memory_repository_covers_crud_seed_and_aggregations() -> None:
     assert (await repo.get_donation("missing")) is None
     assert (await repo.get_donation_by_idempotency_key("idem-1")) is not None
     assert (await repo.get_donation_by_idempotency_key("missing")) is None
-    assert (await repo.get_donation_by_provider_payment_id("pi_1")) is not None
+    assert (await repo.get_donation_by_provider_payment_id("pay_1")) is not None
     assert (await repo.get_donation_by_provider_payment_id("missing")) is None
     assert len(await repo.list_donations(limit=10)) == 1
     assert await repo.update_donation_status("missing", "succeeded") is None
@@ -380,8 +380,8 @@ async def test_firestore_repository_full_crud_seed_and_emulator_paths(monkeypatc
         assert len(await repo.list_projects(only_active=False)) == 3
 
         # Webhook atomic idempotency
-        first = await repo.record_webhook_event_if_new("evt_dup", "payment_intent.succeeded")
-        second = await repo.record_webhook_event_if_new("evt_dup", "payment_intent.succeeded")
+        first = await repo.record_webhook_event_if_new("evt_dup", "PAYMENT_RECEIVED")
+        second = await repo.record_webhook_event_if_new("evt_dup", "PAYMENT_RECEIVED")
         assert first is True
         assert second is False
 
@@ -389,8 +389,8 @@ async def test_firestore_repository_full_crud_seed_and_emulator_paths(monkeypatc
         don = DonationRecord(
             id="don-fs-1",
             amount_cents=4500,
-            provider="stripe",
-            provider_payment_id="pi_fs_1",
+            provider="asaas",
+            provider_payment_id="pay_fs_1",
             idempotency_key="idem-fs-1",
             status="pending",
             pix_copy_paste="000201FS",
@@ -399,7 +399,7 @@ async def test_firestore_repository_full_crud_seed_and_emulator_paths(monkeypatc
         assert (await repo.get_donation("don-fs-1")) is not None
         assert (await repo.get_donation("nonexistent")) is None
         assert (await repo.get_donation_by_idempotency_key("idem-fs-1")) is not None
-        assert (await repo.get_donation_by_provider_payment_id("pi_fs_1")) is not None
+        assert (await repo.get_donation_by_provider_payment_id("pay_fs_1")) is not None
         assert len(await repo.list_donations(limit=10)) == 1
         assert await repo.update_donation_status("nonexistent", "succeeded") is None
         updated_don = await repo.update_donation_status("don-fs-1", "succeeded")

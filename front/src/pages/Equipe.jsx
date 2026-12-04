@@ -15,7 +15,7 @@ import {
   fetchAdminPublications,
   fetchAdminSystemStatus,
   rejectStaticPixDonation,
-  syncStripeDonation,
+  syncAsaasDonation,
   updateAdminProject,
   updateAdminPublication,
 } from '../services/api';
@@ -343,7 +343,7 @@ export default function Equipe() {
                   </p>
                   <div className="pg-status-meta">
                     <span className="pg-badge pg-badge--muted">
-                      {systemStatus.payment_provider || 'stripe'}
+                      {systemStatus.payment_provider || 'asaas'}
                     </span>
                     <span
                       className={`pg-badge ${
@@ -455,16 +455,16 @@ export default function Equipe() {
                                     {copy.rejectPixBtn}
                                   </button>
                                 </div>
-                              ) : don.provider === 'stripe' && don.status === 'pending' ? (
+                              ) : don.provider === 'asaas' && don.status === 'pending' ? (
                                 <button
                                   type="button"
                                   className="btn btn--navy btn--sm"
                                   disabled={busy}
                                   onClick={() =>
-                                    handleDonationAction(don.id, syncStripeDonation, copy.errSync)
+                                    handleDonationAction(don.id, syncAsaasDonation, copy.errSync)
                                   }
                                 >
-                                  {copy.syncStripeBtn}
+                                  {copy.syncAsaasBtn}
                                 </button>
                               ) : (
                                 '—'

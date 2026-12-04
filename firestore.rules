@@ -32,7 +32,7 @@ rules_version = '2';
 //   - id: string (required, immutable, 1..64 chars)
 //   - amount_cents: int (required, immutable, 100..1000000)
 //   - currency: string (required, immutable, "brl")
-//   - provider: string (required, immutable, "stripe" | "static_pix")
+//   - provider: string (required, immutable, "asaas" | "static_pix")
 //   - provider_payment_id: string | null (optional/nullable, <= 128 chars)
 //   - idempotency_key: string (required, immutable, 1..128 chars)
 //   - status: string (required, "pending" | "succeeded" | "failed" | "expired")
@@ -47,7 +47,7 @@ rules_version = '2';
 //   - updated_at: timestamp (required)
 //
 // Collection: webhook_events
-// Document ID: Stripe event_id string (WebhookEventRecord.event_id)
+// Document ID: Webhook event_id string (WebhookEventRecord.event_id)
 // Server Queries:
 //   - create(event_id) for idempotent deduplication
 // Fields:
@@ -274,7 +274,7 @@ service cloud.firestore {
         data.amount_cents >= 100 &&
         data.amount_cents <= 1000000 &&
         data.currency == 'brl' &&
-        data.provider in ['stripe', 'static_pix'] &&
+        data.provider in ['asaas', 'static_pix'] &&
         isValidNullableString('provider_payment_id', 1, 128) &&
         validStringLength('idempotency_key', 1, 128) &&
         data.status in ['pending', 'succeeded', 'failed', 'expired'] &&
@@ -380,7 +380,7 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Stripe webhook deduplication records
+    // Payment webhook deduplication records
     // Validator contract: isValidWebhookEvent(request.resource.data)
     match /webhook_events/{eventId} {
       allow read, write: if false;

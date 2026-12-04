@@ -10,24 +10,25 @@ from app.main import create_app
 from app.providers.payment_port import PixChargeResult, VerifiedWebhookEvent
 
 
-class FakePixGateway:
+class FakeAsaasPixGateway:
     def create_pix_charge(self, req) -> PixChargeResult:
         return PixChargeResult(
-            provider="stripe",
-            provider_payment_id=f"pi_{req.idempotency_key}",
-            pix_copy_paste="000201FAKEPIXSTRING",
-            qr_image_url="https://qr.stripe.com/fake.png",
+            provider="asaas",
+            provider_payment_id=f"pay_{req.idempotency_key}",
+            pix_copy_paste="000201FAKEASAASPIX",
+            qr_image_url="data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==",
             expires_at=datetime(2030, 1, 1, tzinfo=UTC),
         )
 
     def verify_webhook(self, payload: bytes, signature: str) -> VerifiedWebhookEvent:
-        if signature != "valid-sig":
-            raise ValueError("Invalid Stripe signature")
+        if signature != "valid-asaas-token":
+            raise ValueError("Invalid Asaas webhook token")
         data = json.loads(payload.decode("utf-8"))
+        payment = data.get("payment") or {}
         return VerifiedWebhookEvent(
             event_id=data["id"],
-            event_type=data["type"],
-            provider_payment_id=data["payment_intent_id"],
+            event_type=data["event"],
+            provider_payment_id=payment.get("id"),
         )
 
     def get_payment_status(self, provider_payment_id: str) -> str:
@@ -38,15 +39,15 @@ class FakePixGateway:
 async def donation_client():
     settings = Settings(
         app_env="test",
-        payment_provider="stripe",
-        stripe_secret_key="sk_test_dummy",
-        stripe_webhook_secret="whsec_dummy",
+        payment_provider="asaas",
+        asaas_api_key="$aact_prod_dummy_for_test",
+        asaas_webhook_token="valid-asaas-token",
         pii_hash_salt="unit-test-salt",
     )
     app = create_app(settings=settings)
     with (
-        patch("app.api.v1.donations.get_payment_gateway", return_value=FakePixGateway()),
-        patch("app.api.v1.webhooks.get_payment_gateway", return_value=FakePixGateway()),
+        patch("app.api.v1.donations.get_payment_gateway", return_value=FakeAsaasPixGateway()),
+        patch("app.api.v1.webhooks.get_payment_gateway", return_value=FakeAsaasPixGateway()),
     ):
         async with AsyncClient(
             transport=ASGITransport(app=app),
@@ -80,7 +81,7 @@ async def test_create_pix_donation_validates_amount_and_cpf(donation_client) -> 
     assert bad_cpf.status_code == 422
 
 
-async def test_donation_lifecycle_and_idempotent_stripe_webhook(donation_client) -> None:
+async def test_donation_lifecycle_and_idempotent_asaas_webhook(donation_client) -> None:
     create_resp = await donation_client.post(
         "/api/v1/donations/pix",
         headers={"Idempotency-Key": "donation-abc-1"},
@@ -95,12 +96,13 @@ async def test_donation_lifecycle_and_idempotent_stripe_webhook(donation_client)
     created = create_resp.json()
     assert created["status"] == "pending"
     assert created["currency"] == "brl"
-    assert created["pix_copy_paste"] == "000201FAKEPIXSTRING"
+    assert created["provider"] == "asaas"
+    assert created["provider_label"] == "Asaas Pix"
+    assert created["pix_copy_paste"] == "000201FAKEASAASPIX"
     assert "52998224725" not in json.dumps(created)
 
     donation_id = created["donation_id"]
 
-    # Repeating the same Idempotency-Key returns the existing donation
     replay_create = await donation_client.post(
         "/api/v1/donations/pix",
         headers={"Idempotency-Key": "donation-abc-1"},
@@ -114,33 +116,39 @@ async def test_donation_lifecycle_and_idempotent_stripe_webhook(donation_client)
     assert replay_create.status_code == 201
     assert replay_create.json()["donation_id"] == donation_id
 
-    bad_wh = await donation_client.post(
-        "/api/v1/webhooks/stripe",
+    missing_wh = await donation_client.post(
+        "/api/v1/webhooks/asaas",
         content=b"{}",
-        headers={"Stripe-Signature": "wrong"},
     )
-    assert bad_wh.status_code == 400
+    assert missing_wh.status_code == 401
+
+    bad_wh = await donation_client.post(
+        "/api/v1/webhooks/asaas",
+        content=b"{}",
+        headers={"asaas-access-token": "wrong"},
+    )
+    assert bad_wh.status_code == 401
 
     event_payload = json.dumps(
         {
             "id": "evt_1",
-            "type": "payment_intent.succeeded",
-            "payment_intent_id": "pi_donation-abc-1",
+            "event": "PAYMENT_RECEIVED",
+            "payment": {"id": "pay_donation-abc-1", "status": "RECEIVED"},
         }
     ).encode("utf-8")
 
     ok_wh = await donation_client.post(
-        "/api/v1/webhooks/stripe",
+        "/api/v1/webhooks/asaas",
         content=event_payload,
-        headers={"Stripe-Signature": "valid-sig"},
+        headers={"asaas-access-token": "valid-asaas-token"},
     )
     assert ok_wh.status_code == 200
     assert ok_wh.json()["processed"] is True
 
     replay_wh = await donation_client.post(
-        "/api/v1/webhooks/stripe",
+        "/api/v1/webhooks/asaas",
         content=event_payload,
-        headers={"Stripe-Signature": "valid-sig"},
+        headers={"asaas-access-token": "valid-asaas-token"},
     )
     assert replay_wh.status_code == 200
     assert replay_wh.json()["duplicate"] is True
@@ -150,10 +158,10 @@ async def test_donation_lifecycle_and_idempotent_stripe_webhook(donation_client)
     assert status_resp.json()["status"] == "succeeded"
 
 
-async def test_thin_event_webhook_type_updates_donation_status(donation_client) -> None:
+async def test_asaas_confirmed_and_overdue_webhook_events(donation_client) -> None:
     create_resp = await donation_client.post(
         "/api/v1/donations/pix",
-        headers={"Idempotency-Key": "donation-thin-1"},
+        headers={"Idempotency-Key": "donation-overdue-1"},
         json={
             "amount_cents": 3000,
             "donor_name": "Marina",
@@ -164,32 +172,32 @@ async def test_thin_event_webhook_type_updates_donation_status(donation_client) 
     assert create_resp.status_code == 201
     donation_id = create_resp.json()["donation_id"]
 
-    thin_payload = json.dumps(
+    overdue_payload = json.dumps(
         {
-            "id": "evt_thin_int_1",
-            "type": "v1.payment_intent.succeeded",
-            "payment_intent_id": "pi_donation-thin-1",
+            "id": "evt_overdue_1",
+            "event": "PAYMENT_OVERDUE",
+            "payment": {"id": "pay_donation-overdue-1", "status": "OVERDUE"},
         }
     ).encode("utf-8")
 
     ok_wh = await donation_client.post(
-        "/api/v1/webhooks/stripe",
-        content=thin_payload,
-        headers={"Stripe-Signature": "valid-sig"},
+        "/api/v1/webhooks/asaas",
+        content=overdue_payload,
+        headers={"asaas-access-token": "valid-asaas-token"},
     )
     assert ok_wh.status_code == 200
     assert ok_wh.json() == {"processed": True, "duplicate": False}
 
     status_resp = await donation_client.get(f"/api/v1/donations/{donation_id}/status")
     assert status_resp.status_code == 200
-    assert status_resp.json()["status"] == "succeeded"
+    assert status_resp.json()["status"] == "expired"
 
 
 async def test_pix_donation_returns_503_when_no_provider_configured() -> None:
     settings = Settings(
         app_env="test",
-        payment_provider="stripe",
-        stripe_secret_key="",
+        payment_provider="asaas",
+        asaas_api_key="",
         pix_key="",
         pii_hash_salt="unit-test-salt",
     )
@@ -212,8 +220,8 @@ async def test_pix_donation_returns_503_when_no_provider_configured() -> None:
 async def test_pix_donation_falls_back_to_static_pix_when_pix_key_set() -> None:
     settings = Settings(
         app_env="test",
-        payment_provider="stripe",
-        stripe_secret_key="",
+        payment_provider="asaas",
+        asaas_api_key="",
         pix_key="chave-teste@ongcaine.org",
         pii_hash_salt="unit-test-salt",
     )

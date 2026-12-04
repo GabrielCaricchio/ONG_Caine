@@ -188,7 +188,7 @@ describe('Dynamic Projetos & Publicacoes Pages', () => {
           return {
             ok: true,
             json: async () => ({
-              flags: { 'publications-page': true, 'food-donation-email': true, 'stripe-pix-enabled': true },
+              flags: { 'publications-page': true, 'food-donation-email': true, 'asaas-pix-enabled': true },
               source: 'fallback',
             }),
           };

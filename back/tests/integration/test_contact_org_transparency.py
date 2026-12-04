@@ -18,8 +18,8 @@ async def phase4_client():
         DonationRecord(
             amount_cents=5000,
             currency="brl",
-            provider="stripe",
-            provider_payment_id="pi_done_1",
+            provider="asaas",
+            provider_payment_id="pay_done_1",
             idempotency_key="idem_done_1",
             status="succeeded",
             donor_name="Segredo",
@@ -30,8 +30,8 @@ async def phase4_client():
         DonationRecord(
             amount_cents=2000,
             currency="brl",
-            provider="stripe",
-            provider_payment_id="pi_pend_1",
+            provider="asaas",
+            provider_payment_id="pay_pend_1",
             idempotency_key="idem_pend_1",
             status="pending",
             pix_copy_paste="000201",

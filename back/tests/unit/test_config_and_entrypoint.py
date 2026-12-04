@@ -96,15 +96,15 @@ async def test_api_index_exposes_diagnostic_app_instead_of_crashing_on_bad_env(
         sys.modules.pop("app.main", None)
 
 
-def test_settings_resolved_stripe_return_url() -> None:
-    explicit = Settings(stripe_return_url="https://ongcaine.vercel.app/obrigado")
-    assert explicit.resolved_stripe_return_url == "https://ongcaine.vercel.app/obrigado"
+def test_settings_resolved_asaas_base_url() -> None:
+    prod_default = Settings(asaas_api_key="$aact_prod_test123")
+    assert prod_default.resolved_asaas_base_url == "https://api.asaas.com/v3"
 
-    from_https = Settings(allowed_origins="http://localhost:5173,https://ongcaine.vercel.app")
-    assert from_https.resolved_stripe_return_url == "https://ongcaine.vercel.app/#ajudar"
+    sandbox_auto = Settings(asaas_api_key="$aact_hmlg_test123")
+    assert sandbox_auto.resolved_asaas_base_url == "https://api-sandbox.asaas.com/v3"
 
-    from_local = Settings(allowed_origins="http://localhost:5173")
-    assert from_local.resolved_stripe_return_url == "http://localhost:5173/#ajudar"
-
-    empty = Settings(allowed_origins="")
-    assert empty.resolved_stripe_return_url == "https://ongcaine.vercel.app/#ajudar"
+    explicit = Settings(
+        asaas_api_key="$aact_prod_test123",
+        asaas_base_url="https://custom.asaas.local/v3/",
+    )
+    assert explicit.resolved_asaas_base_url == "https://custom.asaas.local/v3"

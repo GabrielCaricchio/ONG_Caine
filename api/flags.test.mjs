@@ -19,7 +19,7 @@ test("GET /api/flags returns fallback defaults and no-store when OIDC/FLAGS are 
       flags: {
         "publications-page": true,
         "food-donation-email": true,
-        "stripe-pix-enabled": true,
+        "asaas-pix-enabled": true,
       },
       source: "fallback",
     });
@@ -35,7 +35,7 @@ test("evaluateAppFlags returns vercel-flags values when remote evaluation succee
       return {
         "publications-page": { value: false, reason: "static" },
         "food-donation-email": { value: true, reason: "static" },
-        "stripe-pix-enabled": { value: false, reason: "rule" },
+        "asaas-pix-enabled": { value: false, reason: "rule" },
       };
     },
   };
@@ -45,7 +45,7 @@ test("evaluateAppFlags returns vercel-flags values when remote evaluation succee
     flags: {
       "publications-page": false,
       "food-donation-email": true,
-      "stripe-pix-enabled": false,
+      "asaas-pix-enabled": false,
     },
     source: "vercel-flags",
   });

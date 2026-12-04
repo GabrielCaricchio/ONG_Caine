@@ -16,9 +16,9 @@ async def full_admin_client():
         app_env="test",
         admin_api_key="super-secret-admin-key-2026",
         pii_hash_salt="admin-test-salt-123456",
-        payment_provider="stripe",
-        stripe_secret_key="sk_test_dummy",
-        stripe_webhook_secret="whsec_dummy",
+        payment_provider="asaas",
+        asaas_api_key="asaas_test_dummy",
+        asaas_webhook_token="wh_token_dummy",
         pix_key="pix@ongcaine.org",
         resend_api_key="re_test_dummy",
     )
@@ -49,14 +49,14 @@ async def full_admin_client():
     )
     await app.state.db.create_donation(
         DonationRecord(
-            id="don-stripe-pending",
+            id="don-asaas-pending",
             amount_cents=3500,
             currency="brl",
-            provider="stripe",
-            provider_payment_id="pi_sync_1",
+            provider="asaas",
+            provider_payment_id="pay_sync_1",
             idempotency_key="idem-sp-1",
             status="pending",
-            pix_copy_paste="000201STRIPE",
+            pix_copy_paste="000201ASAAS",
         )
     )
 
@@ -214,8 +214,8 @@ async def test_admin_system_status_messages_sync_and_reject(full_admin_client) -
     sys_data = status_resp.json()
     assert sys_data == {
         "database_mode": "persistent",
-        "payment_provider": "stripe",
-        "stripe_configured": True,
+        "payment_provider": "asaas",
+        "asaas_configured": True,
         "pix_key_configured": True,
         "email_configured": True,
     }
@@ -231,11 +231,11 @@ async def test_admin_system_status_messages_sync_and_reject(full_admin_client) -
     assert rej_ok.status_code == 200
     assert rej_ok.json() == {"donation_id": "don-static-pending", "status": "expired"}
 
-    rej_stripe = await full_admin_client.patch(
-        "/api/v1/admin/donations/don-stripe-pending/reject",
+    rej_asaas = await full_admin_client.patch(
+        "/api/v1/admin/donations/don-asaas-pending/reject",
         headers=_ADMIN_HEADERS,
     )
-    assert rej_stripe.status_code == 409
+    assert rej_asaas.status_code == 409
 
     sync_static = await full_admin_client.post(
         "/api/v1/admin/donations/don-static-pending/sync",
@@ -245,16 +245,16 @@ async def test_admin_system_status_messages_sync_and_reject(full_admin_client) -
 
     class FakeSyncGateway:
         def get_payment_status(self, provider_payment_id: str) -> str:
-            assert provider_payment_id == "pi_sync_1"
+            assert provider_payment_id == "pay_sync_1"
             return "succeeded"
 
     with patch("app.api.v1.admin.get_payment_gateway", return_value=FakeSyncGateway()):
         sync_ok = await full_admin_client.post(
-            "/api/v1/admin/donations/don-stripe-pending/sync",
+            "/api/v1/admin/donations/don-asaas-pending/sync",
             headers=_ADMIN_HEADERS,
         )
     assert sync_ok.status_code == 200
-    assert sync_ok.json() == {"donation_id": "don-stripe-pending", "status": "succeeded"}
+    assert sync_ok.json() == {"donation_id": "don-asaas-pending", "status": "succeeded"}
 
 
 async def test_cors_allows_delete_and_put_preflight(full_admin_client) -> None:

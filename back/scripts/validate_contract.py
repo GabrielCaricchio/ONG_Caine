@@ -20,7 +20,7 @@ def main() -> None:
         "/api/v1/health",
         "/api/v1/donations/pix",
         "/api/v1/donations/{donation_id}/status",
-        "/api/v1/webhooks/stripe",
+        "/api/v1/webhooks/asaas",
         "/api/v1/contact",
         "/api/v1/org/info",
         "/api/v1/projects",

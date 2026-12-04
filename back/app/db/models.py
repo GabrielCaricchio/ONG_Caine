@@ -138,7 +138,7 @@ class DonationRecord:
 
 @dataclass
 class WebhookEventRecord:
-    """Processed Stripe webhook event marker for idempotent handling."""
+    """Processed payment webhook event marker for idempotent handling."""
 
     event_id: str
     event_type: str

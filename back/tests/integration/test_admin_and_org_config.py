@@ -45,14 +45,14 @@ async def admin_client():
     )
     await app.state.db.create_donation(
         DonationRecord(
-            id="don-stripe-1",
+            id="don-asaas-1",
             amount_cents=4000,
             currency="brl",
-            provider="stripe",
-            provider_payment_id="pi_123",
-            idempotency_key="idem-stripe-1",
+            provider="asaas",
+            provider_payment_id="pay_123",
+            idempotency_key="idem-asaas-1",
             status="pending",
-            pix_copy_paste="000201STRIPE",
+            pix_copy_paste="000201ASAAS",
         )
     )
 
@@ -96,7 +96,7 @@ async def test_admin_endpoints_require_valid_key_and_redact_hashes(admin_client)
     assert "doc-hash-secret" not in str(don_items)
 
 
-async def test_admin_can_confirm_static_pix_but_cannot_override_stripe(admin_client) -> None:
+async def test_admin_can_confirm_static_pix_but_cannot_override_asaas(admin_client) -> None:
     headers = {"X-Admin-Key": "super-secret-admin-key-2026"}
     confirm_static = await admin_client.patch(
         "/api/v1/admin/donations/don-static-1/confirm",
@@ -105,11 +105,11 @@ async def test_admin_can_confirm_static_pix_but_cannot_override_stripe(admin_cli
     assert confirm_static.status_code == 200
     assert confirm_static.json()["status"] == "succeeded"
 
-    confirm_stripe = await admin_client.patch(
-        "/api/v1/admin/donations/don-stripe-1/confirm",
+    confirm_asaas = await admin_client.patch(
+        "/api/v1/admin/donations/don-asaas-1/confirm",
         headers=headers,
     )
-    assert confirm_stripe.status_code == 409
+    assert confirm_asaas.status_code == 409
 
 
 async def test_org_info_exposes_configured_public_channels(admin_client) -> None:

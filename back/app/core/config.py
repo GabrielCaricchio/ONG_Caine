@@ -42,11 +42,11 @@ class Settings(BaseSettings):
     firebase_database_id: str = "(default)"
     firebase_service_account_json: str = ""
 
-    payment_provider: Literal["stripe", "static_pix"] = "stripe"
-    stripe_secret_key: str = ""
-    stripe_webhook_secret: str = ""
-    stripe_pix_expires_seconds: int = Field(default=3600, ge=60, le=1209600)
-    stripe_return_url: str = ""
+    payment_provider: Literal["asaas", "static_pix"] = "asaas"
+    asaas_api_key: str = ""
+    asaas_webhook_token: str = ""
+    asaas_base_url: str = ""
+    asaas_user_agent: str = "ONG-CAINE-API/1.0"
 
     pix_key: str = ""
     pix_merchant_name: str = "ONG CAINE"
@@ -86,9 +86,10 @@ class Settings(BaseSettings):
         "firebase_project_id",
         "firebase_database_id",
         "firebase_service_account_json",
-        "stripe_secret_key",
-        "stripe_webhook_secret",
-        "stripe_return_url",
+        "asaas_api_key",
+        "asaas_webhook_token",
+        "asaas_base_url",
+        "asaas_user_agent",
         "pix_key",
         "pii_hash_salt",
         "admin_api_key",
@@ -117,17 +118,14 @@ class Settings(BaseSettings):
         return [host.strip() for host in self.allowed_hosts.split(",") if host.strip()]
 
     @property
-    def resolved_stripe_return_url(self) -> str:
-        """Return explicit STRIPE_RETURN_URL or derive an HTTPS fallback from ALLOWED_ORIGINS."""
-        explicit = self.stripe_return_url.strip()
+    def resolved_asaas_base_url(self) -> str:
+        """Return explicit ASAAS_BASE_URL or infer production/sandbox URL from key prefix."""
+        explicit = self.asaas_base_url.strip().rstrip("/")
         if explicit:
             return explicit
-        for origin in self.cors_origins:
-            if origin.startswith("https://"):
-                return f"{origin.rstrip('/')}/#ajudar"
-        if self.cors_origins:
-            return f"{self.cors_origins[0].rstrip('/')}/#ajudar"
-        return "https://ongcaine.vercel.app/#ajudar"
+        if self.asaas_api_key.strip().startswith(("$aact_hmlg_", "$aact_sandbox_")):
+            return "https://api-sandbox.asaas.com/v3"
+        return "https://api.asaas.com/v3"
 
     def parse_service_account_info(self) -> dict[str, Any] | None:
         """Decode FIREBASE_SERVICE_ACCOUNT_JSON from raw JSON or Base64 JSON."""
@@ -189,10 +187,10 @@ class Settings(BaseSettings):
             raise RuntimeError("PII_HASH_SALT inseguro ou ausente em producao.")
         if len(self.admin_api_key.strip()) < 16:
             raise RuntimeError("ADMIN_API_KEY insegura ou ausente em producao.")
-        if self.payment_provider == "stripe":
-            has_stripe = bool(self.stripe_secret_key and self.stripe_webhook_secret)
-            if not has_stripe and not self.pix_key.strip():
-                raise RuntimeError("Credenciais Stripe ou PIX_KEY obrigatorias em producao.")
+        if self.payment_provider == "asaas":
+            has_asaas = bool(self.asaas_api_key and self.asaas_webhook_token)
+            if not has_asaas and not self.pix_key.strip():
+                raise RuntimeError("Credenciais Asaas ou PIX_KEY obrigatorias em producao.")
         elif not self.pix_key.strip():
             raise RuntimeError("PIX_KEY obrigatoria em producao no modo static_pix.")
 

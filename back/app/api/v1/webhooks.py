@@ -12,12 +12,14 @@ from app.providers.payment_port import PaymentGateway
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 
 _STATUS_MAP = {
-    "payment_intent.succeeded": "succeeded",
-    "v1.payment_intent.succeeded": "succeeded",
-    "payment_intent.payment_failed": "failed",
-    "v1.payment_intent.payment_failed": "failed",
-    "payment_intent.canceled": "expired",
-    "v1.payment_intent.canceled": "expired",
+    "PAYMENT_RECEIVED": "succeeded",
+    "PAYMENT_CONFIRMED": "succeeded",
+    "PAYMENT_OVERDUE": "expired",
+    "PAYMENT_DELETED": "expired",
+    "PAYMENT_REFUNDED": "failed",
+    "PAYMENT_PARTIALLY_REFUNDED": "failed",
+    "PAYMENT_CHARGEBACK_REQUESTED": "failed",
+    "PAYMENT_REPROVED_BY_RISK_ANALYSIS": "failed",
 }
 
 
@@ -25,23 +27,23 @@ def get_payment_gateway(settings: Settings) -> PaymentGateway:
     return build_payment_gateway(settings)
 
 
-@router.post("/stripe")
-async def handle_stripe_webhook(
+@router.post("/asaas")
+async def handle_asaas_webhook(
     request: Request,
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
-    stripe_signature: Annotated[str | None, Header(alias="Stripe-Signature")] = None,
+    asaas_access_token: Annotated[str | None, Header(alias="asaas-access-token")] = None,
 ) -> dict[str, bool]:
-    if not stripe_signature:
-        raise HTTPException(status_code=400, detail="Cabecalho Stripe-Signature ausente.")
+    if not asaas_access_token:
+        raise HTTPException(status_code=401, detail="Cabecalho asaas-access-token ausente.")
 
     payload = await request.body()
     settings: Settings = request.app.state.settings
     gateway = get_payment_gateway(settings)
 
     try:
-        event = gateway.verify_webhook(payload, stripe_signature)
+        event = gateway.verify_webhook(payload, asaas_access_token)
     except Exception as exc:
-        raise HTTPException(status_code=400, detail="Assinatura webhook invalida.") from exc
+        raise HTTPException(status_code=401, detail="Token webhook Asaas invalido.") from exc
 
     is_new = await repo.record_webhook_event_if_new(event.event_id, event.event_type)
     if not is_new:

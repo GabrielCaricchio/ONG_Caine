@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Annotated
 from uuid import uuid4
 
-import stripe
+import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field, field_validator
 
@@ -13,6 +13,7 @@ from app.core.config import Settings
 from app.core.security import hash_pii, mask_document, validate_cpf
 from app.db.models import DonationRecord
 from app.db.repository import DatabaseRepository, get_db_repo
+from app.providers.asaas_pix import AsaasApiError
 from app.providers.factory import build_payment_gateway, build_static_pix_gateway
 from app.providers.payment_port import PaymentGateway, PixChargeRequest
 
@@ -27,11 +28,11 @@ def get_payment_gateway(settings: Settings) -> PaymentGateway:
 
 
 def _provider_label(provider: str) -> str:
-    return "Stripe Pix" if provider == "stripe" else "Pix Direto — Chave da ONG"
+    return "Asaas Pix" if provider == "asaas" else "Pix Direto — Chave da ONG"
 
 
 def _is_fallback(settings: Settings, provider: str) -> bool:
-    return settings.payment_provider == "stripe" and provider == "static_pix"
+    return settings.payment_provider == "asaas" and provider == "static_pix"
 
 
 class CreatePixDonationRequest(BaseModel):
@@ -55,7 +56,7 @@ class PixDonationResponse(BaseModel):
     currency: str
     provider: str
     fallback_used: bool = False
-    provider_label: str = "Stripe Pix"
+    provider_label: str = "Asaas Pix"
     pix_copy_paste: str
     pix_key: str | None = None
     qr_image_url: str | None
@@ -67,7 +68,7 @@ class DonationStatusResponse(BaseModel):
     status: str
     amount_cents: int
     currency: str
-    provider: str = "stripe"
+    provider: str = "asaas"
     fallback_used: bool = False
     expires_at: datetime | None
 
@@ -83,10 +84,10 @@ async def create_pix_donation(
     if not (settings.min_donation_cents <= payload.amount_cents <= settings.max_donation_cents):
         raise HTTPException(status_code=422, detail="Valor fora dos limites permitidos.")
 
-    if settings.payment_provider == "stripe" and not payload.donor_cpf:
+    if settings.payment_provider == "asaas" and not payload.donor_cpf:
         raise HTTPException(
             status_code=422,
-            detail="CPF obrigatorio para pagamento Pix via Stripe.",
+            detail="CPF obrigatorio para pagamento Pix via Asaas.",
         )
 
     idem = (idempotency_key or str(uuid4()))[:128]
@@ -117,24 +118,24 @@ async def create_pix_donation(
     try:
         gateway = get_payment_gateway(settings)
         charge = gateway.create_pix_charge(charge_req)
-    except stripe.StripeError as exc:
+    except (AsaasApiError, httpx.HTTPError) as exc:
         if not settings.pix_key.strip():
             logger.warning(
-                "Stripe Pix unavailable (%s) and no PIX_KEY configured.",
+                "Asaas Pix unavailable (%s) and no PIX_KEY configured.",
                 type(exc).__name__,
             )
             raise HTTPException(
                 status_code=502,
-                detail="Nao foi possivel gerar a cobranca Pix via Stripe no momento.",
+                detail="Nao foi possivel gerar a cobranca Pix via Asaas no momento.",
             ) from exc
-        logger.warning("Stripe Pix failed (%s); falling back to static_pix.", type(exc).__name__)
+        logger.warning("Asaas Pix failed (%s); falling back to static_pix.", type(exc).__name__)
         charge = build_static_pix_gateway(settings).create_pix_charge(charge_req)
     except ValueError as exc:
         raise HTTPException(
             status_code=503,
             detail=(
                 "Pagamento Pix indisponivel: "
-                "configure STRIPE_SECRET_KEY ou PIX_KEY no ambiente."
+                "configure ASAAS_API_KEY ou PIX_KEY no ambiente."
             ),
         ) from exc
 
@@ -191,7 +192,7 @@ async def get_donation_status(
 
     settings: Settings = request.app.state.settings
     if (
-        donation.provider == "stripe"
+        donation.provider == "asaas"
         and donation.status == "pending"
         and donation.provider_payment_id
     ):
@@ -204,7 +205,7 @@ async def get_donation_status(
                     donation = updated
         except Exception as exc:
             logger.warning(
-                "Stripe status reconciliation skipped (%s).",
+                "Asaas status reconciliation skipped (%s).",
                 type(exc).__name__,
             )
 

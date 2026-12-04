@@ -31,8 +31,8 @@ def test_production_safety_rejects_default_or_missing_secrets() -> None:
                 firebase_service_account_json=_dummy_sa_json(),
                 pii_hash_salt="dev-only-salt-change-in-production",
                 admin_api_key="a-very-strong-admin-key-123456",
-                stripe_secret_key="dummy-stripe-key-for-test",
-                stripe_webhook_secret="dummy-webhook-secret-for-test",
+                asaas_api_key="dummy-asaas-key-for-test",
+                asaas_webhook_token="dummy-webhook-token-for-test",
             )
         )
 
@@ -44,8 +44,8 @@ def test_production_safety_rejects_default_or_missing_secrets() -> None:
                 firebase_service_account_json=_dummy_sa_json(),
                 pii_hash_salt="prod-random-salt-1234567890",
                 admin_api_key="",
-                stripe_secret_key="dummy-stripe-key-for-test",
-                stripe_webhook_secret="dummy-webhook-secret-for-test",
+                asaas_api_key="dummy-asaas-key-for-test",
+                asaas_webhook_token="dummy-webhook-token-for-test",
             )
         )
 

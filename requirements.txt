@@ -107,15 +107,11 @@ python-dotenv==1.2.4
 pyyaml==6.0.4
     # via uvicorn
 requests==2.34.2
-    # via
-    #   google-api-core
-    #   stripe
+    # via google-api-core
 slowapi==0.1.10
     # via ong-caine-api
 starlette==1.10.0
     # via fastapi
-stripe==17.1.0
-    # via ong-caine-api
 typing-extensions==4.16.0
     # via
     #   anyio
@@ -126,7 +122,6 @@ typing-extensions==4.16.0
     #   pydantic
     #   pydantic-core
     #   pydantic-settings
-    #   stripe
     #   typing-inspection
 typing-inspection==0.4.5
     # via

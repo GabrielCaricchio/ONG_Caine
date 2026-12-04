@@ -3,7 +3,7 @@ import { createClient } from "@vercel/flags-core";
 export const DEFAULT_FLAGS = {
   "publications-page": true,
   "food-donation-email": true,
-  "stripe-pix-enabled": true,
+  "asaas-pix-enabled": true,
 } as const;
 
 export type FlagKey = keyof typeof DEFAULT_FLAGS;
@@ -33,7 +33,7 @@ type FlagsClientLike = {
 const FLAG_DEFINITIONS: FlagDefinition[] = [
   { key: "publications-page", defaultValue: DEFAULT_FLAGS["publications-page"] },
   { key: "food-donation-email", defaultValue: DEFAULT_FLAGS["food-donation-email"] },
-  { key: "stripe-pix-enabled", defaultValue: DEFAULT_FLAGS["stripe-pix-enabled"] },
+  { key: "asaas-pix-enabled", defaultValue: DEFAULT_FLAGS["asaas-pix-enabled"] },
 ];
 
 // Create client at module scope; evaluation runs only inside request handlers.

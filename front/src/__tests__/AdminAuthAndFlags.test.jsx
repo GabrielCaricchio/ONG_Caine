@@ -30,7 +30,7 @@ function FlagsProbe() {
       <span data-testid="flags-source">{source}</span>
       <span data-testid="flag-pub">{String(flags['publications-page'])}</span>
       <span data-testid="flag-food">{String(flags['food-donation-email'])}</span>
-      <span data-testid="flag-stripe">{String(flags['stripe-pix-enabled'])}</span>
+      <span data-testid="flag-asaas">{String(flags['asaas-pix-enabled'])}</span>
     </div>
   );
 }
@@ -79,7 +79,7 @@ describe('AdminAuthContext, FeatureFlagsContext, and new API client methods', ()
           flags: {
             'publications-page': false,
             'food-donation-email': true,
-            'stripe-pix-enabled': false,
+            'asaas-pix-enabled': false,
           },
           source: 'vercel-flags',
         }),
@@ -97,7 +97,7 @@ describe('AdminAuthContext, FeatureFlagsContext, and new API client methods', ()
     });
     expect(screen.getByTestId('flag-pub')).toHaveTextContent('false');
     expect(screen.getByTestId('flag-food')).toHaveTextContent('true');
-    expect(screen.getByTestId('flag-stripe')).toHaveTextContent('false');
+    expect(screen.getByTestId('flag-asaas')).toHaveTextContent('false');
     unmount();
 
     vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('network down')));
@@ -113,7 +113,7 @@ describe('AdminAuthContext, FeatureFlagsContext, and new API client methods', ()
     expect(screen.getByTestId('flags-source')).toHaveTextContent('fallback');
     expect(screen.getByTestId('flag-pub')).toHaveTextContent('true');
     expect(screen.getByTestId('flag-food')).toHaveTextContent('true');
-    expect(screen.getByTestId('flag-stripe')).toHaveTextContent('true');
+    expect(screen.getByTestId('flag-asaas')).toHaveTextContent('true');
   });
 
   it('exposes all public and admin API functions with proper methods and X-Admin-Key headers', async () => {
@@ -126,7 +126,7 @@ describe('AdminAuthContext, FeatureFlagsContext, and new API client methods', ()
     await api.fetchPublicProjects();
     await api.fetchPublicPublications();
     await api.fetchAdminSystemStatus('k1');
-    await api.syncStripeDonation('d1', 'k1');
+    await api.syncAsaasDonation('d1', 'k1');
     await api.rejectStaticPixDonation('d2', 'k1');
     await api.fetchAdminProjects('k1');
     await api.createAdminProject({ title: 'P1' }, 'k1');
@@ -169,7 +169,7 @@ describe('AdminAuthContext, FeatureFlagsContext, and new API client methods', ()
           flags: {
             'publications-page': false,
             'food-donation-email': true,
-            'stripe-pix-enabled': true,
+            'asaas-pix-enabled': true,
           },
           source: 'vercel-flags',
         }),
@@ -195,7 +195,7 @@ describe('AdminAuthContext, FeatureFlagsContext, and new API client methods', ()
           flags: {
             'publications-page': true,
             'food-donation-email': true,
-            'stripe-pix-enabled': true,
+            'asaas-pix-enabled': true,
           },
           source: 'vercel-flags',
         }),

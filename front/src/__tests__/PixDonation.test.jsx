@@ -27,7 +27,7 @@ describe('Pix Donation Flow on ComoAjudar', () => {
           status: 'pending',
           amount_cents: 5000,
           currency: 'brl',
-          provider: 'stripe',
+          provider: 'asaas',
           pix_copy_paste: '000201PIXTESTCODE',
           qr_image_url: null,
           expires_at: '2030-01-01T00:00:00Z',
@@ -98,7 +98,7 @@ describe('Pix Donation Flow on ComoAjudar', () => {
           status: 'pending',
           amount_cents: 5000,
           currency: 'brl',
-          provider: 'stripe',
+          provider: 'asaas',
           pix_copy_paste: '000201PIXMASK',
           qr_image_url: null,
           expires_at: '2030-01-01T00:00:00Z',
@@ -141,7 +141,7 @@ describe('Pix Donation Flow on ComoAjudar', () => {
     expect(screen.queryByRole('button', { name: /Copiar chave Pix/i })).not.toBeInTheDocument();
   });
 
-  it('falls back to local SVG QR code if Stripe qr_image_url fails to load', async () => {
+  it('falls back to local SVG QR code if Asaas qr_image_url fails to load', async () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       'fetch',
@@ -156,9 +156,9 @@ describe('Pix Donation Flow on ComoAjudar', () => {
             status: 'pending',
             amount_cents: 2000,
             currency: 'brl',
-            provider: 'stripe',
+            provider: 'asaas',
             pix_copy_paste: '000201FALLBACKSVG',
-            qr_image_url: 'https://qr.stripe.com/broken.png',
+            qr_image_url: 'https://qr.asaas.com/broken.png',
           }),
         };
       })
@@ -174,22 +174,22 @@ describe('Pix Donation Flow on ComoAjudar', () => {
     expect(container.querySelector('.ca-pix__qr svg')).toBeInTheDocument();
   });
 
-  it('displays Stripe provider label without manual team notice when provider is stripe', async () => {
+  it('displays Asaas provider label and renders safe base64 QR image when provider is asaas', async () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({
         ok: true,
         json: async () => ({
-          donation_id: 'don-stripe-1',
+          donation_id: 'don-asaas-1',
           status: 'pending',
           amount_cents: 5000,
           currency: 'brl',
-          provider: 'stripe',
-          provider_label: 'Stripe Pix',
+          provider: 'asaas',
+          provider_label: 'Asaas Pix',
           fallback_used: false,
-          pix_copy_paste: '000201STRIPECODE',
-          qr_image_url: null,
+          pix_copy_paste: '000201ASAASCODE',
+          qr_image_url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==',
         }),
       })
     );
@@ -198,7 +198,11 @@ describe('Pix Donation Flow on ComoAjudar', () => {
     await user.type(screen.getByLabelText(/CPF do doador/i), '52998224725');
     await user.click(screen.getByRole('button', { name: /Gerar QR Code Pix/i }));
 
-    expect(await screen.findByText(/Stripe Pix/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Asaas Pix/i)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /QR Code Pix/i })).toHaveAttribute(
+      'src',
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUg=='
+    );
     expect(screen.queryByText(/#\/equipe/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Copiar chave Pix/i })).not.toBeInTheDocument();
   });

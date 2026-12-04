@@ -1,16 +1,13 @@
-import hashlib
-import hmac
 import json
-import time
-from types import SimpleNamespace
+from datetime import UTC, datetime
 from unittest.mock import MagicMock
 
+import httpx
 import pytest
-import stripe
 
+from app.providers.asaas_pix import AsaasApiError, AsaasPixProvider
 from app.providers.payment_port import PixChargeRequest
 from app.providers.static_pix_brcode import StaticPixBrCodeProvider, crc16_ccitt
-from app.providers.stripe_pix import StripePixProvider
 
 
 def test_static_pix_brcode_generates_valid_emv_with_crc16() -> None:
@@ -49,26 +46,33 @@ def test_static_pix_brcode_requires_pix_key() -> None:
         provider.create_pix_charge(PixChargeRequest(amount_cents=1000, idempotency_key="k1"))
 
 
-def test_stripe_pix_provider_forces_pix_only_brl() -> None:
-    fake_pi = SimpleNamespace(
-        id="pi_test_123",
-        status="requires_action",
-        next_action=SimpleNamespace(
-            pix_display_qr_code=SimpleNamespace(
-                data="000201010212stripepix",
-                image_url_png="https://qr.stripe.com/test.png",
-                expires_at=1893456000,
-            )
-        ),
-    )
-    fake_client = MagicMock()
-    fake_client.v1.payment_intents.create.return_value = fake_pi
+def _mock_response(status_code: int, json_body: dict[str, object]) -> httpx.Response:
+    req = httpx.Request("GET", "https://api.asaas.com/v3/mock")
+    return httpx.Response(status_code=status_code, json=json_body, request=req)
 
-    provider = StripePixProvider(
-        client=fake_client,
-        webhook_secret="whsec_test",
-        expires_seconds=3600,
-        return_url="https://ongcaine.vercel.app/#ajudar",
+
+def test_asaas_pix_provider_creates_customer_payment_and_qr_code() -> None:
+    mock_client = MagicMock(spec=httpx.Client)
+    mock_client.get.side_effect = [
+        _mock_response(200, {"data": []}),
+        _mock_response(
+            200,
+            {
+                "encodedImage": "iVBORw0KGgoAAAANSUhEUg==",
+                "payload": "000201010212asaaspix",
+                "expirationDate": "2030-01-01 23:59:59",
+            },
+        ),
+    ]
+    mock_client.post.side_effect = [
+        _mock_response(200, {"id": "cus_123"}),
+        _mock_response(200, {"id": "pay_abc_123", "status": "PENDING"}),
+    ]
+
+    provider = AsaasPixProvider(
+        api_key="$aact_prod_dummy_key_for_unit_test",
+        webhook_token="wh_token_test_12345678901234567890123456",
+        http_client=mock_client,
     )
     res = provider.create_pix_charge(
         PixChargeRequest(
@@ -80,67 +84,116 @@ def test_stripe_pix_provider_forces_pix_only_brl() -> None:
         )
     )
 
-    fake_client.v1.payment_intents.create.assert_called_once()
-    call_kwargs = fake_client.v1.payment_intents.create.call_args.kwargs
-    params = call_kwargs["params"]
-    assert params["amount"] == 5000
-    assert params["currency"] == "brl"
-    assert "payment_method_types" not in params
-    assert params["allowed_payment_method_types"] == ["pix"]
-    assert params["return_url"] == "https://ongcaine.vercel.app/#ajudar"
-    assert params["confirm"] is True
-    assert params["payment_method_data"]["type"] == "pix"
-    assert call_kwargs["options"]["idempotency_key"] == "idem-1"
-    assert res.provider_payment_id == "pi_test_123"
-    assert res.pix_copy_paste == "000201010212stripepix"
-    assert res.qr_image_url == "https://qr.stripe.com/test.png"
+    assert mock_client.get.call_args_list[0].args[0] == "/customers"
+    assert mock_client.get.call_args_list[0].kwargs["params"] == {"cpfCnpj": "52998224725"}
+
+    customer_call = mock_client.post.call_args_list[0]
+    assert customer_call.args[0] == "/customers"
+    assert customer_call.kwargs["json"]["cpfCnpj"] == "52998224725"
+    assert customer_call.kwargs["json"]["notificationDisabled"] is True
+
+    payment_call = mock_client.post.call_args_list[1]
+    assert payment_call.args[0] == "/payments"
+    assert payment_call.kwargs["json"]["customer"] == "cus_123"
+    assert payment_call.kwargs["json"]["billingType"] == "PIX"
+    assert payment_call.kwargs["json"]["value"] == 50.0
+    assert payment_call.kwargs["json"]["externalReference"] == "idem-1"
+
+    assert mock_client.get.call_args_list[1].args[0] == "/payments/pay_abc_123/pixQrCode"
+
+    assert res.provider == "asaas"
+    assert res.provider_payment_id == "pay_abc_123"
+    assert res.pix_copy_paste == "000201010212asaaspix"
+    assert res.qr_image_url == "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg=="
+    assert res.expires_at is not None
+    assert res.expires_at.tzinfo == UTC
 
 
-def _sign_stripe_payload(payload: bytes, secret: str) -> str:
-    timestamp = int(time.time())
-    signed_payload = f"{timestamp}.{payload.decode('utf-8')}".encode()
-    sig = hmac.new(secret.encode("utf-8"), signed_payload, hashlib.sha256).hexdigest()
-    return f"t={timestamp},v1={sig}"
+def test_asaas_pix_provider_reuses_existing_customer_and_resolves_base_urls() -> None:
+    prod = AsaasPixProvider(api_key="$aact_prod_abc", webhook_token="tok")
+    sandbox = AsaasPixProvider(api_key="$aact_hmlg_abc", webhook_token="tok")
+    assert prod.base_url == "https://api.asaas.com/v3"
+    assert sandbox.base_url == "https://api-sandbox.asaas.com/v3"
+
+    mock_client = MagicMock(spec=httpx.Client)
+    mock_client.get.side_effect = [
+        _mock_response(200, {"data": [{"id": "cus_existing"}]}),
+        _mock_response(200, {"encodedImage": "", "payload": "000201PIX"}),
+    ]
+    mock_client.post.return_value = _mock_response(200, {"id": "pay_999"})
+
+    provider = AsaasPixProvider(
+        api_key="$aact_prod_abc",
+        webhook_token="tok",
+        http_client=mock_client,
+    )
+    res = provider.create_pix_charge(
+        PixChargeRequest(
+            amount_cents=2000,
+            donor_tax_id="52998224725",
+            idempotency_key="idem-2",
+        )
+    )
+    mock_client.post.assert_called_once()
+    assert mock_client.post.call_args.kwargs["json"]["customer"] == "cus_existing"
+    assert res.qr_image_url is None
 
 
-def test_stripe_pix_provider_verifies_both_snapshot_and_thin_webhooks() -> None:
-    secret = "whsec_unit_test_secret_123456"  # noqa: S105
-    client = stripe.StripeClient("sk_test_dummy_for_unit_test")
-    provider = StripePixProvider(client=client, webhook_secret=secret)
+def test_asaas_pix_provider_raises_asaas_api_error_on_http_failure() -> None:
+    mock_client = MagicMock(spec=httpx.Client)
+    mock_client.get.return_value = _mock_response(
+        401, {"errors": [{"description": "Token invalido"}]}
+    )
+    provider = AsaasPixProvider(
+        api_key="$aact_prod_abc",
+        webhook_token="tok",
+        http_client=mock_client,
+    )
+    with pytest.raises(AsaasApiError):
+        provider.create_pix_charge(
+            PixChargeRequest(
+                amount_cents=1000,
+                donor_tax_id="52998224725",
+                idempotency_key="idem-err",
+            )
+        )
 
-    snapshot_payload = json.dumps(
+
+def test_asaas_pix_provider_verifies_webhook_token_and_maps_statuses() -> None:
+    secret = "asaas-webhook-token-1234567890abcdef"  # noqa: S105
+    mock_client = MagicMock(spec=httpx.Client)
+    mock_client.get.side_effect = [
+        _mock_response(200, {"id": "pay_1", "status": "RECEIVED"}),
+        _mock_response(200, {"id": "pay_1", "status": "CONFIRMED"}),
+        _mock_response(200, {"id": "pay_1", "status": "OVERDUE"}),
+        _mock_response(200, {"id": "pay_1", "status": "REFUNDED"}),
+        _mock_response(200, {"id": "pay_1", "status": "PENDING"}),
+    ]
+    provider = AsaasPixProvider(
+        api_key="$aact_prod_abc",
+        webhook_token=secret,
+        http_client=mock_client,
+    )
+
+    payload = json.dumps(
         {
-            "id": "evt_snap_1",
-            "object": "event",
-            "type": "payment_intent.succeeded",
-            "data": {"object": {"id": "pi_snap_1"}},
+            "id": "evt_asaas_1",
+            "event": "PAYMENT_RECEIVED",
+            "payment": {"id": "pay_asaas_1", "status": "RECEIVED"},
         }
     ).encode("utf-8")
-    snap_sig = _sign_stripe_payload(snapshot_payload, secret)
-    snap_verified = provider.verify_webhook(snapshot_payload, snap_sig)
-    assert snap_verified.event_id == "evt_snap_1"
-    assert snap_verified.event_type == "payment_intent.succeeded"
-    assert snap_verified.provider_payment_id == "pi_snap_1"
 
-    thin_payload = json.dumps(
-        {
-            "id": "evt_thin_1",
-            "object": "v2.core.event",
-            "type": "v1.payment_intent.succeeded",
-            "created": "2026-12-04T12:00:00Z",
-            "livemode": False,
-            "related_object": {
-                "id": "pi_thin_1",
-                "type": "payment_intent",
-                "url": "/v1/payment_intents/pi_thin_1",
-            },
-        }
-    ).encode("utf-8")
-    thin_sig = _sign_stripe_payload(thin_payload, secret)
-    thin_verified = provider.verify_webhook(thin_payload, thin_sig)
-    assert thin_verified.event_id == "evt_thin_1"
-    assert thin_verified.event_type == "v1.payment_intent.succeeded"
-    assert thin_verified.provider_payment_id == "pi_thin_1"
+    verified = provider.verify_webhook(payload, secret)
+    assert verified.event_id == "evt_asaas_1"
+    assert verified.event_type == "PAYMENT_RECEIVED"
+    assert verified.provider_payment_id == "pay_asaas_1"
 
-    with pytest.raises(stripe.SignatureVerificationError):
-        provider.verify_webhook(thin_payload, "t=123,v1=bad")
+    with pytest.raises(ValueError, match="Token webhook"):
+        provider.verify_webhook(payload, "wrong-token")
+
+    assert provider.get_payment_status("pay_1") == "succeeded"
+    assert provider.get_payment_status("pay_1") == "succeeded"
+    assert provider.get_payment_status("pay_1") == "expired"
+    assert provider.get_payment_status("pay_1") == "failed"
+    assert provider.get_payment_status("pay_1") == "pending"
+    assert datetime(2030, 1, 1, tzinfo=UTC).year == 2030

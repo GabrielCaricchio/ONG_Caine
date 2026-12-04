@@ -4,7 +4,7 @@ import logging
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
-import stripe
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field, field_validator
 
@@ -18,6 +18,7 @@ from app.core.config import Settings
 from app.core.security import require_admin_key
 from app.db.models import ProjectRecord, PublicationRecord
 from app.db.repository import DatabaseRepository, get_db_repo
+from app.providers.asaas_pix import AsaasApiError
 from app.providers.email_notifier import ConfiguredEmailNotifier
 from app.providers.factory import build_payment_gateway
 from app.providers.payment_port import PaymentGateway
@@ -84,7 +85,7 @@ class AdminDonationActionResponse(BaseModel):
 class AdminSystemStatusResponse(BaseModel):
     database_mode: str
     payment_provider: str
-    stripe_configured: bool
+    asaas_configured: bool
     pix_key_configured: bool
     email_configured: bool
 
@@ -144,8 +145,8 @@ async def get_system_status(request: Request) -> AdminSystemStatusResponse:
     return AdminSystemStatusResponse(
         database_mode="persistent",
         payment_provider=settings.payment_provider,
-        stripe_configured=bool(
-            settings.stripe_secret_key.strip() and settings.stripe_webhook_secret.strip()
+        asaas_configured=bool(
+            settings.asaas_api_key.strip() and settings.asaas_webhook_token.strip()
         ),
         pix_key_configured=bool(settings.pix_key.strip()),
         email_configured=ConfiguredEmailNotifier(settings).is_configured,
@@ -208,7 +209,7 @@ async def confirm_static_pix_donation(
     if donation.provider != "static_pix":
         raise HTTPException(
             status_code=409,
-            detail="Doacoes Stripe sao confirmadas exclusivamente via webhook assinado.",
+            detail="Doacoes Asaas sao confirmadas exclusivamente via webhook autenticado.",
         )
     updated = await repo.update_donation_status(donation.id, "succeeded")
     final_status = updated.status if updated is not None else "succeeded"
@@ -226,7 +227,7 @@ async def reject_static_pix_donation(
     if donation.provider != "static_pix":
         raise HTTPException(
             status_code=409,
-            detail="Doacoes Stripe sao gerenciadas exclusivamente pela Stripe.",
+            detail="Doacoes Asaas sao gerenciadas exclusivamente pelo Asaas.",
         )
     if donation.status != "pending":
         raise HTTPException(
@@ -239,7 +240,7 @@ async def reject_static_pix_donation(
 
 
 @router.post("/donations/{donation_id}/sync", response_model=AdminDonationActionResponse)
-async def sync_stripe_donation(
+async def sync_asaas_donation(
     donation_id: str,
     request: Request,
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
@@ -247,20 +248,20 @@ async def sync_stripe_donation(
     donation = await repo.get_donation(donation_id)
     if donation is None:
         raise HTTPException(status_code=404, detail="Doacao nao encontrada.")
-    if donation.provider != "stripe" or not donation.provider_payment_id:
+    if donation.provider != "asaas" or not donation.provider_payment_id:
         raise HTTPException(
             status_code=409,
-            detail="Sincronizacao Stripe disponivel apenas para doacoes Stripe.",
+            detail="Sincronizacao Asaas disponivel apenas para doacoes Asaas.",
         )
     settings: Settings = request.app.state.settings
     try:
         gateway = get_payment_gateway(settings)
         remote_status = gateway.get_payment_status(donation.provider_payment_id)
-    except (stripe.StripeError, ValueError) as exc:
-        logger.warning("Admin Stripe sync failed (%s).", type(exc).__name__)
+    except (AsaasApiError, httpx.HTTPError, ValueError) as exc:
+        logger.warning("Admin Asaas sync failed (%s).", type(exc).__name__)
         raise HTTPException(
             status_code=502,
-            detail="Nao foi possivel consultar o status do pagamento na Stripe.",
+            detail="Nao foi possivel consultar o status do pagamento no Asaas.",
         ) from exc
 
     current_status = donation.status

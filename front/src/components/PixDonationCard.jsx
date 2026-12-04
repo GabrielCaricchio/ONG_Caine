@@ -15,13 +15,19 @@ const PRESET_AMOUNTS = [
   { label: 'R$ 100', cents: 10000 },
 ];
 
-function isTrustedStripeQrUrl(rawUrl) {
+const SAFE_PNG_DATA_URI_RE = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
+
+function isTrustedAsaasQrImage(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return false;
+  const trimmed = rawUrl.trim();
+  if (SAFE_PNG_DATA_URI_RE.test(trimmed)) {
+    return true;
+  }
   try {
-    const parsed = new URL(rawUrl);
+    const parsed = new URL(trimmed);
     return (
       parsed.protocol === 'https:' &&
-      (parsed.hostname === 'stripe.com' || parsed.hostname.endsWith('.stripe.com'))
+      (parsed.hostname === 'asaas.com' || parsed.hostname.endsWith('.asaas.com'))
     );
   } catch {
     return false;
@@ -43,7 +49,7 @@ export default function PixDonationCard() {
   const [charge, setCharge] = useState(null);
 
   useEffect(() => {
-    if (!charge || charge.status !== 'pending' || charge.provider !== 'stripe') {
+    if (!charge || charge.status !== 'pending' || charge.provider !== 'asaas') {
       return undefined;
     }
     const timer = setInterval(async () => {
@@ -141,12 +147,12 @@ export default function PixDonationCard() {
         ? t.pix.cpfHintComplete
         : t.pix.cpfHintProgress.replace('{count}', String(cpfDigitsCount));
   const cpfDescribedBy = hasError ? 'pix-cpf-hint pix-form-error' : 'pix-cpf-hint';
-  const trustedQrImg = charge && !qrImgFailed && isTrustedStripeQrUrl(charge.qr_image_url);
+  const trustedQrImg = charge && !qrImgFailed && isTrustedAsaasQrImage(charge.qr_image_url);
   const isStaticPix = charge?.provider === 'static_pix';
   const isFallbackNotice = Boolean(charge && (isStaticPix || charge.fallback_used));
   const providerLabel = charge
     ? charge.provider_label ||
-      (isStaticPix ? t.pix.providerStaticLabel : t.pix.providerStripeLabel)
+      (isStaticPix ? t.pix.providerStaticLabel : t.pix.providerAsaasLabel)
     : '';
   const statusText = charge
     ? charge.status === 'succeeded'

@@ -3,7 +3,7 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 export const DEFAULT_FEATURE_FLAGS = {
   'publications-page': true,
   'food-donation-email': true,
-  'stripe-pix-enabled': true,
+  'asaas-pix-enabled': true,
 };
 
 function generateIdempotencyKey() {
@@ -159,12 +159,12 @@ export function rejectStaticPixDonation(donationId, adminKey) {
   );
 }
 
-export function syncStripeDonation(donationId, adminKey) {
+export function syncAsaasDonation(donationId, adminKey) {
   return adminRequest(
     `/api/v1/admin/donations/${donationId}/sync`,
     adminKey,
     { method: 'POST' },
-    'Não foi possível sincronizar a doação na Stripe.'
+    'Não foi possível sincronizar a doação no Asaas.'
   );
 }
 

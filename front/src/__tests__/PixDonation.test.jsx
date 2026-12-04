@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PreferencesProvider } from '../context/PreferencesContext';
 import ComoAjudar from '../pages/ComoAjudar';
 
 afterEach(() => {
@@ -277,5 +278,58 @@ describe('Pix Donation Flow on ComoAjudar', () => {
       String(u).includes('/api/v1/donations/pix')
     );
     expect(donationCalls).toHaveLength(0);
+  });
+
+  it('translates backend 422 minimum amount errors into pt-BR, en, and es', async () => {
+    const cases = [
+      { lang: 'pt-BR', expected: /O valor mínimo da doação é R\$ 5,00\./i },
+      { lang: 'en', expected: /Minimum donation amount is R\$ 5\.00\./i },
+      { lang: 'es', expected: /El monto mínimo de donación es R\$ 5,00\./i },
+    ];
+
+    for (const { lang, expected } of cases) {
+      localStorage.setItem('ong-caine-lang', lang);
+      const user = userEvent.setup();
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation(async (url) => {
+          if (String(url).includes('/api/v1/donations/pix')) {
+            return {
+              ok: false,
+              status: 422,
+              json: async () => ({
+                detail: [
+                  {
+                    type: 'greater_than_equal',
+                    loc: ['body', 'amount_cents'],
+                    msg: 'Input should be greater than or equal to 500',
+                  },
+                ],
+              }),
+            };
+          }
+          return { ok: true, json: async () => ({ pix_key: '' }) };
+        })
+      );
+
+      const { unmount } = render(
+        <PreferencesProvider>
+          <ComoAjudar />
+        </PreferencesProvider>
+      );
+
+      await user.type(screen.getByPlaceholderText('000.000.000-00'), '52998224725');
+      await user.click(
+        screen.getByRole('button', {
+          name: /(Gerar QR Code Pix|Generate Pix QR Code|Generar QR Code Pix)/i,
+        })
+      );
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(expected);
+      unmount();
+      vi.unstubAllGlobals();
+      localStorage.clear();
+    }
   });
 });

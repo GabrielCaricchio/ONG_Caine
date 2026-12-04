@@ -13,28 +13,110 @@ function generateIdempotencyKey() {
   return `pix-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+export class ApiError extends Error {
+  constructor(message, { code = '', status = 0 } = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.code = code;
+    this.status = status;
+  }
+}
+
+function classifyErrorCode(status, rawMessage = '', firstDetail = null) {
+  const loc = Array.isArray(firstDetail?.loc) ? firstDetail.loc.map(String) : [];
+  const type = String(firstDetail?.type || '');
+  const msg = String(rawMessage || '');
+
+  if (status === 429 || /muitas requisi/i.test(msg)) return 'RATE_LIMIT';
+  if (status === 401 || /credencial administrativa|autentica/i.test(msg)) return 'UNAUTHORIZED';
+
+  if (loc.includes('amount_cents')) {
+    if (type === 'less_than_equal' || /less than or equal to 1000000|m[aá]ximo|10\.000/i.test(msg)) {
+      return 'MAX_DONATION_AMOUNT';
+    }
+    return 'MIN_DONATION_AMOUNT';
+  }
+  if (/valor m[ií]nimo|greater than or equal to 500|limites permitidos/i.test(msg)) {
+    return 'MIN_DONATION_AMOUNT';
+  }
+  if (/valor m[aá]ximo|less than or equal to 1000000/i.test(msg)) {
+    return 'MAX_DONATION_AMOUNT';
+  }
+
+  if (loc.includes('donor_cpf') || /cpf/i.test(msg)) {
+    return /obrigat[oó]rio/i.test(msg) ? 'CPF_REQUIRED' : 'INVALID_CPF';
+  }
+  if (loc.includes('lgpd_consent') || /consentimento|lgpd/i.test(msg)) {
+    return 'LGPD_CONSENT_REQUIRED';
+  }
+  if (loc.some((part) => ['sender_name', 'sender_contact', 'message'].includes(part))) {
+    return 'INVALID_CONTACT_FIELDS';
+  }
+  if (status === 502 || status === 503 || /indispon[ií]vel|n[aã]o foi poss[ií]vel gerar/i.test(msg)) {
+    return 'SERVICE_UNAVAILABLE';
+  }
+  return '';
+}
+
+export function getTranslatedApiError(err, t, scope = 'pix') {
+  const rawMessage = err instanceof Error ? err.message : '';
+  const code = err?.code || classifyErrorCode(err?.status || 0, rawMessage);
+
+  const byCode = {
+    MIN_DONATION_AMOUNT: t?.pix?.errMinAmount,
+    MAX_DONATION_AMOUNT: t?.pix?.errMaxAmount,
+    CPF_REQUIRED: t?.pix?.errCpf,
+    INVALID_CPF: t?.pix?.errInvalidCpf,
+    LGPD_CONSENT_REQUIRED: t?.contato?.errConsent,
+    INVALID_CONTACT_FIELDS: t?.contato?.errFields,
+    RATE_LIMIT: t?.apiErrors?.rateLimit,
+    SERVICE_UNAVAILABLE: t?.apiErrors?.unavailable,
+    UNAUTHORIZED: t?.apiErrors?.unauthorized,
+  };
+  if (code && byCode[code]) {
+    return byCode[code];
+  }
+  const isRawPydanticMsg = /^(Input should|String should|Value error)/i.test(rawMessage);
+  if (rawMessage && !isRawPydanticMsg) {
+    return rawMessage;
+  }
+  return t?.[scope]?.errGeneric || t?.apiErrors?.generic || 'Erro inesperado.';
+}
+
 async function parseError(response, fallbackMessage) {
   try {
     const data = await response.json();
     if (typeof data?.detail === 'string' && data.detail.trim()) {
-      return data.detail;
+      const msg = data.detail.trim();
+      return new ApiError(msg, {
+        code: classifyErrorCode(response.status, msg),
+        status: response.status,
+      });
     }
     if (Array.isArray(data?.detail) && data.detail.length > 0) {
-      const firstMsg = data.detail[0]?.msg;
+      const first = data.detail[0];
+      const firstMsg = first?.msg;
       if (typeof firstMsg === 'string' && firstMsg.trim()) {
-        return firstMsg.replace(/^Value error,\s*/i, '');
+        const cleaned = firstMsg.replace(/^Value error,\s*/i, '').trim();
+        return new ApiError(cleaned, {
+          code: classifyErrorCode(response.status, cleaned, first),
+          status: response.status,
+        });
       }
     }
   } catch {
     // Ignore non-JSON error bodies
   }
-  return fallbackMessage;
+  return new ApiError(fallbackMessage, {
+    code: classifyErrorCode(response.status, fallbackMessage),
+    status: response.status,
+  });
 }
 
 async function requestJson(path, options, fallbackMessage) {
   const response = await fetch(`${API_BASE}${path}`, options);
   if (!response.ok) {
-    throw new Error(await parseError(response, fallbackMessage));
+    throw await parseError(response, fallbackMessage);
   }
   return response.json();
 }

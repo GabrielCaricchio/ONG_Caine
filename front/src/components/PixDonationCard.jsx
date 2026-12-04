@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { usePreferences } from '../hooks/usePreferences';
-import { createPixDonation, fetchDonationStatus } from '../services/api';
+import { createPixDonation, fetchDonationStatus, getTranslatedApiError } from '../services/api';
 import {
   copyTextToClipboard,
   extractCpfDigits,
@@ -74,11 +74,12 @@ export default function PixDonationCard() {
     const raw = event.target.value;
     setCustomReais(raw);
     const parsed = Number.parseFloat(raw.replace(',', '.'));
-    if (Number.isFinite(parsed) && parsed >= 1) {
+    if (Number.isFinite(parsed) && parsed > 0) {
       setAmountCents(Math.round(parsed * 100));
     } else {
       setAmountCents(0);
     }
+    if (error) setError('');
   };
 
   const handleCpfChange = (event) => {
@@ -102,6 +103,10 @@ export default function PixDonationCard() {
       setError(t.pix.errMinAmount);
       return;
     }
+    if (amountCents > 1000000) {
+      setError(t.pix.errMaxAmount);
+      return;
+    }
 
     setLoading(true);
     setQrImgFailed(false);
@@ -114,7 +119,7 @@ export default function PixDonationCard() {
       });
       setCharge(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.pix.errGeneric);
+      setError(getTranslatedApiError(err, t, 'pix'));
     } finally {
       setLoading(false);
     }
@@ -194,8 +199,11 @@ export default function PixDonationCard() {
                   value={customReais}
                   onChange={handleCustomChange}
                   aria-invalid={hasError && amountCents < 500 ? 'true' : undefined}
-                  aria-describedby={hasError ? 'pix-form-error' : undefined}
+                  aria-describedby={hasError ? 'pix-amount-hint pix-form-error' : 'pix-amount-hint'}
                 />
+                <span id="pix-amount-hint" className="ca-pix__cpf-hint">
+                  {t.pix.minAmountHint}
+                </span>
               </label>
 
               <label htmlFor="pix-donor-cpf">

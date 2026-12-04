@@ -36,11 +36,24 @@ def _is_fallback(settings: Settings, provider: str) -> bool:
     return settings.payment_provider == "asaas" and provider == "static_pix"
 
 
+def _format_brl(cents: int) -> str:
+    return f"{cents / 100:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
 class CreatePixDonationRequest(BaseModel):
-    amount_cents: int = Field(ge=500, le=1_000_000)
+    amount_cents: int
     donor_name: str = Field(default="", max_length=120)
     donor_email: str = Field(default="", max_length=160)
     donor_cpf: str = Field(default="", max_length=18)
+
+    @field_validator("amount_cents")
+    @classmethod
+    def check_amount_cents(cls, value: int) -> int:
+        if value < 500:
+            raise ValueError("O valor mínimo da doação é R$ 5,00.")
+        if value > 1_000_000:
+            raise ValueError("O valor máximo da doação é R$ 10.000,00.")
+        return value
 
     @field_validator("donor_cpf")
     @classmethod
@@ -82,8 +95,16 @@ async def create_pix_donation(
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> PixDonationResponse:
     settings: Settings = request.app.state.settings
-    if not (settings.min_donation_cents <= payload.amount_cents <= settings.max_donation_cents):
-        raise HTTPException(status_code=422, detail="Valor fora dos limites permitidos.")
+    if payload.amount_cents < settings.min_donation_cents:
+        raise HTTPException(
+            status_code=422,
+            detail=f"O valor mínimo da doação é R$ {_format_brl(settings.min_donation_cents)}.",
+        )
+    if payload.amount_cents > settings.max_donation_cents:
+        raise HTTPException(
+            status_code=422,
+            detail=f"O valor máximo da doação é R$ {_format_brl(settings.max_donation_cents)}.",
+        )
 
     if settings.payment_provider == "asaas" and not payload.donor_cpf:
         raise HTTPException(

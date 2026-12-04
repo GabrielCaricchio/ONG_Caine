@@ -69,6 +69,7 @@ async def test_create_pix_donation_validates_amount_and_cpf(donation_client) -> 
         },
     )
     assert bad_amount.status_code == 422
+    assert "R$ 5,00" in bad_amount.json()["detail"][0]["msg"]
 
     bad_cpf = await donation_client.post(
         "/api/v1/donations/pix",

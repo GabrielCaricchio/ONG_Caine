@@ -16,8 +16,10 @@
 - [x] Cadastro de `FIREBASE_PROJECT_ID`, `FIREBASE_DATABASE_ID` e `FIREBASE_SERVICE_ACCOUNT_JSON` na Vercel (`ongcaine`), redeploy e validação live em produção (`200 OK`)
 - [x] Remoção integral da Stripe no código (`back/`, `front/`, `api/`, `vercel.json`, dependências) e na Vercel (`STRIPE_*` env vars e flag `stripe-pix-enabled`)
 - [x] Implementação TDD do `AsaasPixProvider` (`POST /v3/payments` + `/pixQrCode`), webhook `/api/v1/webhooks/asaas` (`asaas-access-token`), flag `asaas-pix-enabled`, cadastro de `ASAAS_API_KEY` + `ASAAS_WEBHOOK_TOKEN` na Vercel e validação live (`201 Created`, `"provider": "asaas"`, `"fallback_used": false`)
+- [x] Remoção da exibição e cópia da chave Pix direta na tela de doação; QR Code e código Pix Copia e Cola preservados
 
-## Última Verificação Executada (Verde)
+## Última Verificação Completa (Verde)
+- Tarefa atual: `git diff --check` e busca estática confirmam que a chave direta e seus controles não aparecem no código de produção do front-end. O teste direcionado não pôde ser executado: falta `@testing-library/react` instalado e o projeto não possui `package-lock.json` para `npm ci`.
 - Hooks: `8/8` (`unittest`)
 - Vercel Flags (`api/`): `tsc --noEmit` + `3/3` (`node --test flags.test.mjs`)
 - Back-end: `50/50` (`pytest`, `93.95%` cobertura), `ruff`, `mypy app ../api/index.py` (28 arquivos), `bandit`, `validate_contract.py` (19 rotas OpenAPI / 21 requests Postman)

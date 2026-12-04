@@ -44,7 +44,6 @@ export default function PixDonationCard() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
-  const [copiedKey, setCopiedKey] = useState(false);
   const [qrImgFailed, setQrImgFailed] = useState(false);
   const [charge, setCharge] = useState(null);
 
@@ -126,14 +125,6 @@ export default function PixDonationCard() {
     if (await copyTextToClipboard(charge.pix_copy_paste)) {
       setCopiedCode(true);
       setTimeout(() => setCopiedCode(false), 3000);
-    }
-  };
-
-  const handleCopyKey = async () => {
-    if (!charge?.pix_key) return;
-    if (await copyTextToClipboard(charge.pix_key)) {
-      setCopiedKey(true);
-      setTimeout(() => setCopiedKey(false), 3000);
     }
   };
 
@@ -306,20 +297,6 @@ export default function PixDonationCard() {
                 <button type="button" className="btn btn--blue" onClick={handleCopyCode}>
                   {copiedCode ? t.pix.copied : t.pix.copyBtn}
                 </button>
-                {isStaticPix && charge.pix_key && (
-                  <div className="ca-pix__key-box">
-                    <label htmlFor="pix-direct-key-field">{t.pix.pixKeyLabel}</label>
-                    <input
-                      id="pix-direct-key-field"
-                      type="text"
-                      readOnly
-                      value={charge.pix_key}
-                    />
-                    <button type="button" className="btn btn--navy" onClick={handleCopyKey}>
-                      {copiedKey ? t.pix.pixKeyCopied : t.pix.copyPixKeyBtn}
-                    </button>
-                  </div>
-                )}
               </div>
             </div>
           )}

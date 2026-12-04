@@ -1,8 +1,8 @@
 # Status do Workflow — ONG CAINE
 
-- **Fase Atual:** Migração completa de Stripe para **Asaas API v3** concluída no código e na Vercel (`ongcaine`); webhook de produção registrado no Asaas (`4e272b92-2384-4843-94c1-024581bcf6e7` → `https://ongcaine.vercel.app/api/v1/webhooks/asaas`)
+- **Fase Atual:** Migração completa de Stripe para **Asaas API v3** concluída e validada em produção (`https://ongcaine.vercel.app`)
 - **Branch Ativa:** `main`
-- **Último Commit Base:** `5fa3544` *(próximo commit: migração Asaas)*
+- **Último Commit Base:** `4413d9e`
 - **Planos Concluídos:** `implementation_plan.md` (migração Cloud Firestore), `0001-asaas-pix-architecture.md`
 
 ## Progresso das Fases
@@ -15,7 +15,7 @@
 - [x] Provisionamento do banco Cloud Firestore `(default)` (`STANDARD`, `southamerica-east1`) e deploy de `firestore.rules` + `firestore.indexes.json` em `ongcaine-eac59`
 - [x] Cadastro de `FIREBASE_PROJECT_ID`, `FIREBASE_DATABASE_ID` e `FIREBASE_SERVICE_ACCOUNT_JSON` na Vercel (`ongcaine`), redeploy e validação live em produção (`200 OK`)
 - [x] Remoção integral da Stripe no código (`back/`, `front/`, `api/`, `vercel.json`, dependências) e na Vercel (`STRIPE_*` env vars e flag `stripe-pix-enabled`)
-- [x] Implementação TDD do `AsaasPixProvider` (`POST /v3/payments` + `/pixQrCode`), webhook `/api/v1/webhooks/asaas` (`asaas-access-token`), flag `asaas-pix-enabled` e cadastro de `ASAAS_API_KEY` + `ASAAS_WEBHOOK_TOKEN` na Vercel
+- [x] Implementação TDD do `AsaasPixProvider` (`POST /v3/payments` + `/pixQrCode`), webhook `/api/v1/webhooks/asaas` (`asaas-access-token`), flag `asaas-pix-enabled`, cadastro de `ASAAS_API_KEY` + `ASAAS_WEBHOOK_TOKEN` na Vercel e validação live (`201 Created`, `"provider": "asaas"`, `"fallback_used": false`)
 
 ## Última Verificação Executada (Verde)
 - Hooks: `8/8` (`unittest`)
@@ -23,8 +23,13 @@
 - Back-end: `50/50` (`pytest`, `93.95%` cobertura), `ruff`, `mypy app ../api/index.py` (28 arquivos), `bandit`, `validate_contract.py` (19 rotas OpenAPI / 21 requests Postman)
 - Front-end: `36/36` (`vitest` + `axe-core` em 9 arquivos), `eslint`, `vite build`
 - Docker Compose: `docker compose config -q` válido (sem serviço `db` local)
-- Vercel (`gabriel-team12/ongcaine`): `STRIPE_*` removidas, `PAYMENT_PROVIDER=asaas`, `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN` configuradas, flag `asaas-pix-enabled` ativa e webhook Asaas `4e272b92-2384-4843-94c1-024581bcf6e7` criado
+- Produção Vercel (`https://ongcaine.vercel.app`, `ongcaine-jw1h4t824-gabriel-team12.vercel.app`):
+  - `GET /api/v1/health`: `200 OK` (`"database": "firestore"`, `"payment_provider": "asaas"`)
+  - `GET /api/flags`: `200 OK` (`"asaas-pix-enabled": true`, `"source": "vercel-flags"`)
+  - `POST /api/v1/webhooks/asaas` (sem token): `401`
+  - `POST /api/v1/donations/pix`: `201 Created` (`"provider": "asaas"`, `"fallback_used": false`, QR Code Base64 + Copia e Cola gerados com sucesso)
+  - Webhook Asaas registrado: `4e272b92-2384-4843-94c1-024581bcf6e7` (`ENABLED: True` → `https://ongcaine.vercel.app/api/v1/webhooks/asaas`)
 
 ## Próximo Passo Exato
-1. Confirmar deploy automático na Vercel após push na `main` e validar `POST /api/v1/donations/pix` em produção (`"provider": "asaas"`, `"fallback_used": false`).
-2. *(Opcional recomendado pelo Asaas)* Cadastrar uma chave Pix EVP (`/v3/pix/addressKeys`) na conta Asaas caso deseje prazo estendido além de 23:59 do dia do vencimento.
+1. Nenhuma pendência bloqueante para pagamentos Pix via Asaas em produção.
+2. Seguir itens opcionais do backlog em `docs/workflow/BACKLOG_MELHORIAS.md` (`IMP-005`, `IMP-006`, `IMP-007`, `IMP-010`) conforme prioridade do projeto.

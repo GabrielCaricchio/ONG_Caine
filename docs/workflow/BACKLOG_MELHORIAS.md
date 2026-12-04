@@ -14,4 +14,4 @@ Itens identificados automaticamente durante desenvolvimento, revisão e auditori
 | IMP-008 | DevOps/Vercel | Provisionar `ASAAS_API_KEY` + `ASAAS_WEBHOOK_TOKEN`, `FIREBASE_PROJECT_ID` + `FIREBASE_SERVICE_ACCOUNT_JSON` e remover variáveis/flags Stripe na Vercel (`ongcaine`) | Alta | Concluído |
 | IMP-009 | Segurança/Vercel | Permitir imagens `https:` na CSP `img-src` de `vercel.json` para suportar `cover_image_url` (`https://`) em publicações sem bloqueio em produção | Média | Concluído |
 | IMP-010 | Front-end/Testes | Eliminar warnings de `act(...)` em `App.test.jsx` e `OngPages.test.jsx` causados por `fetch` assíncrono inicial em `FeatureFlagsProvider` e `Projetos` | Baixa | Pendente |
-| IMP-011 | Pagamentos/Asaas | Cadastrar chave Pix EVP (`/v3/pix/addressKeys`) na conta Asaas caso deseje prazo estendido de compensação além de 23:59 do vencimento | Baixa | Pendente |
+| IMP-011 | Pagamentos/Asaas | Chave Pix EVP na conta Asaas para QR Code dinâmico e liquidação regular | Baixa | Concluído (EVP ativa) |

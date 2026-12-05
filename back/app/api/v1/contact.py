@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe respostas.
-# Responsabilidade deste arquivo: implementa a parte correspondente de contact.
+# Responsabilidade: recebe contatos com consentimento, minimiza dados e notifica a ONG.
 from __future__ import annotations
 
 from typing import Annotated, Literal
@@ -16,12 +16,12 @@ from app.providers.email_notifier import ConfiguredEmailNotifier, EmailNotifier
 router = APIRouter(prefix="/contact", tags=["contact"])
 
 
-# get_email_notifier: função; recebe settings (Settings); retorna EmailNotifier.
+# Seleciona o notificador configurado para encaminhar ofertas de doação de alimentos.
 def get_email_notifier(settings: Settings) -> EmailNotifier:
     return ConfiguredEmailNotifier(settings)
 
 
-# _mask_contact: função; recebe raw (str); retorna str.
+# Mascara e-mail ou telefone para persistência, mantendo somente dados limitados para identificação.
 def _mask_contact(raw: str) -> str:
     clean = raw.strip()
     if "@" in clean:
@@ -33,7 +33,8 @@ def _mask_contact(raw: str) -> str:
     return f"{'*' * (len(clean) - 4)}{clean[-4:]}"
 
 
-# Classe CreateContactRequest: representa category, sender_name, sender_contact, message,
+# Entrada validada do formulário de contato, com categorias aceitas e consentimento obrigatório.
+# Contém category, sender_name, sender_contact, message,
 # lgpd_consent.
 class CreateContactRequest(BaseModel):
     category: Literal["alimentos", "voluntariado", "duvidas"]
@@ -42,7 +43,7 @@ class CreateContactRequest(BaseModel):
     message: str = Field(min_length=10, max_length=2000)
     lgpd_consent: bool
 
-# must_consent: função; recebe cls (não informado), value (bool); retorna bool.
+# Impede o processamento da solicitação quando o usuário não consentiu com o tratamento de dados.
     @field_validator("lgpd_consent")
     @classmethod
     def must_consent(cls, value: bool) -> bool:
@@ -51,7 +52,7 @@ class CreateContactRequest(BaseModel):
         return value
 
 
-# Classe ContactResponse: representa message_id, category, status, notification_sent.
+# Confirma o recebimento e informa se a notificação interna foi enviada.
 class ContactResponse(BaseModel):
     message_id: str
     category: str
@@ -59,6 +60,8 @@ class ContactResponse(BaseModel):
     notification_sent: bool = False
 
 
+# Valida e minimiza os dados, notifica ofertas de alimentos e persiste a mensagem.
+# Recebe o formulário e dependências da aplicação e devolve confirmação sem ecoar contato.
 # submit_contact: função assíncrona; recebe payload (CreateContactRequest), request (Request), repo
 # (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna ContactResponse.
 @router.post("", response_model=ContactResponse, status_code=status.HTTP_201_CREATED)

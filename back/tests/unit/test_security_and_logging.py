@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: contém testes unitários, de integração e de segurança do back-end.
-# Responsabilidade deste arquivo: implementa a parte correspondente de test_security_and_logging.
+# Responsabilidade deste arquivo: verifica validação de CPF, minimização de dados e redação de logs.
 import pytest
 
 from app.core.logging import redact_pii

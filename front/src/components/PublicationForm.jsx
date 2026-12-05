@@ -1,5 +1,5 @@
 // Responsabilidade da pasta: define componentes React reutilizáveis da interface.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a PublicationForm.
+// Responsabilidade: coleta conteúdo editorial e valida HTTPS antes do envio.
 
 import { useState } from 'react';
 import { isSafeHttpsUrl } from '../utils/formatters';

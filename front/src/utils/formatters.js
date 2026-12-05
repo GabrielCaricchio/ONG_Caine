@@ -1,7 +1,7 @@
 // Responsabilidade da pasta: oferece funções auxiliares de formato e transformação.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a formatters.
+// Responsabilidade deste arquivo: normaliza e formata CPF, texto copiado, URLs seguras e datas.
 
-// formatCpfInput: realiza a responsabilidade específica definida por sua implementação.
+// Aplica a pontuação padrão ao CPF digitado e limita o valor a onze algarismos.
 export function formatCpfInput(rawValue) {
   const digits = String(rawValue || '').replace(/\D/g, '').slice(0, 11);
   if (digits.length <= 3) return digits;
@@ -10,12 +10,12 @@ export function formatCpfInput(rawValue) {
   return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
 }
 
-// extractCpfDigits: realiza a responsabilidade específica definida por sua implementação.
+// Remove pontuação e outros caracteres, retornando no máximo onze dígitos do CPF.
 export function extractCpfDigits(formattedCpf) {
   return String(formattedCpf || '').replace(/\D/g, '').slice(0, 11);
 }
 
-// isValidCpfDigits: realiza a responsabilidade específica definida por sua implementação.
+// Valida onze dígitos, rejeitando repetições e conferindo os verificadores do CPF.
 export function isValidCpfDigits(digits) {
   if (!/^\d{11}$/.test(digits)) return false;
   if (new Set(digits).size === 1) return false;
@@ -33,7 +33,7 @@ export function isValidCpfDigits(digits) {
   return true;
 }
 
-// copyTextToClipboard: realiza a responsabilidade específica definida por sua implementação.
+// Copia texto pela Clipboard API ou por fallback legado e informa se a operação foi bem-sucedida.
 export async function copyTextToClipboard(text) {
   if (!text) return false;
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -62,7 +62,7 @@ export async function copyTextToClipboard(text) {
   return copied;
 }
 
-// isSafeHttpsUrl: realiza a responsabilidade específica definida por sua implementação.
+// Aceita apenas URLs parseáveis cujo protocolo seja HTTPS.
 export function isSafeHttpsUrl(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return false;
   try {
@@ -73,7 +73,7 @@ export function isSafeHttpsUrl(rawUrl) {
   }
 }
 
-// formatPublicationDate: realiza a responsabilidade específica definida por sua implementação.
+// Formata uma data ISO conforme o idioma solicitado; retorna vazio se a entrada não for válida.
 export function formatPublicationDate(isoString, language = 'pt-BR') {
   if (!isoString) return '';
   const date = new Date(isoString);

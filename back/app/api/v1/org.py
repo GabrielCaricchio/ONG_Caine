@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe respostas.
-# Responsabilidade deste arquivo: implementa a parte correspondente de org.
+# Responsabilidade deste arquivo: fornece informações institucionais públicas e canais configurados.
 from __future__ import annotations
 
 import re
@@ -13,7 +13,8 @@ router = APIRouter(prefix="/org", tags=["org"])
 _DIGITS_RE = re.compile(r"\D+")
 
 
-# Classe OrgInfoResponse: representa name, tagline, slogan, location, instagram_url, whatsapp_url,
+# Esquema dos dados institucionais usados pela interface para exibir canais e forma de pagamento.
+# Inclui name, tagline, slogan, location, instagram_url, whatsapp_url,
 # facebook_url, public_email, ....
 class OrgInfoResponse(BaseModel):
     name: str
@@ -30,7 +31,7 @@ class OrgInfoResponse(BaseModel):
     pix_key: str = ""
 
 
-# get_org_info: função assíncrona; recebe request (Request); retorna OrgInfoResponse.
+# Monta dados institucionais com valores padrão e canais configuráveis vindos das settings.
 @router.get("/info", response_model=OrgInfoResponse)
 async def get_org_info(request: Request) -> OrgInfoResponse:
     settings: Settings = request.app.state.settings

@@ -1,5 +1,5 @@
 // Responsabilidade da pasta: define as telas acessadas pelas rotas da aplicação.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a Transparencia.
+// Responsabilidade: apresenta os totais de doações confirmadas consultados no endpoint público.
 
 import { useEffect, useState } from 'react';
 import { ROUTES } from '../config/siteConfig';
@@ -7,7 +7,7 @@ import { usePreferences } from '../hooks/usePreferences';
 import { fetchTransparencySummary } from '../services/api';
 import '../styles/pages.css';
 
-// formatBrl: realiza a responsabilidade específica definida por sua implementação.
+// Converte centavos em valor monetário brasileiro para exibição no painel de transparência.
 function formatBrl(cents) {
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
@@ -15,7 +15,7 @@ function formatBrl(cents) {
   }).format((cents || 0) / 100);
 }
 
-// Transparencia: realiza a responsabilidade específica definida por sua implementação.
+// Busca o resumo financeiro e mostra valores, quantidade de doações ou erro de carregamento.
 export default function Transparencia() {
   const { t } = usePreferences();
   const copy = t.transparencia;

@@ -1,5 +1,5 @@
 // Responsabilidade da pasta: define componentes React reutilizáveis da interface.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a SocialCard.
+// Responsabilidade: apresenta canal social com link seguro ou indicação de indisponibilidade.
 
 import { usePreferences } from '../hooks/usePreferences';
 

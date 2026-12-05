@@ -1,5 +1,5 @@
 // Responsabilidade da pasta: define as telas acessadas pelas rotas da aplicação.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a Equipe.
+// Responsabilidade: painel administrativo para doações, mensagens, projetos e publicações.
 
 import { useEffect, useRef, useState } from 'react';
 import ProjectForm from '../components/ProjectForm';
@@ -24,7 +24,7 @@ import {
 } from '../services/api';
 import '../styles/pages.css';
 
-// formatBrl: realiza a responsabilidade específica definida por sua implementação.
+// Converte um valor em centavos para uma quantia em reais com formatação brasileira.
 function formatBrl(cents) {
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
@@ -32,7 +32,7 @@ function formatBrl(cents) {
   }).format((cents || 0) / 100);
 }
 
-// fetchAdminSnapshot: realiza a responsabilidade específica definida por sua implementação.
+// Carrega o painel em paralelo; mensagens/doações são essenciais e outros blocos são opcionais.
 async function fetchAdminSnapshot(key) {
   const [msgResp, donResp] = await Promise.all([
     fetchAdminMessages(key),
@@ -53,7 +53,7 @@ async function fetchAdminSnapshot(key) {
   };
 }
 
-// Equipe: realiza a responsabilidade específica definida por sua implementação.
+// Controla autenticação e sincroniza listas/formulários com a API administrativa.
 export default function Equipe() {
   const { t } = usePreferences();
   const { adminKey, isAdmin, setSessionAdminKey, clearAdminSession } = useAdminAuth();
@@ -82,7 +82,7 @@ export default function Equipe() {
     { id: 'publications', label: copy.tabPublications },
   ];
 
-// applySnapshot: realiza a responsabilidade específica definida por sua implementação.
+// Distribui o retrato carregado do painel pelos estados locais de mensagens, doações e conteúdo.
   const applySnapshot = (snapshot) => {
     setMessages(snapshot.messages);
     setDonations(snapshot.donations);
@@ -110,7 +110,7 @@ export default function Equipe() {
     };
   }, [isAdmin, adminKey, clearAdminSession, copy.errAuth]);
 
-// loadData: realiza a responsabilidade específica definida por sua implementação.
+// Busca dados administrativos, inicia a sessão ou apresenta erro de autenticação.
   const loadData = async (key) => {
     setLoading(true);
     setError('');
@@ -126,7 +126,7 @@ export default function Equipe() {
     }
   };
 
-// handleLogin: realiza a responsabilidade específica definida por sua implementação.
+// Valida a chave digitada e inicia o carregamento autenticado do painel.
   const handleLogin = async (event) => {
     event.preventDefault();
     if (!keyInput.trim()) {
@@ -136,7 +136,7 @@ export default function Equipe() {
     await loadData(keyInput.trim());
   };
 
-// handleLogout: realiza a responsabilidade específica definida por sua implementação.
+// Encerra a sessão administrativa e limpa os dados e formulários carregados no painel.
   const handleLogout = () => {
     clearAdminSession();
     setKeyInput('');
@@ -150,7 +150,7 @@ export default function Equipe() {
     setError('');
   };
 
-// handleDonationAction: realiza a responsabilidade específica definida por sua implementação.
+// Executa uma ação administrativa sobre a doação e atualiza seu status local ou informa a falha.
   const handleDonationAction = async (donationId, actionFn, fallbackErr) => {
     setError('');
     setBusy(true);
@@ -168,7 +168,7 @@ export default function Equipe() {
     }
   };
 
-// handleSaveProject: realiza a responsabilidade específica definida por sua implementação.
+// Cria ou atualiza um projeto e substitui a lista local pela versão retornada pela API.
   const handleSaveProject = async (payload) => {
     setBusy(true);
     setError('');
@@ -192,7 +192,7 @@ export default function Equipe() {
     }
   };
 
-// handleToggleProjectStatus: realiza a responsabilidade específica definida por sua implementação.
+// Alterna o projeto entre ativo e arquivado e atualiza o item correspondente na lista.
   const handleToggleProjectStatus = async (project) => {
     setBusy(true);
     setError('');
@@ -207,7 +207,7 @@ export default function Equipe() {
     }
   };
 
-// handleDeleteProject: realiza a responsabilidade específica definida por sua implementação.
+// Exclui o projeto e remove da interface também a seleção de edição correspondente.
   const handleDeleteProject = async (projectId) => {
     setBusy(true);
     setError('');
@@ -222,7 +222,7 @@ export default function Equipe() {
     }
   };
 
-// handleSavePublication: realiza a responsabilidade específica definida por sua implementação.
+// Cria ou atualiza uma publicação e reflete a resposta da API na lista administrativa.
   const handleSavePublication = async (payload) => {
     setBusy(true);
     setError('');
@@ -246,7 +246,7 @@ export default function Equipe() {
     }
   };
 
-// handleTogglePublication: realiza a responsabilidade específica definida por sua implementação.
+// Alterna a visibilidade pública da publicação e substitui o item atualizado na lista.
   const handleTogglePublication = async (pub) => {
     setBusy(true);
     setError('');
@@ -264,7 +264,7 @@ export default function Equipe() {
     }
   };
 
-// handleDeletePublication: realiza a responsabilidade específica definida por sua implementação.
+// Exclui a publicação e limpa o formulário de edição se ele estiver aberto para esse item.
   const handleDeletePublication = async (publicationId) => {
     setBusy(true);
     setError('');
@@ -279,7 +279,7 @@ export default function Equipe() {
     }
   };
 
-// handleTabKeyDown: realiza a responsabilidade específica definida por sua implementação.
+// Navega entre abas por setas/Home/End e move o foco para a aba selecionada.
   const handleTabKeyDown = (event, index) => {
     let nextIndex = null;
     if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;

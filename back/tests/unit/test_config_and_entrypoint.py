@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: contém testes unitários, de integração e de segurança do back-end.
-# Responsabilidade deste arquivo: implementa a parte correspondente de test_config_and_entrypoint.
+# Responsabilidade deste arquivo: testa validação de configurações e inicialização da aplicação.
 import ast
 import importlib
 import json

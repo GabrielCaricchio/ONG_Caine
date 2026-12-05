@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe respostas.
-# Responsabilidade deste arquivo: implementa a parte correspondente de projects.
+# Responsabilidade: expõe projetos ativos e define seus esquemas de resposta.
 from __future__ import annotations
 
 from datetime import datetime
@@ -14,7 +14,8 @@ from app.db.repository import DatabaseRepository, get_db_repo
 router = APIRouter(prefix="/projects", tags=["projects"])
 
 
-# Classe ProjectItem: representa id, title, tag, description, status, display_order, created_at,
+# Representação HTTP de um projeto e de suas datas, usada nas respostas pública e administrativa.
+# Contém id, title, tag, description, status, display_order, created_at,
 # updated_at.
 class ProjectItem(BaseModel):
     id: str
@@ -27,12 +28,12 @@ class ProjectItem(BaseModel):
     updated_at: datetime
 
 
-# Classe PublicProjectsResponse: representa items.
+# Envelope JSON que mantém a coleção de projetos sob a propriedade items.
 class PublicProjectsResponse(BaseModel):
     items: list[ProjectItem]
 
 
-# to_project_item: função; recebe row (ProjectRecord); retorna ProjectItem.
+# Converte o registro de persistência para o esquema estável exposto pela API.
 def to_project_item(row: ProjectRecord) -> ProjectItem:
     return ProjectItem(
         id=row.id,
@@ -46,6 +47,7 @@ def to_project_item(row: ProjectRecord) -> ProjectItem:
     )
 
 
+# Lista somente projetos ativos e converte cada registro para a resposta pública.
 # list_public_projects: função assíncrona; recebe repo (Annotated[DatabaseRepository,
 # Depends(get_db_repo)]); retorna PublicProjectsResponse.
 @router.get("", response_model=PublicProjectsResponse)

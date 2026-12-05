@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: contém testes unitários, de integração e de segurança do back-end.
-# Responsabilidade deste arquivo: implementa a parte correspondente de test_pix_providers.
+# Responsabilidade deste arquivo: testa geração BR Code e adaptação de pagamentos/webhooks Pix.
 import json
 from datetime import UTC, datetime
 from unittest.mock import MagicMock

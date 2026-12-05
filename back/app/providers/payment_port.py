@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: implementa integrações externas de pagamento e notificação.
-# Responsabilidade deste arquivo: implementa a parte correspondente de payment_port.
+# Responsabilidade deste arquivo: define os dados e operações comuns aos provedores de cobrança Pix.
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -7,7 +7,8 @@ from datetime import datetime
 from typing import Protocol
 
 
-# Classe PixChargeRequest: representa amount_cents, idempotency_key, donor_name, donor_email,
+# Dados necessários para solicitar uma cobrança Pix, incluindo referência idempotente do pedido.
+# Contém amount_cents, idempotency_key, donor_name, donor_email,
 # donor_tax_id.
 @dataclass(frozen=True, slots=True)
 class PixChargeRequest:
@@ -18,7 +19,8 @@ class PixChargeRequest:
     donor_tax_id: str = ""
 
 
-# Classe PixChargeResult: representa provider, provider_payment_id, pix_copy_paste, qr_image_url,
+# Resultado normalizado para a interface, independente do formato da resposta do provedor.
+# Contém provider, provider_payment_id, pix_copy_paste, qr_image_url,
 # expires_at.
 @dataclass(frozen=True, slots=True)
 class PixChargeResult:
@@ -29,7 +31,8 @@ class PixChargeResult:
     expires_at: datetime | None
 
 
-# Classe VerifiedWebhookEvent: representa event_id, event_type, provider_payment_id,
+# Evento remoto autenticado normalizado para reconciliar uma cobrança e deduplicar notificações.
+# Contém event_id, event_type, provider_payment_id,
 # alternate_payment_id.
 @dataclass(frozen=True, slots=True)
 class VerifiedWebhookEvent:
@@ -39,17 +42,19 @@ class VerifiedWebhookEvent:
     alternate_payment_id: str | None = None
 
 
-# Classe PaymentGateway: representa dados relacionados.
+# Contrato que cada integração implementa para cobrar, autenticar webhooks e consultar pagamentos.
 class PaymentGateway(Protocol):
     """Port implemented by Pix payment providers."""
 
+# Solicita uma cobrança Pix com os dados do pedido e retorna o resultado normalizado do provedor.
 # create_pix_charge: função; recebe self (não informado), request (PixChargeRequest); retorna
 # PixChargeResult.
     def create_pix_charge(self, request: PixChargeRequest) -> PixChargeResult: ...
 
+# Valida a autenticidade do webhook e retorna os campos necessários para processá-lo.
 # verify_webhook: função; recebe self (não informado), payload (bytes), signature (str); retorna
 # VerifiedWebhookEvent.
     def verify_webhook(self, payload: bytes, signature: str) -> VerifiedWebhookEvent: ...
 
-# get_payment_status: função; recebe self (não informado), provider_payment_id (str); retorna str.
+# Consulta o identificador remoto e traduz o pagamento para um status interno.
     def get_payment_status(self, provider_payment_id: str) -> str: ...

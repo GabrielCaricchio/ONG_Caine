@@ -1,11 +1,11 @@
 // Responsabilidade da pasta: define as telas acessadas pelas rotas da aplicação.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a SobreNos.
+// Responsabilidade deste arquivo: apresenta a missão e os valores institucionais da ONG.
 
 import { ROUTES } from '../config/siteConfig';
 import { usePreferences } from '../hooks/usePreferences';
 import '../styles/pages.css';
 
-// SobreNos: realiza a responsabilidade específica definida por sua implementação.
+// Renderiza textos traduzidos sobre a organização e atalhos para projetos e formas de apoio.
 export default function SobreNos() {
   const { t } = usePreferences();
   const copy = t.sobreNos;

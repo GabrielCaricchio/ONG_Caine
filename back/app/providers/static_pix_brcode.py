@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: implementa integrações externas de pagamento e notificação.
-# Responsabilidade deste arquivo: implementa a parte correspondente de static_pix_brcode.
+# Responsabilidade: gera BR Code Pix EMV como contingência quando PIX_KEY existe.
 from __future__ import annotations
 
 import re
@@ -11,19 +11,19 @@ from app.providers.payment_port import PixChargeRequest, PixChargeResult, Verifi
 _ALNUM_SPACE_RE = re.compile(r"[^A-Za-z0-9 ]+")
 
 
-# _tlv: função; recebe tag (str), value (str); retorna str.
+# Codifica um campo EMV no formato tag, tamanho de dois dígitos e valor.
 def _tlv(tag: str, value: str) -> str:
     return f"{tag}{len(value):02d}{value}"
 
 
-# _ascii_upper: função; recebe value (str), limit (int); retorna str.
+# Remove acentos/caracteres não permitidos e limita texto de comerciante conforme o padrão EMV.
 def _ascii_upper(value: str, limit: int) -> str:
     normalized = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
     cleaned = _ALNUM_SPACE_RE.sub("", normalized).strip().upper()
     return cleaned[:limit]
 
 
-# crc16_ccitt: função; recebe data (bytes); retorna str.
+# Calcula o checksum hexadecimal CRC-16/CCITT-FALSE exigido pelo BR Code.
 def crc16_ccitt(data: bytes) -> str:
     """Compute BACEN EMV CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF)."""
     crc = 0xFFFF
@@ -37,16 +37,17 @@ def crc16_ccitt(data: bytes) -> str:
     return f"{crc:04X}"
 
 
-# Classe StaticPixBrCodeProvider: representa dados relacionados.
+# Provedor alternativo que monta Pix copia e cola localmente e não oferece consulta/webhook.
 class StaticPixBrCodeProvider:
     """Fallback BACEN EMV BR Code generator reading PIX_KEY exclusively from config."""
 
-# __init__: função; recebe self (não informado); retorna None.
+# Normaliza chave Pix e identificação do comerciante usada nos campos EMV.
     def __init__(self, *, pix_key: str, merchant_name: str, merchant_city: str) -> None:
         self._pix_key = pix_key.strip()
         self._merchant_name = _ascii_upper(merchant_name or "ONG CAINE", 25) or "ONG CAINE"
         self._merchant_city = _ascii_upper(merchant_city or "RECIFE", 15) or "RECIFE"
 
+# Monta o payload Pix EMV com valor, chave, referência idempotente e validade de 24 horas.
 # create_pix_charge: função; recebe self (não informado), request (PixChargeRequest); retorna
 # PixChargeResult.
     def create_pix_charge(self, request: PixChargeRequest) -> PixChargeResult:
@@ -80,11 +81,12 @@ class StaticPixBrCodeProvider:
             expires_at=datetime.now(UTC) + timedelta(hours=24),
         )
 
+# Rejeita webhooks porque cobranças Pix estáticas não possuem integração remota de eventos.
 # verify_webhook: função; recebe self (não informado), payload (bytes), signature (str); retorna
 # VerifiedWebhookEvent.
     def verify_webhook(self, payload: bytes, signature: str) -> VerifiedWebhookEvent:
         raise ValueError("Static Pix BR Code nao utiliza webhooks.")
 
-# get_payment_status: função; recebe self (não informado), provider_payment_id (str); retorna str.
+# Informa status pendente, pois o provedor estático não consulta liquidação automaticamente.
     def get_payment_status(self, provider_payment_id: str) -> str:
         return "pending"

@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: contém testes unitários, de integração e de segurança do back-end.
-# Responsabilidade deste arquivo: implementa a parte correspondente de test_persistence_and_email.
+# Responsabilidade deste arquivo: testa persistência e entrega de notificações por e-mail.
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx

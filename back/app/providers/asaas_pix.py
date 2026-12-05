@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: implementa integrações externas de pagamento e notificação.
-# Responsabilidade deste arquivo: implementa a parte correspondente de asaas_pix.
+# Responsabilidade: integra cobranças, status e webhooks com a API Asaas v3.
 from __future__ import annotations
 
 import hashlib
@@ -34,12 +34,12 @@ _ASAAS_STATUS_MAP = {
 }
 
 
-# Classe AsaasApiError: representa dados relacionados.
+# Erro de domínio para falhas HTTP, JSON ou formato inesperado retornados pelo Asaas.
 class AsaasApiError(RuntimeError):
     """Raised when the Asaas API rejects a request or returns an unexpected response."""
 
 
-# resolve_asaas_base_url: função; recebe api_key (str), explicit_base_url (str); retorna str.
+# Escolhe ambiente sandbox/produção pela chave, permitindo sobrescrita explícita da URL-base.
 def resolve_asaas_base_url(api_key: str, explicit_base_url: str = "") -> str:
     """Resolve Asaas v3 base URL from explicit override or API key environment prefix."""
     cleaned = explicit_base_url.strip().rstrip("/")
@@ -51,7 +51,7 @@ def resolve_asaas_base_url(api_key: str, explicit_base_url: str = "") -> str:
     return _ASAAS_PROD_URL
 
 
-# _parse_asaas_expiration: função; recebe raw_value (Any); retorna datetime | None.
+# Converte a expiração textual do Asaas para datetime UTC ou None se ausente/inválida.
 def _parse_asaas_expiration(raw_value: Any) -> datetime | None:
     if not isinstance(raw_value, str) or not raw_value.strip():
         return None
@@ -65,7 +65,7 @@ def _parse_asaas_expiration(raw_value: Any) -> datetime | None:
     return parsed.astimezone(UTC)
 
 
-# _format_qr_image_url: função; recebe raw_image (Any); retorna str | None.
+# Converte a imagem codificada pelo Asaas para data URL PNG, preservando data URLs existentes.
 def _format_qr_image_url(raw_image: Any) -> str | None:
     encoded_image = str(raw_image or "").strip()
     if not encoded_image:
@@ -75,7 +75,7 @@ def _format_qr_image_url(raw_image: Any) -> str | None:
     return f"data:image/png;base64,{encoded_image}"
 
 
-# _extract_asaas_error: função; recebe response (httpx.Response); retorna str.
+# Extrai uma descrição legível do corpo de erro ou usa o código HTTP como fallback.
 def _extract_asaas_error(response: httpx.Response) -> str:
     try:
         body = response.json()
@@ -89,11 +89,11 @@ def _extract_asaas_error(response: httpx.Response) -> str:
     return f"HTTP {response.status_code}"
 
 
-# Classe AsaasPixProvider: representa dados relacionados.
+# Adaptador da API Asaas v3 que cria cobranças BRL Pix e verifica eventos autenticados.
 class AsaasPixProvider:
     """Asaas v3 adapter strictly restricted to BRL Pix charges."""
 
-# __init__: função; recebe self (não informado); retorna None.
+# Guarda credenciais e parâmetros de transporte sem iniciar uma conexão até a primeira requisição.
     def __init__(
         self,
         *,
@@ -111,12 +111,12 @@ class AsaasPixProvider:
         self._timeout = timeout_seconds
         self._http_client = http_client
 
-# base_url: função; recebe self (não informado); retorna str.
+# Expõe a URL-base efetiva selecionada para este provedor.
     @property
     def base_url(self) -> str:
         return self._base_url
 
-# _headers: função; recebe self (não informado); retorna dict[str, str].
+# Monta cabeçalhos JSON e credenciais exigidos pela API Asaas.
     def _headers(self) -> dict[str, str]:
         return {
             "access_token": self._api_key,
@@ -125,6 +125,7 @@ class AsaasPixProvider:
             "Content-Type": "application/json",
         }
 
+# Executa chamada e valida status/formato JSON antes de retornar os dados.
 # _request_json: função; recebe self (não informado), method (str), path (str); retorna dict[str,
 # Any].
     def _request_json(
@@ -158,6 +159,7 @@ class AsaasPixProvider:
             raise AsaasApiError("Formato inesperado na resposta da API Asaas.")
         return data
 
+# Envia GET ou POST pelo cliente recebido e converte falhas HTTP em erro específico do provedor.
 # _execute: função; recebe self (não informado), client (httpx.Client), method (str), path (str);
 # retorna httpx.Response.
     def _execute(
@@ -178,7 +180,7 @@ class AsaasPixProvider:
         except httpx.HTTPError as exc:
             raise AsaasApiError(f"Falha de comunicacao com Asaas: {type(exc).__name__}") from exc
 
-# _ensure_customer: função; recebe self (não informado), request (PixChargeRequest); retorna str.
+# Localiza ou cadastra o cliente Asaas pelo CPF e retorna seu identificador para a cobrança.
     def _ensure_customer(self, request: PixChargeRequest) -> str:
         if not request.donor_tax_id:
             raise ValueError("CPF obrigatorio para pagamento Pix via Asaas.")
@@ -208,7 +210,7 @@ class AsaasPixProvider:
             raise AsaasApiError("Asaas nao retornou identificador do cliente.")
         return str(customer_id)
 
-# _resolve_pix_address_key: função; recebe self (não informado); retorna str.
+# Reutiliza uma chave Pix ativa ou solicita ao Asaas uma chave EVP para gerar QR estático.
     def _resolve_pix_address_key(self) -> str:
         listed = self._request_json("GET", "/pix/addressKeys")
         items = listed.get("data")
@@ -227,6 +229,7 @@ class AsaasPixProvider:
             raise AsaasApiError("Asaas nao retornou chave Pix para cobranca.")
         return str(key_val)
 
+# Cria QR Pix estático para valores abaixo do mínimo da cobrança dinâmica e mapeia o resultado.
 # _create_low_value_pix_qr: função; recebe self (não informado), request (PixChargeRequest); retorna
 # PixChargeResult.
     def _create_low_value_pix_qr(self, request: PixChargeRequest) -> PixChargeResult:
@@ -256,6 +259,7 @@ class AsaasPixProvider:
             expires_at=_parse_asaas_expiration(qr_data.get("expirationDate")),
         )
 
+# Cria cobrança Pix dinâmica ou QR estático conforme o valor e retorna os dados de pagamento.
 # create_pix_charge: função; recebe self (não informado), request (PixChargeRequest); retorna
 # PixChargeResult.
     def create_pix_charge(self, request: PixChargeRequest) -> PixChargeResult:
@@ -298,6 +302,7 @@ class AsaasPixProvider:
             expires_at=_parse_asaas_expiration(qr_data.get("expirationDate")),
         )
 
+# Autentica o token do webhook, valida o JSON e extrai IDs/evento para processamento idempotente.
 # verify_webhook: função; recebe self (não informado), payload (bytes), signature (str); retorna
 # VerifiedWebhookEvent.
     def verify_webhook(self, payload: bytes, signature: str) -> VerifiedWebhookEvent:
@@ -336,7 +341,7 @@ class AsaasPixProvider:
             alternate_payment_id=alternate_payment_id,
         )
 
-# get_payment_status: função; recebe self (não informado), provider_payment_id (str); retorna str.
+# Consulta a cobrança ou QR no Asaas e traduz o status remoto para estados internos da aplicação.
     def get_payment_status(self, provider_payment_id: str) -> str:
         if provider_payment_id.startswith("pay_"):
             payment = self._request_json("GET", f"/payments/{provider_payment_id}")

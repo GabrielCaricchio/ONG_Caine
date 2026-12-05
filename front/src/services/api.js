@@ -1,5 +1,5 @@
 // Responsabilidade da pasta: centraliza chamadas HTTP e integração com a API.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a api.
+// Responsabilidade: centraliza HTTP, tratamento de erros e operações públicas/administrativas.
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 
@@ -223,7 +223,7 @@ export function fetchPublicPublications() {
   return requestJson('/api/v1/publications', undefined, 'Erro ao carregar publicações.');
 }
 
-// fetchAdminSystemStatus: realiza a responsabilidade específica definida por sua implementação.
+// Consulta o status operacional do sistema usando a chave administrativa.
 export function fetchAdminSystemStatus(adminKey) {
   return adminRequest(
     '/api/v1/admin/system-status',
@@ -233,17 +233,17 @@ export function fetchAdminSystemStatus(adminKey) {
   );
 }
 
-// fetchAdminMessages: realiza a responsabilidade específica definida por sua implementação.
+// Lista mensagens de contato disponíveis no painel administrativo.
 export function fetchAdminMessages(adminKey) {
   return adminRequest('/api/v1/admin/messages', adminKey, {}, 'Falha ao carregar mensagens.');
 }
 
-// fetchAdminDonations: realiza a responsabilidade específica definida por sua implementação.
+// Lista doações para revisão e acompanhamento no painel administrativo.
 export function fetchAdminDonations(adminKey) {
   return adminRequest('/api/v1/admin/donations', adminKey, {}, 'Falha ao carregar doações.');
 }
 
-// confirmStaticPixDonation: realiza a responsabilidade específica definida por sua implementação.
+// Confirma manualmente uma doação Pix estática e retorna o registro atualizado.
 export function confirmStaticPixDonation(donationId, adminKey) {
   return adminRequest(
     `/api/v1/admin/donations/${donationId}/confirm`,
@@ -253,7 +253,7 @@ export function confirmStaticPixDonation(donationId, adminKey) {
   );
 }
 
-// rejectStaticPixDonation: realiza a responsabilidade específica definida por sua implementação.
+// Rejeita manualmente uma doação Pix estática e retorna o registro atualizado.
 export function rejectStaticPixDonation(donationId, adminKey) {
   return adminRequest(
     `/api/v1/admin/donations/${donationId}/reject`,
@@ -263,7 +263,7 @@ export function rejectStaticPixDonation(donationId, adminKey) {
   );
 }
 
-// syncAsaasDonation: realiza a responsabilidade específica definida por sua implementação.
+// Consulta/sincroniza no Asaas o estado do pagamento vinculado à doação informada.
 export function syncAsaasDonation(donationId, adminKey) {
   return adminRequest(
     `/api/v1/admin/donations/${donationId}/sync`,
@@ -273,12 +273,12 @@ export function syncAsaasDonation(donationId, adminKey) {
   );
 }
 
-// fetchAdminProjects: realiza a responsabilidade específica definida por sua implementação.
+// Lista todos os projetos disponíveis para gestão administrativa.
 export function fetchAdminProjects(adminKey) {
   return adminRequest('/api/v1/admin/projects', adminKey, {}, 'Falha ao carregar projetos.');
 }
 
-// createAdminProject: realiza a responsabilidade específica definida por sua implementação.
+// Envia os dados do novo projeto autenticando a solicitação com a chave administrativa.
 export function createAdminProject(payload, adminKey) {
   return adminRequest(
     '/api/v1/admin/projects',
@@ -288,7 +288,7 @@ export function createAdminProject(payload, adminKey) {
   );
 }
 
-// updateAdminProject: realiza a responsabilidade específica definida por sua implementação.
+// Atualiza parcialmente o projeto identificado e retorna o registro atualizado.
 export function updateAdminProject(id, payload, adminKey) {
   return adminRequest(
     `/api/v1/admin/projects/${id}`,
@@ -298,7 +298,7 @@ export function updateAdminProject(id, payload, adminKey) {
   );
 }
 
-// deleteAdminProject: realiza a responsabilidade específica definida por sua implementação.
+// Solicita a remoção do projeto identificado no painel administrativo.
 export function deleteAdminProject(id, adminKey) {
   return adminRequest(
     `/api/v1/admin/projects/${id}`,
@@ -308,7 +308,7 @@ export function deleteAdminProject(id, adminKey) {
   );
 }
 
-// fetchAdminPublications: realiza a responsabilidade específica definida por sua implementação.
+// Lista todas as publicações, inclusive as ainda não publicadas, para gestão administrativa.
 export function fetchAdminPublications(adminKey) {
   return adminRequest(
     '/api/v1/admin/publications',
@@ -318,7 +318,7 @@ export function fetchAdminPublications(adminKey) {
   );
 }
 
-// createAdminPublication: realiza a responsabilidade específica definida por sua implementação.
+// Envia os dados de uma nova publicação usando autenticação administrativa.
 export function createAdminPublication(payload, adminKey) {
   return adminRequest(
     '/api/v1/admin/publications',
@@ -328,7 +328,7 @@ export function createAdminPublication(payload, adminKey) {
   );
 }
 
-// updateAdminPublication: realiza a responsabilidade específica definida por sua implementação.
+// Atualiza parcialmente a publicação identificada, inclusive seu estado de publicação.
 export function updateAdminPublication(id, payload, adminKey) {
   return adminRequest(
     `/api/v1/admin/publications/${id}`,
@@ -338,7 +338,7 @@ export function updateAdminPublication(id, payload, adminKey) {
   );
 }
 
-// deleteAdminPublication: realiza a responsabilidade específica definida por sua implementação.
+// Solicita a remoção da publicação identificada no painel administrativo.
 export function deleteAdminPublication(id, adminKey) {
   return adminRequest(
     `/api/v1/admin/publications/${id}`,

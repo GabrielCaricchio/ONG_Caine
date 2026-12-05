@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: centraliza configuração, segurança, logging e regras transversais.
-# Responsabilidade deste arquivo: implementa a parte correspondente de security.
+# Responsabilidade: valida CPF e aplica proteções HTTP à API.
 from __future__ import annotations
 
 import hashlib
@@ -20,7 +20,7 @@ from starlette.types import ASGIApp
 _NON_DIGITS_RE = re.compile(r"\D+")
 
 
-# validate_cpf: função; recebe raw_cpf (str); retorna str.
+# Normaliza o CPF para onze dígitos, valida os verificadores e rejeita identificadores inválidos.
 def validate_cpf(raw_cpf: str) -> str:
     """Validate a Brazilian CPF and return normalized 11 digits."""
     digits = _NON_DIGITS_RE.sub("", raw_cpf or "")
@@ -37,13 +37,13 @@ def validate_cpf(raw_cpf: str) -> str:
     return digits
 
 
-# hash_pii: função; recebe value (str); retorna str.
+# Gera HMAC-SHA256 com salt para indexar dados pessoais sem armazenar o valor original.
 def hash_pii(value: str, *, salt: str) -> str:
     """Compute a non-reversible HMAC-SHA256 digest for LGPD-safe indexing."""
     return hmac.new(salt.encode("utf-8"), value.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
-# mask_document: função; recebe digits (str); retorna str.
+# Mascara o CPF para exibição, preservando apenas os dois últimos dígitos.
 def mask_document(digits: str) -> str:
     """Mask CPF digits for display/audit without exposing full identifier."""
     clean = _NON_DIGITS_RE.sub("", digits)
@@ -52,6 +52,7 @@ def mask_document(digits: str) -> str:
     return f"***.***.***-{clean[-2:]}"
 
 
+# Autoriza endpoints administrativos por comparação constante e retorna erros sem revelar a chave.
 # require_admin_key: função; recebe request (Request), x_admin_key (Annotated[str | None,
 # Header(alias='X-Admin-Key')]); retorna None.
 def require_admin_key(
@@ -66,15 +67,16 @@ def require_admin_key(
         raise HTTPException(status_code=401, detail="Credencial administrativa invalida.")
 
 
-# Classe RequestSizeLimitMiddleware: representa dados relacionados.
+# Middleware que rejeita corpos maiores que o limite configurado antes do processamento da rota.
 class RequestSizeLimitMiddleware(BaseHTTPMiddleware):
     """Reject oversized request bodies before JSON parsing to prevent memory DoS."""
 
-# __init__: função; recebe self (não informado), app (ASGIApp); retorna None.
+# Guarda o limite de bytes aplicado às requisições HTTP.
     def __init__(self, app: ASGIApp, *, max_bytes: int) -> None:
         super().__init__(app)
         self._max_bytes = max_bytes
 
+# Bloqueia payload excedente ou Content-Length inválido; caso contrário, segue a cadeia ASGI.
 # dispatch: função assíncrona; recebe self (não informado), request (Request), call_next
 # (Callable[[Request], Awaitable[Response]]); retorna Response.
     async def dispatch(
@@ -102,17 +104,18 @@ class RequestSizeLimitMiddleware(BaseHTTPMiddleware):
         return await call_next(request)
 
 
-# Classe RateLimitMiddleware: representa dados relacionados.
+# Limita chamadas por IP, método e caminho usando janela fixa em memória.
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """Deterministic per-IP/per-route rate limiter independent of FastAPI router wrappers."""
 
-# __init__: função; recebe self (não informado), app (ASGIApp); retorna None.
+# Inicializa armazenamento e regra de limite padrão usada pelo middleware.
     def __init__(self, app: ASGIApp, *, default_limit: str) -> None:
         super().__init__(app)
         self._storage = MemoryStorage()
         self._limiter = FixedWindowRateLimiter(self._storage)
         self._default_rule: RateLimitItem = parse_rate_limit(default_limit)
 
+# Retorna 429 quando o cliente excede a cota; senão encaminha a requisição à aplicação.
 # dispatch: função assíncrona; recebe self (não informado), request (Request), call_next
 # (Callable[[Request], Awaitable[Response]]); retorna Response.
     async def dispatch(
@@ -131,15 +134,16 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         return await call_next(request)
 
 
-# Classe SecurityHeadersMiddleware: representa dados relacionados.
+# Adiciona cabeçalhos de defesa a cada resposta, incluindo HSTS quando executado em produção.
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """Apply baseline OWASP security headers to every HTTP response."""
 
-# __init__: função; recebe self (não informado), app (ASGIApp); retorna None.
+# Registra se a aplicação está em produção para habilitar o cabeçalho HSTS.
     def __init__(self, app: ASGIApp, *, is_production: bool = False) -> None:
         super().__init__(app)
         self._is_production = is_production
 
+# Acrescenta cabeçalhos de segurança à resposta produzida pelo restante da aplicação.
 # dispatch: função assíncrona; recebe self (não informado), request (Request), call_next
 # (Callable[[Request], Awaitable[Response]]); retorna Response.
     async def dispatch(

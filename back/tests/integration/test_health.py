@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: contém testes unitários, de integração e de segurança do back-end.
-# Responsabilidade deste arquivo: implementa a parte correspondente de test_health.
+# Responsabilidade deste arquivo: verifica a resposta do endpoint de saúde da API.
 # test_health_endpoint_returns_ok_and_owasp_headers: função assíncrona; recebe api_client (não
 # informado); retorna None.
 async def test_health_endpoint_returns_ok_and_owasp_headers(api_client) -> None:

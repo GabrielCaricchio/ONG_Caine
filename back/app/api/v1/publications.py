@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe respostas.
-# Responsabilidade deste arquivo: implementa a parte correspondente de publications.
+# Responsabilidade deste arquivo: publica somente conteúdo editorial marcado como visível.
 from __future__ import annotations
 
 from datetime import datetime
@@ -14,7 +14,8 @@ from app.db.repository import DatabaseRepository, get_db_repo
 router = APIRouter(prefix="/publications", tags=["publications"])
 
 
-# Classe PublicationItem: representa id, title, category, summary, content, cover_image_url,
+# Representação HTTP completa de uma publicação e seus metadados editoriais.
+# Contém id, title, category, summary, content, cover_image_url,
 # is_published, published_at, ....
 class PublicationItem(BaseModel):
     id: str
@@ -29,12 +30,12 @@ class PublicationItem(BaseModel):
     updated_at: datetime
 
 
-# Classe PublicPublicationsResponse: representa items.
+# Envelope JSON da lista pública de publicações.
 class PublicPublicationsResponse(BaseModel):
     items: list[PublicationItem]
 
 
-# to_publication_item: função; recebe row (PublicationRecord); retorna PublicationItem.
+# Converte um registro editorial persistido para o esquema de resposta HTTP.
 def to_publication_item(row: PublicationRecord) -> PublicationItem:
     return PublicationItem(
         id=row.id,
@@ -50,6 +51,7 @@ def to_publication_item(row: PublicationRecord) -> PublicationItem:
     )
 
 
+# Busca somente publicações publicadas e converte os registros para o formato da API.
 # list_public_publications: função assíncrona; recebe repo (Annotated[DatabaseRepository,
 # Depends(get_db_repo)]); retorna PublicPublicationsResponse.
 @router.get("", response_model=PublicPublicationsResponse)

@@ -1,6 +1,6 @@
 # Responsabilidade da pasta: implementa os endpoints serverless e feature flags executados na
 # Vercel.
-# Responsabilidade deste arquivo: implementa a parte correspondente de index.
+# Responsabilidade deste arquivo: expõe a API FastAPI para execução serverless na Vercel.
 from __future__ import annotations
 
 import sys

@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: contém testes unitários, de integração e de segurança do back-end.
-# Responsabilidade deste arquivo: implementa a parte correspondente de test_admin_and_org_config.
+# Responsabilidade: verifica autenticação admin e exposição segura das configurações públicas.
 import pytest
 from httpx import ASGITransport, AsyncClient
 

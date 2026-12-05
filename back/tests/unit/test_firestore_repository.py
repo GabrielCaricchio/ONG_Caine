@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: contém testes unitários, de integração e de segurança do back-end.
-# Responsabilidade deste arquivo: implementa a parte correspondente de test_firestore_repository.
+# Responsabilidade deste arquivo: valida operações do repositório Firestore com cliente simulado.
 from __future__ import annotations
 
 import base64

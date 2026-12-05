@@ -1,5 +1,5 @@
 // Responsabilidade da pasta: define componentes React reutilizáveis da interface.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a Footer.
+// Responsabilidade: exibe identidade institucional, contatos e atalhos de navegação.
 
 import { CONTACT, ROUTES, SOCIAL, getWhatsappUrl } from '../config/siteConfig';
 import { usePreferences } from '../hooks/usePreferences';

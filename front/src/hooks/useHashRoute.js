@@ -1,26 +1,25 @@
 // Responsabilidade da pasta: encapsula comportamentos reutilizáveis baseados em hooks React.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a useHashRoute.
+// Responsabilidade: adapta mudanças no hash da URL ao mecanismo de assinatura do React.
 
 import { useSyncExternalStore } from 'react';
 
-// subscribe: realiza a responsabilidade específica definida por sua implementação.
+// Inscreve o consumidor em mudanças de rota e devolve a função que remove o listener.
 function subscribe(callback) {
   window.addEventListener('hashchange', callback);
   return () => window.removeEventListener('hashchange', callback);
 }
 
-// getSnapshot: realiza a responsabilidade específica definida por sua implementação.
+// Retorna o hash atual sem o caractere #, usando a rota raiz quando não houver hash.
 function getSnapshot() {
   return window.location.hash.replace(/^#/, '') || '/';
 }
 
-// getServerSnapshot: realiza a responsabilidade específica definida por sua implementação.
+// Fornece a rota raiz como valor inicial durante renderização no servidor.
 function getServerSnapshot() {
   return '/';
 }
 
-// Roteamento mínimo baseado em hash (#/contato), sem dependências extras.
-// useHashRoute: Observa a rota no hash da URL e retorna a rota atual.
+// Expõe a rota atual e atualiza os componentes quando o hash da URL muda.
 export function useHashRoute() {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

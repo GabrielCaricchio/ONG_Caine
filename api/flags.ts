@@ -1,5 +1,5 @@
 // Responsabilidade da pasta: implementa os endpoints serverless e feature flags executados na Vercel.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a flags.
+// Responsabilidade deste arquivo: avalia e expõe feature flags via função serverless da Vercel.
 
 import { createClient } from "@vercel/flags-core";
 
@@ -46,7 +46,7 @@ const client = createClient();
  * Evaluate Vercel feature flags with a safe all-enabled fallback when
  * OIDC/SDK credentials are absent or remote evaluation fails.
  */
-// evaluateAppFlags: realiza a responsabilidade específica definida por sua implementação.
+// Consulta flags do provedor e aplica valores padrão quando necessário.
 export async function evaluateAppFlags(
   flagsClient: FlagsClientLike = client,
 ): Promise<FlagsResponsePayload> {
@@ -75,7 +75,7 @@ export async function evaluateAppFlags(
   }
 }
 
-// GET: realiza a responsabilidade específica definida por sua implementação.
+// Trata GET /api/flags e responde com os flags avaliados ou erro HTTP apropriado.
 export async function GET(_request?: Request): Promise<Response> {
   const payload = await evaluateAppFlags(client);
   return Response.json(payload, {

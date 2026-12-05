@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: contém testes unitários, de integração e de segurança do back-end.
-# Responsabilidade deste arquivo: implementa a parte correspondente de
+# Responsabilidade deste arquivo: testa leitura pública e operações administrativas de conteúdo.
 # test_projects_publications_admin.
 from unittest.mock import patch
 

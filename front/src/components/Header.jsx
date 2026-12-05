@@ -1,5 +1,5 @@
 // Responsabilidade da pasta: define componentes React reutilizáveis da interface.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a Header.
+// Responsabilidade: navegação responsiva, idioma, tema e indicação da rota ativa.
 
 import { useEffect, useRef, useState } from 'react';
 import Logo from './Logo';

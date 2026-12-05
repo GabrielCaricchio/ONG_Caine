@@ -1,5 +1,5 @@
 // Responsabilidade da pasta: define componentes React reutilizáveis da interface.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a PixDonationCard.
+// Responsabilidade: coleta dados, cria cobrança Pix e apresenta QR, status e erros.
 
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';

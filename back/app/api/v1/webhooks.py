@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe respostas.
-# Responsabilidade deste arquivo: implementa a parte correspondente de webhooks.
+# Responsabilidade: autentica eventos Asaas e atualiza doações sem duplicação.
 from __future__ import annotations
 
 from typing import Annotated
@@ -25,11 +25,13 @@ _STATUS_MAP = {
 }
 
 
-# get_payment_gateway: função; recebe settings (Settings); retorna PaymentGateway.
+# Constrói o gateway responsável pela validação de assinatura/token do provedor.
 def get_payment_gateway(settings: Settings) -> PaymentGateway:
     return build_payment_gateway(settings)
 
 
+# Valida o cabeçalho secreto, deduplica o evento e atualiza o status da doação correspondente.
+# Recebe o corpo bruto e o repositório, retornando se o evento foi processado ou duplicado.
 # handle_asaas_webhook: função assíncrona; recebe request (Request), repo
 # (Annotated[DatabaseRepository, Depends(get_db_repo)]), asaas_access_token (Annotated[str | None,
 # Header(alias='asaas-access-token')]); retorna dict[str, bool].

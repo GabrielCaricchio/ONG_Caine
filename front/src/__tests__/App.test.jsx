@@ -1,5 +1,5 @@
 // Responsabilidade da pasta: contém testes de componentes, acessibilidade e integração do front-end.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a App.test.
+// Testa a composição global, a navegação e as rotas principais da aplicação.
 
 import fs from 'node:fs';
 import path from 'node:path';

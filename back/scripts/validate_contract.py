@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: contém scripts auxiliares de validação e manutenção.
-# Responsabilidade deste arquivo: implementa a parte correspondente de validate_contract.
+# Responsabilidade: confere rotas OpenAPI exigidas e a coleção Postman.
 from __future__ import annotations
 
 import json
@@ -13,7 +13,7 @@ if str(BACK_ROOT) not in sys.path:
 from app.main import create_app  # noqa: E402
 
 
-# main: função; recebe nenhum; retorna None.
+# Monta o esquema da API, compara contratos exigidos e encerra com erro se houver rota ausente.
 def main() -> None:
     app = create_app()
     schema = app.openapi()

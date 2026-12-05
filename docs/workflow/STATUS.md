@@ -6,6 +6,7 @@
 - **Planos Concluídos:** `implementation_plan.md` (migração Cloud Firestore), `0001-asaas-pix-architecture.md`
 
 ## Progresso das Fases
+- [x] Comentários de funções e módulos revisados para explicar finalidade, dados recebidos e resultados no front-end, back-end e API serverless; nenhuma linha executável foi alterada
 - [x] Fase 0–5: Governança/guardrails IA, Front React 19, Back Python 3.14/FastAPI, Pix + BR Code, Postman e CI/CD Vercel
 - [x] Segurança, Features ONG, Responsividade e WCAG 2.1 AA
 - [x] Docker Compose (`backend` + `frontend` Nginx) e `readme.md` atualizado
@@ -19,7 +20,8 @@
 - [x] Remoção da exibição e cópia da chave Pix direta na tela de doação; QR Code e código Pix Copia e Cola preservados
 
 ## Última Verificação Completa (Verde)
-- Tarefa atual: `git diff --check` e busca estática confirmam que a chave direta e seus controles não aparecem no código de produção do front-end. O teste direcionado não pôde ser executado: falta `@testing-library/react` instalado e o projeto não possui `package-lock.json` para `npm ci`.
+- Verificação desta tarefa de comentários: back-end `52/52` pytest; front-end `54/54` Vitest; API flags `3/3` testes e typecheck; Ruff, ESLint e `git diff --check` aprovados. O diff contém somente comentários.
+- A verificação abaixo registra o estado de cobertura e deploy da etapa anterior; não foi recalculada nesta tarefa de documentação.
 - Hooks: `8/8` (`unittest`)
 - Vercel Flags (`api/`): `tsc --noEmit` + `3/3` (`node --test flags.test.mjs`)
 - Back-end: `50/50` (`pytest`, `93.95%` cobertura), `ruff`, `mypy app ../api/index.py` (28 arquivos), `bandit`, `validate_contract.py` (19 rotas OpenAPI / 21 requests Postman)

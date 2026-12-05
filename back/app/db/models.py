@@ -1,6 +1,6 @@
 # Responsabilidade da pasta: define modelos, contratos de persistência e implementação do
 # repositório.
-# Responsabilidade deste arquivo: implementa a parte correspondente de models.
+# Responsabilidade: define registros de domínio e conversões para documentos Firestore.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -49,13 +49,13 @@ INITIAL_PROJECTS: tuple[dict[str, Any], ...] = (
 )
 
 
-# utcnow: função; recebe nenhum; retorna datetime.
+# Gera um instante atual com fuso UTC para gravar datas consistentes nos registros.
 def utcnow() -> datetime:
     """Return timezone-aware UTC timestamp."""
     return datetime.now(UTC)
 
 
-# coerce_utc: função; recebe value (Any); retorna datetime | None.
+# Converte datas Firestore/ISO para datetime UTC; retorna None quando não há valor.
 def coerce_utc(value: Any) -> datetime | None:
     """Normalize Firestore timestamps or ISO strings into timezone-aware UTC datetimes."""
     if value is None:
@@ -70,7 +70,7 @@ def coerce_utc(value: Any) -> datetime | None:
     raise TypeError(f"Unsupported datetime value: {type(value).__name__}")
 
 
-# _require_utc: função; recebe value (Any), default (datetime | None); retorna datetime.
+# Garante uma data UTC, escolhendo o padrão recebido ou o instante atual se o valor estiver ausente.
 def _require_utc(value: Any, default: datetime | None = None) -> datetime:
     coerced = coerce_utc(value)
     if coerced is not None:
@@ -78,7 +78,8 @@ def _require_utc(value: Any, default: datetime | None = None) -> datetime:
     return default if default is not None else utcnow()
 
 
-# Classe DonationRecord: representa amount_cents, provider, idempotency_key, pix_copy_paste, id,
+# Registro de domínio de uma doação, com cobrança e apenas referências/identificadores minimizados.
+# Inclui amount_cents, provider, idempotency_key, pix_copy_paste, id e datas de ciclo de vida.
 # currency, provider_payment_id, status, ....
 @dataclass
 class DonationRecord:
@@ -101,7 +102,7 @@ class DonationRecord:
     created_at: datetime = field(default_factory=utcnow)
     updated_at: datetime = field(default_factory=utcnow)
 
-# to_dict: função; recebe self (não informado); retorna dict[str, Any].
+# Serializa o registro para persistência, incluindo status, cobrança e dados pessoais minimizados.
     def to_dict(self) -> dict[str, Any]:
         return {
             "id": self.id,
@@ -122,6 +123,7 @@ class DonationRecord:
             "updated_at": self.updated_at,
         }
 
+# Reconstrói uma doação do documento armazenado, aplicando tipos padrão e normalização temporal.
 # from_dict: função; recebe cls (não informado), doc_id (str), data (dict[str, Any]); retorna
 # DonationRecord.
     @classmethod
@@ -147,7 +149,7 @@ class DonationRecord:
         )
 
 
-# Classe WebhookEventRecord: representa event_id, event_type, processed_at.
+# Marcador de webhook processado para impedir que o mesmo evento altere uma doação mais de uma vez.
 @dataclass
 class WebhookEventRecord:
     """Processed payment webhook event marker for idempotent handling."""
@@ -156,7 +158,7 @@ class WebhookEventRecord:
     event_type: str
     processed_at: datetime = field(default_factory=utcnow)
 
-# to_dict: função; recebe self (não informado); retorna dict[str, Any].
+# Serializa o identificador, tipo e data de processamento do webhook.
     def to_dict(self) -> dict[str, Any]:
         return {
             "event_id": self.event_id,
@@ -165,7 +167,8 @@ class WebhookEventRecord:
         }
 
 
-# Classe ContactMessageRecord: representa category, sender_name, sender_contact_masked,
+# Mensagem de contato com consentimento e contato armazenado de forma minimizada.
+# Contém category, sender_name, sender_contact_masked,
 # sender_contact_hash, message, lgpd_consent, email_notified, id, ....
 @dataclass
 class ContactMessageRecord:
@@ -181,7 +184,7 @@ class ContactMessageRecord:
     id: str = field(default_factory=lambda: str(uuid4()))
     created_at: datetime = field(default_factory=utcnow)
 
-# to_dict: função; recebe self (não informado); retorna dict[str, Any].
+# Prepara a mensagem e seus metadados para armazenamento persistente.
     def to_dict(self) -> dict[str, Any]:
         return {
             "id": self.id,
@@ -195,6 +198,7 @@ class ContactMessageRecord:
             "created_at": self.created_at,
         }
 
+# Reconstrói a mensagem persistida, convertendo campos e preenchendo valores opcionais ausentes.
 # from_dict: função; recebe cls (não informado), doc_id (str), data (dict[str, Any]); retorna
 # ContactMessageRecord.
     @classmethod
@@ -212,7 +216,8 @@ class ContactMessageRecord:
         )
 
 
-# Classe ProjectRecord: representa title, tag, description, status, display_order, id, created_at,
+# Registro dos dados e ordenação de um projeto institucional exibido no site.
+# Inclui title, tag, description, status, display_order e datas de criação/atualização.
 # updated_at.
 @dataclass
 class ProjectRecord:
@@ -227,7 +232,7 @@ class ProjectRecord:
     created_at: datetime = field(default_factory=utcnow)
     updated_at: datetime = field(default_factory=utcnow)
 
-# to_dict: função; recebe self (não informado); retorna dict[str, Any].
+# Serializa os campos do projeto para persistência no repositório.
     def to_dict(self) -> dict[str, Any]:
         return {
             "id": self.id,
@@ -240,6 +245,7 @@ class ProjectRecord:
             "updated_at": self.updated_at,
         }
 
+# Reconstrói um projeto persistido, usando o ID do documento e normalizando datas.
 # from_dict: função; recebe cls (não informado), doc_id (str), data (dict[str, Any]); retorna
 # ProjectRecord.
     @classmethod
@@ -257,7 +263,8 @@ class ProjectRecord:
         )
 
 
-# Classe PublicationRecord: representa title, category, summary, content, cover_image_url,
+# Registro de notícia/publicação com conteúdo, imagem e estado de visibilidade pública.
+# Inclui title, category, summary, content, cover_image_url, publicação e datas.
 # is_published, published_at, id, ....
 @dataclass
 class PublicationRecord:
@@ -274,7 +281,7 @@ class PublicationRecord:
     created_at: datetime = field(default_factory=utcnow)
     updated_at: datetime = field(default_factory=utcnow)
 
-# to_dict: função; recebe self (não informado); retorna dict[str, Any].
+# Serializa conteúdo e estado editorial para persistência.
     def to_dict(self) -> dict[str, Any]:
         return {
             "id": self.id,
@@ -289,6 +296,7 @@ class PublicationRecord:
             "updated_at": self.updated_at,
         }
 
+# Reconstrói uma publicação do documento armazenado e normaliza suas datas.
 # from_dict: função; recebe cls (não informado), doc_id (str), data (dict[str, Any]); retorna
 # PublicationRecord.
     @classmethod

@@ -1,5 +1,5 @@
 // Responsabilidade da pasta: define componentes React reutilizáveis da interface.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a Logo.
+// Responsabilidade: compõe a marca da ONG em formatos responsivos e acessíveis.
 
 import { usePreferences } from '../hooks/usePreferences';
 

@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe respostas.
-# Responsabilidade deste arquivo: implementa a parte correspondente de admin.
+# Responsabilidade: protege a gestão de doações, mensagens, projetos e publicações.
 from __future__ import annotations
 
 import logging
@@ -35,12 +35,12 @@ router = APIRouter(
 _SYNCABLE_STATUSES = {"succeeded", "failed", "expired"}
 
 
-# get_payment_gateway: função; recebe settings (Settings); retorna PaymentGateway.
+# Constrói o gateway de pagamento para consultar uma cobrança Asaas durante a sincronização.
 def get_payment_gateway(settings: Settings) -> PaymentGateway:
     return build_payment_gateway(settings)
 
 
-# _validate_https_image_url: função; recebe value (str | None); retorna str | None.
+# Normaliza URL de imagem vazia para None e rejeita endereços que não usem HTTPS.
 def _validate_https_image_url(value: str | None) -> str | None:
     if value is None:
         return None
@@ -52,7 +52,8 @@ def _validate_https_image_url(value: str | None) -> str | None:
     return cleaned
 
 
-# Classe AdminMessageItem: representa id, category, sender_name, sender_contact_masked, message,
+# Esquema de cada mensagem apresentada no painel, usando contato mascarado para reduzir exposição.
+# Contém id, category, sender_name, sender_contact_masked, message,
 # email_notified, created_at.
 class AdminMessageItem(BaseModel):
     id: str
@@ -64,12 +65,13 @@ class AdminMessageItem(BaseModel):
     created_at: datetime
 
 
-# Classe AdminMessagesResponse: representa items.
+# Envelope da lista paginada de mensagens retornada ao painel.
 class AdminMessagesResponse(BaseModel):
     items: list[AdminMessageItem]
 
 
-# Classe AdminDonationItem: representa id, amount_cents, currency, provider, status, donor_name,
+# Esquema de doação administrativa, incluindo status e documento mascarado do doador.
+# Contém id, amount_cents, currency, provider, status, donor_name,
 # donor_doc_masked, created_at.
 class AdminDonationItem(BaseModel):
     id: str
@@ -82,18 +84,19 @@ class AdminDonationItem(BaseModel):
     created_at: datetime
 
 
-# Classe AdminDonationsResponse: representa items.
+# Envelope da lista de doações retornada ao painel.
 class AdminDonationsResponse(BaseModel):
     items: list[AdminDonationItem]
 
 
-# Classe AdminDonationActionResponse: representa donation_id, status.
+# Resultado mínimo de uma ação administrativa sobre uma doação.
 class AdminDonationActionResponse(BaseModel):
     donation_id: str
     status: str
 
 
-# Classe AdminSystemStatusResponse: representa database_mode, payment_provider, asaas_configured,
+# Estado operacional sem credenciais, exibido no painel administrativo.
+# Contém database_mode, payment_provider, asaas_configured,
 # pix_key_configured, email_configured.
 class AdminSystemStatusResponse(BaseModel):
     database_mode: str
@@ -103,13 +106,13 @@ class AdminSystemStatusResponse(BaseModel):
     email_configured: bool
 
 
-# Classe AdminDeleteResponse: representa deleted, id.
+# Confirmação padronizada de exclusão com identificador do registro removido.
 class AdminDeleteResponse(BaseModel):
     deleted: bool
     id: str
 
 
-# Classe AdminProjectCreateRequest: representa title, tag, description, status, display_order.
+# Dados de criação de projeto com limites de tamanho e valores permitidos para status/ordem.
 class AdminProjectCreateRequest(BaseModel):
     title: str = Field(min_length=2, max_length=160)
     tag: str = Field(min_length=2, max_length=80)
@@ -118,7 +121,7 @@ class AdminProjectCreateRequest(BaseModel):
     display_order: int = Field(default=0, ge=0, le=1000)
 
 
-# Classe AdminProjectUpdateRequest: representa title, tag, description, status, display_order.
+# Campos opcionais de atualização parcial do projeto, validados pelos mesmos limites da criação.
 class AdminProjectUpdateRequest(BaseModel):
     title: str | None = Field(default=None, min_length=2, max_length=160)
     tag: str | None = Field(default=None, min_length=2, max_length=80)
@@ -127,7 +130,8 @@ class AdminProjectUpdateRequest(BaseModel):
     display_order: int | None = Field(default=None, ge=0, le=1000)
 
 
-# Classe AdminPublicationCreateRequest: representa title, category, summary, content,
+# Dados obrigatórios de criação de publicação e configuração de sua visibilidade inicial.
+# Contém title, category, summary, content,
 # cover_image_url, is_published.
 class AdminPublicationCreateRequest(BaseModel):
     title: str = Field(min_length=2, max_length=180)
@@ -137,14 +141,15 @@ class AdminPublicationCreateRequest(BaseModel):
     cover_image_url: str | None = Field(default=None, max_length=500)
     is_published: bool = True
 
-# check_cover_image_url: função; recebe cls (não informado), value (str | None); retorna str | None.
+# Aplica a validação de HTTPS à imagem de capa e retorna URL normalizada ou None.
     @field_validator("cover_image_url")
     @classmethod
     def check_cover_image_url(cls, value: str | None) -> str | None:
         return _validate_https_image_url(value)
 
 
-# Classe AdminPublicationUpdateRequest: representa title, category, summary, content,
+# Campos opcionais para alterar conteúdo, imagem ou visibilidade de uma publicação existente.
+# Contém title, category, summary, content,
 # cover_image_url, is_published.
 class AdminPublicationUpdateRequest(BaseModel):
     title: str | None = Field(default=None, min_length=2, max_length=180)
@@ -154,14 +159,14 @@ class AdminPublicationUpdateRequest(BaseModel):
     cover_image_url: str | None = Field(default=None, max_length=500)
     is_published: bool | None = None
 
-# check_cover_image_url: função; recebe cls (não informado), value (str | None); retorna str | None.
+# Aplica a validação de HTTPS à imagem de capa durante uma atualização parcial.
     @field_validator("cover_image_url")
     @classmethod
     def check_cover_image_url(cls, value: str | None) -> str | None:
         return _validate_https_image_url(value)
 
 
-# get_system_status: função assíncrona; recebe request (Request); retorna AdminSystemStatusResponse.
+# Informa modos e integrações configurados sem expor chaves ou outros segredos.
 @router.get("/system-status", response_model=AdminSystemStatusResponse)
 async def get_system_status(request: Request) -> AdminSystemStatusResponse:
     settings: Settings = request.app.state.settings
@@ -176,6 +181,8 @@ async def get_system_status(request: Request) -> AdminSystemStatusResponse:
     )
 
 
+# Lista mensagens recentes com os dados de contato mascarados; recebe limite e repositório,
+# retorna o envelope AdminMessagesResponse.
 # list_contact_messages: função assíncrona; recebe repo (Annotated[DatabaseRepository,
 # Depends(get_db_repo)]), limit (Annotated[int, Query(ge=1, le=100)]); retorna
 # AdminMessagesResponse.
@@ -201,6 +208,7 @@ async def list_contact_messages(
     )
 
 
+# Lista doações recentes com valores e dados de identificação minimizados para o painel.
 # list_donations: função assíncrona; recebe repo (Annotated[DatabaseRepository,
 # Depends(get_db_repo)]), limit (Annotated[int, Query(ge=1, le=100)]); retorna
 # AdminDonationsResponse.
@@ -227,6 +235,7 @@ async def list_donations(
     )
 
 
+# Confirma apenas doações Pix estáticas; impede confirmação manual de pagamentos Asaas.
 # confirm_static_pix_donation: função assíncrona; recebe donation_id (str), repo
 # (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna AdminDonationActionResponse.
 @router.patch("/donations/{donation_id}/confirm", response_model=AdminDonationActionResponse)
@@ -247,6 +256,7 @@ async def confirm_static_pix_donation(
     return AdminDonationActionResponse(donation_id=donation.id, status=final_status)
 
 
+# Marca como expirada uma doação Pix estática pendente e rejeita estados incompatíveis.
 # reject_static_pix_donation: função assíncrona; recebe donation_id (str), repo
 # (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna AdminDonationActionResponse.
 @router.patch("/donations/{donation_id}/reject", response_model=AdminDonationActionResponse)
@@ -272,6 +282,7 @@ async def reject_static_pix_donation(
     return AdminDonationActionResponse(donation_id=donation.id, status=final_status)
 
 
+# Consulta o status remoto de uma cobrança Asaas e persiste somente estados reconciliáveis.
 # sync_asaas_donation: função assíncrona; recebe donation_id (str), request (Request), repo
 # (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna AdminDonationActionResponse.
 @router.post("/donations/{donation_id}/sync", response_model=AdminDonationActionResponse)
@@ -307,6 +318,7 @@ async def sync_asaas_donation(
     return AdminDonationActionResponse(donation_id=donation.id, status=current_status)
 
 
+# Lista todos os projetos, incluindo arquivados, para a gestão administrativa.
 # list_admin_projects: função assíncrona; recebe repo (Annotated[DatabaseRepository,
 # Depends(get_db_repo)]); retorna PublicProjectsResponse.
 @router.get("/projects", response_model=PublicProjectsResponse)
@@ -317,6 +329,7 @@ async def list_admin_projects(
     return PublicProjectsResponse(items=[to_project_item(row) for row in rows])
 
 
+# Cria um projeto a partir dos campos validados e devolve o modelo de resposta da API.
 # create_project: função assíncrona; recebe payload (AdminProjectCreateRequest), repo
 # (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna ProjectItem.
 @router.post("/projects", response_model=ProjectItem, status_code=status.HTTP_201_CREATED)
@@ -336,6 +349,7 @@ async def create_project(
     return to_project_item(project)
 
 
+# Atualiza apenas os campos enviados, retorna 404 quando não existe e devolve o projeto resultante.
 # update_project: função assíncrona; recebe project_id (str), payload (AdminProjectUpdateRequest),
 # repo (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna ProjectItem.
 @router.patch("/projects/{project_id}", response_model=ProjectItem)
@@ -354,6 +368,7 @@ async def update_project(
     return to_project_item(project)
 
 
+# Remove o projeto indicado e retorna confirmação; responde 404 se não houver registro.
 # delete_project: função assíncrona; recebe project_id (str), repo (Annotated[DatabaseRepository,
 # Depends(get_db_repo)]); retorna AdminDeleteResponse.
 @router.delete("/projects/{project_id}", response_model=AdminDeleteResponse)
@@ -367,6 +382,7 @@ async def delete_project(
     return AdminDeleteResponse(deleted=True, id=project_id)
 
 
+# Lista publicações publicadas e não publicadas para a gestão administrativa.
 # list_admin_publications: função assíncrona; recebe repo (Annotated[DatabaseRepository,
 # Depends(get_db_repo)]); retorna PublicPublicationsResponse.
 @router.get("/publications", response_model=PublicPublicationsResponse)
@@ -377,6 +393,7 @@ async def list_admin_publications(
     return PublicPublicationsResponse(items=[to_publication_item(row) for row in rows])
 
 
+# Cria uma publicação e define a data de publicação somente quando ela começa visível.
 # create_publication: função assíncrona; recebe payload (AdminPublicationCreateRequest), repo
 # (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna PublicationItem.
 @router.post("/publications", response_model=PublicationItem, status_code=status.HTTP_201_CREATED)
@@ -398,6 +415,7 @@ async def create_publication(
     return to_publication_item(publication)
 
 
+# Atualiza os campos enviados e retorna a publicação resultante ou 404 quando não encontrada.
 # update_publication: função assíncrona; recebe publication_id (str), payload
 # (AdminPublicationUpdateRequest), repo (Annotated[DatabaseRepository, Depends(get_db_repo)]);
 # retorna PublicationItem.
@@ -417,6 +435,7 @@ async def update_publication(
     return to_publication_item(publication)
 
 
+# Remove a publicação indicada e retorna confirmação ou 404 quando não encontrada.
 # delete_publication: função assíncrona; recebe publication_id (str), repo
 # (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna AdminDeleteResponse.
 @router.delete("/publications/{publication_id}", response_model=AdminDeleteResponse)

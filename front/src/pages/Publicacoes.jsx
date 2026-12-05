@@ -1,5 +1,5 @@
 // Responsabilidade da pasta: define as telas acessadas pelas rotas da aplicação.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a Publicacoes.
+// Responsabilidade: lista publicações e permite gestão administrativa do conteúdo.
 
 import { useEffect, useState } from 'react';
 import PublicationForm from '../components/PublicationForm';
@@ -15,7 +15,7 @@ import {
 import { formatPublicationDate, isSafeHttpsUrl } from '../utils/formatters';
 import '../styles/pages.css';
 
-// Publicacoes: realiza a responsabilidade específica definida por sua implementação.
+// Carrega publicações conforme perfil e controla carregamento, edição e erros.
 export default function Publicacoes() {
   const { t, language } = usePreferences();
   const { adminKey, isAdmin } = useAdminAuth();
@@ -49,7 +49,7 @@ export default function Publicacoes() {
     };
   }, [isAdmin, adminKey, copy.loadError]);
 
-// handleSave: realiza a responsabilidade específica definida por sua implementação.
+// Cria uma publicação ou salva as alterações da publicação selecionada e atualiza a lista.
   const handleSave = async (payload) => {
     setBusy(true);
     setActionError('');
@@ -73,7 +73,7 @@ export default function Publicacoes() {
     }
   };
 
-// handleTogglePublish: realiza a responsabilidade específica definida por sua implementação.
+// Inverte o estado publicado da publicação na API e substitui o item atualizado na lista.
   const handleTogglePublish = async (publication) => {
     setBusy(true);
     setActionError('');
@@ -93,7 +93,7 @@ export default function Publicacoes() {
     }
   };
 
-// handleDelete: realiza a responsabilidade específica definida por sua implementação.
+// Exclui a publicação informada e encerra sua edição caso ela estivesse selecionada.
   const handleDelete = async (publicationId) => {
     setBusy(true);
     setActionError('');

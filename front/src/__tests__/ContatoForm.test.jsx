@@ -1,5 +1,5 @@
 // Responsabilidade da pasta: contém testes de componentes, acessibilidade e integração do front-end.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a ContatoForm.test.
+// Testa validação, consentimento e envio do formulário de contato.
 
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

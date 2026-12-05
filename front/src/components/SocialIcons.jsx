@@ -1,5 +1,5 @@
 // Responsabilidade da pasta: define componentes React reutilizáveis da interface.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a SocialIcons.
+// Responsabilidade deste arquivo: fornece ícones SVG decorativos acessíveis para redes sociais.
 
 // InstagramIcon: Renderiza o ícone SVG do Instagram.
 export function InstagramIcon() {

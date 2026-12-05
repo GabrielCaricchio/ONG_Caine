@@ -1,5 +1,5 @@
 // Responsabilidade da pasta: configura o ambiente compartilhado dos testes do front-end.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a setup.
+// Responsabilidade: prepara matchers e APIs de navegador antes dos testes Vitest.
 
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';

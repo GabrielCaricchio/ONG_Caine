@@ -1,5 +1,5 @@
 // Responsabilidade da pasta: define componentes React reutilizáveis da interface.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a ProjectForm.
+// Responsabilidade: coleta e valida dados de projeto para criação/edição administrativa.
 
 import { useState } from 'react';
 

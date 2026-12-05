@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: contém testes unitários, de integração e de segurança do back-end.
-# Responsabilidade deste arquivo: implementa a parte correspondente de test_hardening.
+# Responsabilidade: verifica limites, headers e validação de entradas HTTP.
 import importlib
 import json
 import sys

@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: contém testes unitários, de integração e de segurança do back-end.
-# Responsabilidade deste arquivo: implementa a parte correspondente de test_donations_and_webhooks.
+# Responsabilidade: cobre doações Pix, idempotência e processamento de webhooks.
 import json
 from datetime import UTC, datetime
 from unittest.mock import patch

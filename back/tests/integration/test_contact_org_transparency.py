@@ -1,5 +1,5 @@
 # Responsabilidade da pasta: contém testes unitários, de integração e de segurança do back-end.
-# Responsabilidade deste arquivo: implementa a parte correspondente de
+# Responsabilidade: testa contatos, dados institucionais e totais de transparência.
 # test_contact_org_transparency.
 import pytest
 from httpx import ASGITransport, AsyncClient

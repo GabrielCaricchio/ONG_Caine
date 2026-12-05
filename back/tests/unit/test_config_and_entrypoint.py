@@ -23,7 +23,8 @@ def _dummy_sa_json() -> str:
     )
 
 
-# test_settings_sanitizes_quotes_whitespace_and_firebase_config: função; recebe nenhum; retorna None.
+# test_settings_sanitizes_quotes_whitespace_and_firebase_config: função; recebe nenhum; retorna
+# None.
 def test_settings_sanitizes_quotes_whitespace_and_firebase_config() -> None:
     cfg = Settings(
         app_env=' "production" ',  # type: ignore[arg-type]
@@ -58,7 +59,8 @@ def test_api_index_exports_top_level_app_for_vercel_scanner() -> None:
     assert "app" in top_level_imports
 
 
-# test_api_index_exposes_diagnostic_app_instead_of_crashing_on_bad_env: função assíncrona; recebe monkeypatch (não informado); retorna None.
+# test_api_index_exposes_diagnostic_app_instead_of_crashing_on_bad_env: função assíncrona; recebe
+# monkeypatch (não informado); retorna None.
 async def test_api_index_exposes_diagnostic_app_instead_of_crashing_on_bad_env(
     monkeypatch,
 ) -> None:

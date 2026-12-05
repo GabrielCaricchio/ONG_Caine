@@ -1,5 +1,6 @@
 # Responsabilidade da pasta: contém testes unitários, de integração e de segurança do back-end.
-# Responsabilidade deste arquivo: implementa a parte correspondente de test_projects_publications_admin.
+# Responsabilidade deste arquivo: implementa a parte correspondente de
+# test_projects_publications_admin.
 from unittest.mock import patch
 
 import pytest
@@ -73,7 +74,8 @@ async def full_admin_client():
         await app.state.db.close()
 
 
-# test_public_projects_seeded_and_admin_projects_crud: função assíncrona; recebe full_admin_client (não informado); retorna None.
+# test_public_projects_seeded_and_admin_projects_crud: função assíncrona; recebe full_admin_client
+# (não informado); retorna None.
 async def test_public_projects_seeded_and_admin_projects_crud(full_admin_client) -> None:
     pub_list = await full_admin_client.get("/api/v1/projects")
     assert pub_list.status_code == 200
@@ -137,7 +139,8 @@ async def test_public_projects_seeded_and_admin_projects_crud(full_admin_client)
     assert deleted.json() == {"deleted": True, "id": archived_id}
 
 
-# test_public_publications_and_admin_publications_crud: função assíncrona; recebe full_admin_client (não informado); retorna None.
+# test_public_publications_and_admin_publications_crud: função assíncrona; recebe full_admin_client
+# (não informado); retorna None.
 async def test_public_publications_and_admin_publications_crud(full_admin_client) -> None:
     bad_img = await full_admin_client.post(
         "/api/v1/admin/publications",
@@ -211,7 +214,8 @@ async def test_public_publications_and_admin_publications_crud(full_admin_client
     assert deleted.json() == {"deleted": True, "id": pub_id}
 
 
-# test_admin_system_status_messages_sync_and_reject: função assíncrona; recebe full_admin_client (não informado); retorna None.
+# test_admin_system_status_messages_sync_and_reject: função assíncrona; recebe full_admin_client
+# (não informado); retorna None.
 async def test_admin_system_status_messages_sync_and_reject(full_admin_client) -> None:
     status_resp = await full_admin_client.get(
         "/api/v1/admin/system-status", headers=_ADMIN_HEADERS
@@ -265,7 +269,8 @@ async def test_admin_system_status_messages_sync_and_reject(full_admin_client) -
     assert sync_ok.json() == {"donation_id": "don-asaas-pending", "status": "succeeded"}
 
 
-# test_cors_allows_delete_and_put_preflight: função assíncrona; recebe full_admin_client (não informado); retorna None.
+# test_cors_allows_delete_and_put_preflight: função assíncrona; recebe full_admin_client (não
+# informado); retorna None.
 async def test_cors_allows_delete_and_put_preflight(full_admin_client) -> None:
     resp = await full_admin_client.options(
         "/api/v1/admin/projects/123",

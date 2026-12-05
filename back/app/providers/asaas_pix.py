@@ -125,7 +125,8 @@ class AsaasPixProvider:
             "Content-Type": "application/json",
         }
 
-# _request_json: função; recebe self (não informado), method (str), path (str); retorna dict[str, Any].
+# _request_json: função; recebe self (não informado), method (str), path (str); retorna dict[str,
+# Any].
     def _request_json(
         self,
         method: str,
@@ -157,7 +158,8 @@ class AsaasPixProvider:
             raise AsaasApiError("Formato inesperado na resposta da API Asaas.")
         return data
 
-# _execute: função; recebe self (não informado), client (httpx.Client), method (str), path (str); retorna httpx.Response.
+# _execute: função; recebe self (não informado), client (httpx.Client), method (str), path (str);
+# retorna httpx.Response.
     def _execute(
         self,
         client: httpx.Client,
@@ -225,7 +227,8 @@ class AsaasPixProvider:
             raise AsaasApiError("Asaas nao retornou chave Pix para cobranca.")
         return str(key_val)
 
-# _create_low_value_pix_qr: função; recebe self (não informado), request (PixChargeRequest); retorna PixChargeResult.
+# _create_low_value_pix_qr: função; recebe self (não informado), request (PixChargeRequest); retorna
+# PixChargeResult.
     def _create_low_value_pix_qr(self, request: PixChargeRequest) -> PixChargeResult:
         address_key = self._resolve_pix_address_key()
         qr_data = self._request_json(
@@ -253,7 +256,8 @@ class AsaasPixProvider:
             expires_at=_parse_asaas_expiration(qr_data.get("expirationDate")),
         )
 
-# create_pix_charge: função; recebe self (não informado), request (PixChargeRequest); retorna PixChargeResult.
+# create_pix_charge: função; recebe self (não informado), request (PixChargeRequest); retorna
+# PixChargeResult.
     def create_pix_charge(self, request: PixChargeRequest) -> PixChargeResult:
         if not self._api_key:
             raise ValueError("ASAAS_API_KEY nao configurada.")
@@ -294,7 +298,8 @@ class AsaasPixProvider:
             expires_at=_parse_asaas_expiration(qr_data.get("expirationDate")),
         )
 
-# verify_webhook: função; recebe self (não informado), payload (bytes), signature (str); retorna VerifiedWebhookEvent.
+# verify_webhook: função; recebe self (não informado), payload (bytes), signature (str); retorna
+# VerifiedWebhookEvent.
     def verify_webhook(self, payload: bytes, signature: str) -> VerifiedWebhookEvent:
         if not self._webhook_token:
             raise ValueError("ASAAS_WEBHOOK_TOKEN nao configurado.")

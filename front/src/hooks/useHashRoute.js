@@ -3,18 +3,18 @@
 
 import { useSyncExternalStore } from 'react';
 
-// subscribe: subscribe: realiza a responsabilidade específica definida por sua implementação.
+// subscribe: realiza a responsabilidade específica definida por sua implementação.
 function subscribe(callback) {
   window.addEventListener('hashchange', callback);
   return () => window.removeEventListener('hashchange', callback);
 }
 
-// getSnapshot: getSnapshot: realiza a responsabilidade específica definida por sua implementação.
+// getSnapshot: realiza a responsabilidade específica definida por sua implementação.
 function getSnapshot() {
   return window.location.hash.replace(/^#/, '') || '/';
 }
 
-// getServerSnapshot: getServerSnapshot: realiza a responsabilidade específica definida por sua implementação.
+// getServerSnapshot: realiza a responsabilidade específica definida por sua implementação.
 function getServerSnapshot() {
   return '/';
 }

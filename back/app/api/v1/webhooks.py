@@ -30,7 +30,9 @@ def get_payment_gateway(settings: Settings) -> PaymentGateway:
     return build_payment_gateway(settings)
 
 
-# handle_asaas_webhook: função assíncrona; recebe request (Request), repo (Annotated[DatabaseRepository, Depends(get_db_repo)]), asaas_access_token (Annotated[str | None, Header(alias='asaas-access-token')]); retorna dict[str, bool].
+# handle_asaas_webhook: função assíncrona; recebe request (Request), repo
+# (Annotated[DatabaseRepository, Depends(get_db_repo)]), asaas_access_token (Annotated[str | None,
+# Header(alias='asaas-access-token')]); retorna dict[str, bool].
 @router.post("/asaas")
 async def handle_asaas_webhook(
     request: Request,

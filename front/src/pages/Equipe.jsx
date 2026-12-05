@@ -24,7 +24,7 @@ import {
 } from '../services/api';
 import '../styles/pages.css';
 
-// formatBrl: formatBrl: realiza a responsabilidade específica definida por sua implementação.
+// formatBrl: realiza a responsabilidade específica definida por sua implementação.
 function formatBrl(cents) {
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
@@ -32,7 +32,7 @@ function formatBrl(cents) {
   }).format((cents || 0) / 100);
 }
 
-// fetchAdminSnapshot: fetchAdminSnapshot: realiza a responsabilidade específica definida por sua implementação.
+// fetchAdminSnapshot: realiza a responsabilidade específica definida por sua implementação.
 async function fetchAdminSnapshot(key) {
   const [msgResp, donResp] = await Promise.all([
     fetchAdminMessages(key),
@@ -53,7 +53,7 @@ async function fetchAdminSnapshot(key) {
   };
 }
 
-// Equipe: Equipe: realiza a responsabilidade específica definida por sua implementação.
+// Equipe: realiza a responsabilidade específica definida por sua implementação.
 export default function Equipe() {
   const { t } = usePreferences();
   const { adminKey, isAdmin, setSessionAdminKey, clearAdminSession } = useAdminAuth();
@@ -82,7 +82,7 @@ export default function Equipe() {
     { id: 'publications', label: copy.tabPublications },
   ];
 
-// applySnapshot: applySnapshot: realiza a responsabilidade específica definida por sua implementação.
+// applySnapshot: realiza a responsabilidade específica definida por sua implementação.
   const applySnapshot = (snapshot) => {
     setMessages(snapshot.messages);
     setDonations(snapshot.donations);
@@ -110,7 +110,7 @@ export default function Equipe() {
     };
   }, [isAdmin, adminKey, clearAdminSession, copy.errAuth]);
 
-// loadData: loadData: realiza a responsabilidade específica definida por sua implementação.
+// loadData: realiza a responsabilidade específica definida por sua implementação.
   const loadData = async (key) => {
     setLoading(true);
     setError('');
@@ -126,7 +126,7 @@ export default function Equipe() {
     }
   };
 
-// handleLogin: handleLogin: realiza a responsabilidade específica definida por sua implementação.
+// handleLogin: realiza a responsabilidade específica definida por sua implementação.
   const handleLogin = async (event) => {
     event.preventDefault();
     if (!keyInput.trim()) {
@@ -136,7 +136,7 @@ export default function Equipe() {
     await loadData(keyInput.trim());
   };
 
-// handleLogout: handleLogout: realiza a responsabilidade específica definida por sua implementação.
+// handleLogout: realiza a responsabilidade específica definida por sua implementação.
   const handleLogout = () => {
     clearAdminSession();
     setKeyInput('');
@@ -150,7 +150,7 @@ export default function Equipe() {
     setError('');
   };
 
-// handleDonationAction: handleDonationAction: realiza a responsabilidade específica definida por sua implementação.
+// handleDonationAction: realiza a responsabilidade específica definida por sua implementação.
   const handleDonationAction = async (donationId, actionFn, fallbackErr) => {
     setError('');
     setBusy(true);
@@ -168,7 +168,7 @@ export default function Equipe() {
     }
   };
 
-// handleSaveProject: handleSaveProject: realiza a responsabilidade específica definida por sua implementação.
+// handleSaveProject: realiza a responsabilidade específica definida por sua implementação.
   const handleSaveProject = async (payload) => {
     setBusy(true);
     setError('');
@@ -192,7 +192,7 @@ export default function Equipe() {
     }
   };
 
-// handleToggleProjectStatus: handleToggleProjectStatus: realiza a responsabilidade específica definida por sua implementação.
+// handleToggleProjectStatus: realiza a responsabilidade específica definida por sua implementação.
   const handleToggleProjectStatus = async (project) => {
     setBusy(true);
     setError('');
@@ -207,7 +207,7 @@ export default function Equipe() {
     }
   };
 
-// handleDeleteProject: handleDeleteProject: realiza a responsabilidade específica definida por sua implementação.
+// handleDeleteProject: realiza a responsabilidade específica definida por sua implementação.
   const handleDeleteProject = async (projectId) => {
     setBusy(true);
     setError('');
@@ -222,7 +222,7 @@ export default function Equipe() {
     }
   };
 
-// handleSavePublication: handleSavePublication: realiza a responsabilidade específica definida por sua implementação.
+// handleSavePublication: realiza a responsabilidade específica definida por sua implementação.
   const handleSavePublication = async (payload) => {
     setBusy(true);
     setError('');
@@ -246,7 +246,7 @@ export default function Equipe() {
     }
   };
 
-// handleTogglePublication: handleTogglePublication: realiza a responsabilidade específica definida por sua implementação.
+// handleTogglePublication: realiza a responsabilidade específica definida por sua implementação.
   const handleTogglePublication = async (pub) => {
     setBusy(true);
     setError('');
@@ -264,7 +264,7 @@ export default function Equipe() {
     }
   };
 
-// handleDeletePublication: handleDeletePublication: realiza a responsabilidade específica definida por sua implementação.
+// handleDeletePublication: realiza a responsabilidade específica definida por sua implementação.
   const handleDeletePublication = async (publicationId) => {
     setBusy(true);
     setError('');
@@ -279,7 +279,7 @@ export default function Equipe() {
     }
   };
 
-// handleTabKeyDown: handleTabKeyDown: realiza a responsabilidade específica definida por sua implementação.
+// handleTabKeyDown: realiza a responsabilidade específica definida por sua implementação.
   const handleTabKeyDown = (event, index) => {
     let nextIndex = null;
     if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;

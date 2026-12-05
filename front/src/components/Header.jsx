@@ -75,7 +75,7 @@ export default function Header({ currentPath }) {
             <button
               type="button"
               className="header__pref-btn"
-              aria-label={utility.fontDecrease}
+              aria-label={`A- ${utility.fontDecrease}`}
               onClick={decreaseFontScale}
               disabled={!canDecreaseFont}
             >
@@ -84,7 +84,7 @@ export default function Header({ currentPath }) {
             <button
               type="button"
               className="header__pref-btn"
-              aria-label={utility.fontReset}
+              aria-label={`A ${utility.fontReset}`}
               onClick={resetFontScale}
             >
               A
@@ -92,7 +92,7 @@ export default function Header({ currentPath }) {
             <button
               type="button"
               className="header__pref-btn"
-              aria-label={utility.fontIncrease}
+              aria-label={`A+ ${utility.fontIncrease}`}
               onClick={increaseFontScale}
               disabled={!canIncreaseFont}
             >
@@ -136,7 +136,6 @@ export default function Header({ currentPath }) {
         <a
           className="header__brand"
           href={`#${ROUTES.inicio}`}
-          aria-label={t.header.brandAria}
           onClick={closeMenu}
         >
           <Logo />

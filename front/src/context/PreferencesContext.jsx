@@ -13,7 +13,7 @@ const THEME_KEY = 'ong-caine-theme';
 const LANG_KEY = 'ong-caine-lang';
 const FONT_SCALE_KEY = 'ong-caine-font-scale';
 
-// readStoredTheme: readStoredTheme: realiza a responsabilidade específica definida por sua implementação.
+// readStoredTheme: realiza a responsabilidade específica definida por sua implementação.
 function readStoredTheme() {
   try {
     const saved = localStorage.getItem(THEME_KEY);
@@ -27,7 +27,7 @@ function readStoredTheme() {
   return 'light';
 }
 
-// readStoredLanguage: readStoredLanguage: realiza a responsabilidade específica definida por sua implementação.
+// readStoredLanguage: realiza a responsabilidade específica definida por sua implementação.
 function readStoredLanguage() {
   try {
     const saved = localStorage.getItem(LANG_KEY);
@@ -38,7 +38,7 @@ function readStoredLanguage() {
   return 'pt-BR';
 }
 
-// readStoredFontScale: readStoredFontScale: realiza a responsabilidade específica definida por sua implementação.
+// readStoredFontScale: realiza a responsabilidade específica definida por sua implementação.
 function readStoredFontScale() {
   try {
     const raw = Number.parseInt(localStorage.getItem(FONT_SCALE_KEY) || '', 10);
@@ -49,7 +49,7 @@ function readStoredFontScale() {
   return DEFAULT_FONT_SCALE;
 }
 
-// PreferencesProvider: PreferencesProvider: realiza a responsabilidade específica definida por sua implementação.
+// PreferencesProvider: realiza a responsabilidade específica definida por sua implementação.
 export function PreferencesProvider({ children }) {
   const [theme, setTheme] = useState(readStoredTheme);
   const [language, setLanguageState] = useState(readStoredLanguage);

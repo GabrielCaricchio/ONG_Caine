@@ -24,7 +24,8 @@ class PreToolGuardTests(unittest.TestCase):
             )
             self.assertEqual(result["decision"], "deny", msg=f"Should deny: {cmd}")
 
-# test_denies_writing_real_env_file_but_allows_example: função; recebe self (não informado); retorna None.
+# test_denies_writing_real_env_file_but_allows_example: função; recebe self (não informado); retorna
+# None.
     def test_denies_writing_real_env_file_but_allows_example(self) -> None:
         denied = evaluate_tool_call(
             {
@@ -109,7 +110,8 @@ class StopGateTests(unittest.TestCase):
         result = evaluate_stop({"continuationActive": True, "cwd": "."})
         self.assertNotEqual(result.get("decision"), "continue")
 
-# test_detects_untracked_status_file_inside_new_docs_dir: função; recebe self (não informado); retorna None.
+# test_detects_untracked_status_file_inside_new_docs_dir: função; recebe self (não informado);
+# retorna None.
     def test_detects_untracked_status_file_inside_new_docs_dir(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

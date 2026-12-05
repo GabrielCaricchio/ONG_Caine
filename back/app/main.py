@@ -35,7 +35,8 @@ from app.db.repository import DatabaseRepository, FirestoreRepository
 logger = logging.getLogger(__name__)
 
 
-# _resolve_repository: função; recebe cfg (Settings), db (DatabaseRepository | None); retorna DatabaseRepository.
+# _resolve_repository: função; recebe cfg (Settings), db (DatabaseRepository | None); retorna
+# DatabaseRepository.
 def _resolve_repository(cfg: Settings, db: DatabaseRepository | None) -> DatabaseRepository:
     if db is not None:
         return db
@@ -76,7 +77,8 @@ def _create_degraded_app(exc: Exception) -> FastAPI:
     return fallback
 
 
-# create_app: função; recebe settings (Settings | None), db (DatabaseRepository | None); retorna FastAPI.
+# create_app: função; recebe settings (Settings | None), db (DatabaseRepository | None); retorna
+# FastAPI.
 def create_app(
     settings: Settings | None = None,
     db: DatabaseRepository | None = None,
@@ -105,7 +107,8 @@ def create_app(
     app.state.settings = cfg
     app.state.db = repo
 
-# unhandled_exception_handler: função assíncrona; recebe _request (Request), exc (Exception); retorna JSONResponse.
+# unhandled_exception_handler: função assíncrona; recebe _request (Request), exc (Exception);
+# retorna JSONResponse.
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(_request: Request, exc: Exception) -> JSONResponse:
         logger.error("Unhandled API exception: %s", type(exc).__name__)

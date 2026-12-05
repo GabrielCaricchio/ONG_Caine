@@ -72,7 +72,8 @@ class CreatePixDonationRequest(BaseModel):
         return validate_cpf(value)
 
 
-# Classe PixDonationResponse: representa donation_id, status, amount_cents, currency, provider, fallback_used, provider_label, pix_copy_paste, ....
+# Classe PixDonationResponse: representa donation_id, status, amount_cents, currency, provider,
+# fallback_used, provider_label, pix_copy_paste, ....
 class PixDonationResponse(BaseModel):
     donation_id: str
     status: str
@@ -87,7 +88,8 @@ class PixDonationResponse(BaseModel):
     expires_at: datetime | None
 
 
-# Classe DonationStatusResponse: representa donation_id, status, amount_cents, currency, provider, fallback_used, expires_at.
+# Classe DonationStatusResponse: representa donation_id, status, amount_cents, currency, provider,
+# fallback_used, expires_at.
 class DonationStatusResponse(BaseModel):
     donation_id: str
     status: str
@@ -98,7 +100,9 @@ class DonationStatusResponse(BaseModel):
     expires_at: datetime | None
 
 
-# create_pix_donation: função assíncrona; recebe payload (CreatePixDonationRequest), request (Request), repo (Annotated[DatabaseRepository, Depends(get_db_repo)]), idempotency_key (Annotated[str | None, Header(alias='Idempotency-Key')]); retorna PixDonationResponse.
+# create_pix_donation: função assíncrona; recebe payload (CreatePixDonationRequest), request
+# (Request), repo (Annotated[DatabaseRepository, Depends(get_db_repo)]), idempotency_key
+# (Annotated[str | None, Header(alias='Idempotency-Key')]); retorna PixDonationResponse.
 @router.post("/pix", response_model=PixDonationResponse, status_code=status.HTTP_201_CREATED)
 async def create_pix_donation(
     payload: CreatePixDonationRequest,
@@ -220,7 +224,8 @@ async def create_pix_donation(
     )
 
 
-# get_donation_status: função assíncrona; recebe donation_id (str), request (Request), repo (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna DonationStatusResponse.
+# get_donation_status: função assíncrona; recebe donation_id (str), request (Request), repo
+# (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna DonationStatusResponse.
 @router.get("/{donation_id}/status", response_model=DonationStatusResponse)
 async def get_donation_status(
     donation_id: str,

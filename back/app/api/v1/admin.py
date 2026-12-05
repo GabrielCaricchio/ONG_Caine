@@ -52,7 +52,8 @@ def _validate_https_image_url(value: str | None) -> str | None:
     return cleaned
 
 
-# Classe AdminMessageItem: representa id, category, sender_name, sender_contact_masked, message, email_notified, created_at.
+# Classe AdminMessageItem: representa id, category, sender_name, sender_contact_masked, message,
+# email_notified, created_at.
 class AdminMessageItem(BaseModel):
     id: str
     category: str
@@ -68,7 +69,8 @@ class AdminMessagesResponse(BaseModel):
     items: list[AdminMessageItem]
 
 
-# Classe AdminDonationItem: representa id, amount_cents, currency, provider, status, donor_name, donor_doc_masked, created_at.
+# Classe AdminDonationItem: representa id, amount_cents, currency, provider, status, donor_name,
+# donor_doc_masked, created_at.
 class AdminDonationItem(BaseModel):
     id: str
     amount_cents: int
@@ -91,7 +93,8 @@ class AdminDonationActionResponse(BaseModel):
     status: str
 
 
-# Classe AdminSystemStatusResponse: representa database_mode, payment_provider, asaas_configured, pix_key_configured, email_configured.
+# Classe AdminSystemStatusResponse: representa database_mode, payment_provider, asaas_configured,
+# pix_key_configured, email_configured.
 class AdminSystemStatusResponse(BaseModel):
     database_mode: str
     payment_provider: str
@@ -124,7 +127,8 @@ class AdminProjectUpdateRequest(BaseModel):
     display_order: int | None = Field(default=None, ge=0, le=1000)
 
 
-# Classe AdminPublicationCreateRequest: representa title, category, summary, content, cover_image_url, is_published.
+# Classe AdminPublicationCreateRequest: representa title, category, summary, content,
+# cover_image_url, is_published.
 class AdminPublicationCreateRequest(BaseModel):
     title: str = Field(min_length=2, max_length=180)
     category: str = Field(min_length=2, max_length=60)
@@ -140,7 +144,8 @@ class AdminPublicationCreateRequest(BaseModel):
         return _validate_https_image_url(value)
 
 
-# Classe AdminPublicationUpdateRequest: representa title, category, summary, content, cover_image_url, is_published.
+# Classe AdminPublicationUpdateRequest: representa title, category, summary, content,
+# cover_image_url, is_published.
 class AdminPublicationUpdateRequest(BaseModel):
     title: str | None = Field(default=None, min_length=2, max_length=180)
     category: str | None = Field(default=None, min_length=2, max_length=60)
@@ -171,7 +176,9 @@ async def get_system_status(request: Request) -> AdminSystemStatusResponse:
     )
 
 
-# list_contact_messages: função assíncrona; recebe repo (Annotated[DatabaseRepository, Depends(get_db_repo)]), limit (Annotated[int, Query(ge=1, le=100)]); retorna AdminMessagesResponse.
+# list_contact_messages: função assíncrona; recebe repo (Annotated[DatabaseRepository,
+# Depends(get_db_repo)]), limit (Annotated[int, Query(ge=1, le=100)]); retorna
+# AdminMessagesResponse.
 @router.get("/messages", response_model=AdminMessagesResponse)
 async def list_contact_messages(
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
@@ -194,7 +201,9 @@ async def list_contact_messages(
     )
 
 
-# list_donations: função assíncrona; recebe repo (Annotated[DatabaseRepository, Depends(get_db_repo)]), limit (Annotated[int, Query(ge=1, le=100)]); retorna AdminDonationsResponse.
+# list_donations: função assíncrona; recebe repo (Annotated[DatabaseRepository,
+# Depends(get_db_repo)]), limit (Annotated[int, Query(ge=1, le=100)]); retorna
+# AdminDonationsResponse.
 @router.get("/donations", response_model=AdminDonationsResponse)
 async def list_donations(
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
@@ -218,7 +227,8 @@ async def list_donations(
     )
 
 
-# confirm_static_pix_donation: função assíncrona; recebe donation_id (str), repo (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna AdminDonationActionResponse.
+# confirm_static_pix_donation: função assíncrona; recebe donation_id (str), repo
+# (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna AdminDonationActionResponse.
 @router.patch("/donations/{donation_id}/confirm", response_model=AdminDonationActionResponse)
 async def confirm_static_pix_donation(
     donation_id: str,
@@ -237,7 +247,8 @@ async def confirm_static_pix_donation(
     return AdminDonationActionResponse(donation_id=donation.id, status=final_status)
 
 
-# reject_static_pix_donation: função assíncrona; recebe donation_id (str), repo (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna AdminDonationActionResponse.
+# reject_static_pix_donation: função assíncrona; recebe donation_id (str), repo
+# (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna AdminDonationActionResponse.
 @router.patch("/donations/{donation_id}/reject", response_model=AdminDonationActionResponse)
 async def reject_static_pix_donation(
     donation_id: str,
@@ -261,7 +272,8 @@ async def reject_static_pix_donation(
     return AdminDonationActionResponse(donation_id=donation.id, status=final_status)
 
 
-# sync_asaas_donation: função assíncrona; recebe donation_id (str), request (Request), repo (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna AdminDonationActionResponse.
+# sync_asaas_donation: função assíncrona; recebe donation_id (str), request (Request), repo
+# (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna AdminDonationActionResponse.
 @router.post("/donations/{donation_id}/sync", response_model=AdminDonationActionResponse)
 async def sync_asaas_donation(
     donation_id: str,
@@ -295,7 +307,8 @@ async def sync_asaas_donation(
     return AdminDonationActionResponse(donation_id=donation.id, status=current_status)
 
 
-# list_admin_projects: função assíncrona; recebe repo (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna PublicProjectsResponse.
+# list_admin_projects: função assíncrona; recebe repo (Annotated[DatabaseRepository,
+# Depends(get_db_repo)]); retorna PublicProjectsResponse.
 @router.get("/projects", response_model=PublicProjectsResponse)
 async def list_admin_projects(
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
@@ -304,7 +317,8 @@ async def list_admin_projects(
     return PublicProjectsResponse(items=[to_project_item(row) for row in rows])
 
 
-# create_project: função assíncrona; recebe payload (AdminProjectCreateRequest), repo (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna ProjectItem.
+# create_project: função assíncrona; recebe payload (AdminProjectCreateRequest), repo
+# (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna ProjectItem.
 @router.post("/projects", response_model=ProjectItem, status_code=status.HTTP_201_CREATED)
 async def create_project(
     payload: AdminProjectCreateRequest,
@@ -322,7 +336,8 @@ async def create_project(
     return to_project_item(project)
 
 
-# update_project: função assíncrona; recebe project_id (str), payload (AdminProjectUpdateRequest), repo (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna ProjectItem.
+# update_project: função assíncrona; recebe project_id (str), payload (AdminProjectUpdateRequest),
+# repo (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna ProjectItem.
 @router.patch("/projects/{project_id}", response_model=ProjectItem)
 async def update_project(
     project_id: str,
@@ -339,7 +354,8 @@ async def update_project(
     return to_project_item(project)
 
 
-# delete_project: função assíncrona; recebe project_id (str), repo (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna AdminDeleteResponse.
+# delete_project: função assíncrona; recebe project_id (str), repo (Annotated[DatabaseRepository,
+# Depends(get_db_repo)]); retorna AdminDeleteResponse.
 @router.delete("/projects/{project_id}", response_model=AdminDeleteResponse)
 async def delete_project(
     project_id: str,
@@ -351,7 +367,8 @@ async def delete_project(
     return AdminDeleteResponse(deleted=True, id=project_id)
 
 
-# list_admin_publications: função assíncrona; recebe repo (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna PublicPublicationsResponse.
+# list_admin_publications: função assíncrona; recebe repo (Annotated[DatabaseRepository,
+# Depends(get_db_repo)]); retorna PublicPublicationsResponse.
 @router.get("/publications", response_model=PublicPublicationsResponse)
 async def list_admin_publications(
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
@@ -360,7 +377,8 @@ async def list_admin_publications(
     return PublicPublicationsResponse(items=[to_publication_item(row) for row in rows])
 
 
-# create_publication: função assíncrona; recebe payload (AdminPublicationCreateRequest), repo (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna PublicationItem.
+# create_publication: função assíncrona; recebe payload (AdminPublicationCreateRequest), repo
+# (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna PublicationItem.
 @router.post("/publications", response_model=PublicationItem, status_code=status.HTTP_201_CREATED)
 async def create_publication(
     payload: AdminPublicationCreateRequest,
@@ -380,7 +398,9 @@ async def create_publication(
     return to_publication_item(publication)
 
 
-# update_publication: função assíncrona; recebe publication_id (str), payload (AdminPublicationUpdateRequest), repo (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna PublicationItem.
+# update_publication: função assíncrona; recebe publication_id (str), payload
+# (AdminPublicationUpdateRequest), repo (Annotated[DatabaseRepository, Depends(get_db_repo)]);
+# retorna PublicationItem.
 @router.patch("/publications/{publication_id}", response_model=PublicationItem)
 async def update_publication(
     publication_id: str,
@@ -397,7 +417,8 @@ async def update_publication(
     return to_publication_item(publication)
 
 
-# delete_publication: função assíncrona; recebe publication_id (str), repo (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna AdminDeleteResponse.
+# delete_publication: função assíncrona; recebe publication_id (str), repo
+# (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna AdminDeleteResponse.
 @router.delete("/publications/{publication_id}", response_model=AdminDeleteResponse)
 async def delete_publication(
     publication_id: str,

@@ -97,7 +97,8 @@ async def test_rate_limit_is_actually_enforced_with_429() -> None:
         await app.state.db.close()
 
 
-# test_hsts_header_present_in_production_and_errors_sanitized: função assíncrona; recebe nenhum; retorna None.
+# test_hsts_header_present_in_production_and_errors_sanitized: função assíncrona; recebe nenhum;
+# retorna None.
 async def test_hsts_header_present_in_production_and_errors_sanitized() -> None:
     settings = Settings(
         app_env="production",
@@ -131,7 +132,8 @@ async def test_hsts_header_present_in_production_and_errors_sanitized() -> None:
         await app.state.db.close()
 
 
-# test_vercel_env_exports_app_with_firebase_settings: função; recebe monkeypatch (não informado); retorna None.
+# test_vercel_env_exports_app_with_firebase_settings: função; recebe monkeypatch (não informado);
+# retorna None.
 def test_vercel_env_exports_app_with_firebase_settings(monkeypatch) -> None:
     monkeypatch.setenv("VERCEL", "1")
     monkeypatch.setenv("APP_ENV", "production")

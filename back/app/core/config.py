@@ -26,7 +26,8 @@ def _clean_env_str(value: object) -> object:
     return cleaned
 
 
-# Classe Settings: representa app_env, app_name, service_name, allowed_origins, allowed_hosts, firebase_project_id, firebase_database_id, firebase_service_account_json, ....
+# Classe Settings: representa app_env, app_name, service_name, allowed_origins, allowed_hosts,
+# firebase_project_id, firebase_database_id, firebase_service_account_json, ....
 class Settings(BaseSettings):
     """Typed application settings loaded from environment variables."""
 

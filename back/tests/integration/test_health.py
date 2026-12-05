@@ -1,6 +1,7 @@
 # Responsabilidade da pasta: contém testes unitários, de integração e de segurança do back-end.
 # Responsabilidade deste arquivo: implementa a parte correspondente de test_health.
-# test_health_endpoint_returns_ok_and_owasp_headers: função assíncrona; recebe api_client (não informado); retorna None.
+# test_health_endpoint_returns_ok_and_owasp_headers: função assíncrona; recebe api_client (não
+# informado); retorna None.
 async def test_health_endpoint_returns_ok_and_owasp_headers(api_client) -> None:
     resp = await api_client.get("/api/v1/health")
     assert resp.status_code == 200
@@ -12,7 +13,8 @@ async def test_health_endpoint_returns_ok_and_owasp_headers(api_client) -> None:
     assert resp.headers["referrer-policy"] == "strict-origin-when-cross-origin"
 
 
-# test_cors_blocks_untrusted_origin: função assíncrona; recebe api_client (não informado); retorna None.
+# test_cors_blocks_untrusted_origin: função assíncrona; recebe api_client (não informado); retorna
+# None.
 async def test_cors_blocks_untrusted_origin(api_client) -> None:
     resp = await api_client.options(
         "/api/v1/health",

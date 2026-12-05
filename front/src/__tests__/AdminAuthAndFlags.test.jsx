@@ -9,7 +9,7 @@ import { AdminAuthProvider, useAdminAuth } from '../context/AdminAuthContext';
 import { FeatureFlagsProvider, useFeatureFlags } from '../context/FeatureFlagsContext';
 import * as api from '../services/api';
 
-// AuthProbe: AuthProbe: realiza a responsabilidade específica definida por sua implementação.
+// AuthProbe: realiza a responsabilidade específica definida por sua implementação.
 function AuthProbe() {
   const { adminKey, isAdmin, setSessionAdminKey, clearAdminSession } = useAdminAuth();
   return (
@@ -26,7 +26,7 @@ function AuthProbe() {
   );
 }
 
-// FlagsProbe: FlagsProbe: realiza a responsabilidade específica definida por sua implementação.
+// FlagsProbe: realiza a responsabilidade específica definida por sua implementação.
 function FlagsProbe() {
   const { flags, loading, source } = useFeatureFlags();
   return (

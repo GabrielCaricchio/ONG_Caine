@@ -51,7 +51,8 @@ class _FakeSnapshot:
 
 # Classe _FakeQuery: representa dados relacionados.
 class _FakeQuery:
-# __init__: função; recebe self (não informado), store (dict[str, dict]), filters (não informado), orders (não informado), limit_val (não informado); retorna None.
+# __init__: função; recebe self (não informado), store (dict[str, dict]), filters (não informado),
+# orders (não informado), limit_val (não informado); retorna None.
     def __init__(self, store: dict[str, dict], filters=None, orders=None, limit_val=None) -> None:
         self._store = store
         self._filters = list(filters or [])
@@ -109,7 +110,8 @@ class _FakeQuery:
 
 # Classe _FakeAggQuery: representa dados relacionados.
 class _FakeAggQuery:
-# __init__: função; recebe self (não informado), docs (list[_FakeSnapshot]), count_alias (str); retorna None.
+# __init__: função; recebe self (não informado), docs (list[_FakeSnapshot]), count_alias (str);
+# retorna None.
     def __init__(self, docs: list[_FakeSnapshot], count_alias: str) -> None:
         self._docs = docs
         self._count_alias = count_alias
@@ -133,7 +135,8 @@ class _FakeAggQuery:
 
 # Classe _FakeDocRef: representa dados relacionados.
 class _FakeDocRef:
-# __init__: função; recebe self (não informado), store (dict[str, dict]), doc_id (str); retorna None.
+# __init__: função; recebe self (não informado), store (dict[str, dict]), doc_id (str); retorna
+# None.
     def __init__(self, store: dict[str, dict], doc_id: str) -> None:
         self._store = store
         self._doc_id = doc_id
@@ -268,7 +271,8 @@ def test_settings_firebase_json_base64_and_invalid_inputs() -> None:
     assert coerce_utc(None) is None
 
 
-# test_production_safety_requires_firebase_project_and_credentials: função; recebe monkeypatch (não informado); retorna None.
+# test_production_safety_requires_firebase_project_and_credentials: função; recebe monkeypatch (não
+# informado); retorna None.
 def test_production_safety_requires_firebase_project_and_credentials(monkeypatch) -> None:
     monkeypatch.delenv("GOOGLE_APPLICATION_CREDENTIALS", raising=False)
     monkeypatch.delenv("FIRESTORE_EMULATOR_HOST", raising=False)
@@ -307,7 +311,8 @@ def test_production_safety_requires_firebase_project_and_credentials(monkeypatch
         ).validate_production_safety()
 
 
-# test_in_memory_repository_covers_crud_seed_and_aggregations: função assíncrona; recebe nenhum; retorna None.
+# test_in_memory_repository_covers_crud_seed_and_aggregations: função assíncrona; recebe nenhum;
+# retorna None.
 async def test_in_memory_repository_covers_crud_seed_and_aggregations() -> None:
     repo = InMemoryRepository()
     await repo.ensure_ready()
@@ -390,7 +395,8 @@ async def test_in_memory_repository_covers_crud_seed_and_aggregations() -> None:
     assert await repo.update_project("missing", {"title": "x"}) is None
 
 
-# test_firestore_repository_full_crud_seed_and_emulator_paths: função assíncrona; recebe monkeypatch (não informado); retorna None.
+# test_firestore_repository_full_crud_seed_and_emulator_paths: função assíncrona; recebe monkeypatch
+# (não informado); retorna None.
 async def test_firestore_repository_full_crud_seed_and_emulator_paths(monkeypatch) -> None:
     sa_json = _dummy_sa_json("ong-caine-prod")
     cfg = Settings(

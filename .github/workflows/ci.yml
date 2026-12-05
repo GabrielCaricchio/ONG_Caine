@@ -69,6 +69,8 @@ jobs:
         run: npm run lint
       - name: Run Vitest + Axe A11y suite
         run: npm test
+      - name: Enforce frontend test coverage
+        run: npm run test:coverage
       - name: Build production bundle
         run: npm run build
 

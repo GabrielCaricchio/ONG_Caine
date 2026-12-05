@@ -47,7 +47,8 @@ class StaticPixBrCodeProvider:
         self._merchant_name = _ascii_upper(merchant_name or "ONG CAINE", 25) or "ONG CAINE"
         self._merchant_city = _ascii_upper(merchant_city or "RECIFE", 15) or "RECIFE"
 
-# create_pix_charge: função; recebe self (não informado), request (PixChargeRequest); retorna PixChargeResult.
+# create_pix_charge: função; recebe self (não informado), request (PixChargeRequest); retorna
+# PixChargeResult.
     def create_pix_charge(self, request: PixChargeRequest) -> PixChargeResult:
         if not self._pix_key:
             raise ValueError("PIX_KEY nao configurada no ambiente.")
@@ -79,7 +80,8 @@ class StaticPixBrCodeProvider:
             expires_at=datetime.now(UTC) + timedelta(hours=24),
         )
 
-# verify_webhook: função; recebe self (não informado), payload (bytes), signature (str); retorna VerifiedWebhookEvent.
+# verify_webhook: função; recebe self (não informado), payload (bytes), signature (str); retorna
+# VerifiedWebhookEvent.
     def verify_webhook(self, payload: bytes, signature: str) -> VerifiedWebhookEvent:
         raise ValueError("Static Pix BR Code nao utiliza webhooks.")
 

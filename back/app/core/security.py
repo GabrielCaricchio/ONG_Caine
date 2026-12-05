@@ -52,7 +52,8 @@ def mask_document(digits: str) -> str:
     return f"***.***.***-{clean[-2:]}"
 
 
-# require_admin_key: função; recebe request (Request), x_admin_key (Annotated[str | None, Header(alias='X-Admin-Key')]); retorna None.
+# require_admin_key: função; recebe request (Request), x_admin_key (Annotated[str | None,
+# Header(alias='X-Admin-Key')]); retorna None.
 def require_admin_key(
     request: Request,
     x_admin_key: Annotated[str | None, Header(alias="X-Admin-Key")] = None,
@@ -74,7 +75,8 @@ class RequestSizeLimitMiddleware(BaseHTTPMiddleware):
         super().__init__(app)
         self._max_bytes = max_bytes
 
-# dispatch: função assíncrona; recebe self (não informado), request (Request), call_next (Callable[[Request], Awaitable[Response]]); retorna Response.
+# dispatch: função assíncrona; recebe self (não informado), request (Request), call_next
+# (Callable[[Request], Awaitable[Response]]); retorna Response.
     async def dispatch(
         self,
         request: Request,
@@ -111,7 +113,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self._limiter = FixedWindowRateLimiter(self._storage)
         self._default_rule: RateLimitItem = parse_rate_limit(default_limit)
 
-# dispatch: função assíncrona; recebe self (não informado), request (Request), call_next (Callable[[Request], Awaitable[Response]]); retorna Response.
+# dispatch: função assíncrona; recebe self (não informado), request (Request), call_next
+# (Callable[[Request], Awaitable[Response]]); retorna Response.
     async def dispatch(
         self,
         request: Request,
@@ -137,7 +140,8 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         super().__init__(app)
         self._is_production = is_production
 
-# dispatch: função assíncrona; recebe self (não informado), request (Request), call_next (Callable[[Request], Awaitable[Response]]); retorna Response.
+# dispatch: função assíncrona; recebe self (não informado), request (Request), call_next
+# (Callable[[Request], Awaitable[Response]]); retorna Response.
     async def dispatch(
         self,
         request: Request,

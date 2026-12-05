@@ -13,7 +13,7 @@ const AdminAuthContext = createContext({
 /**
  * In-memory administrative session provider (never persisted to Web Storage).
  */
-// AdminAuthProvider: AdminAuthProvider: realiza a responsabilidade específica definida por sua implementação.
+// AdminAuthProvider: realiza a responsabilidade específica definida por sua implementação.
 export function AdminAuthProvider({ children }) {
   const [adminKey, setAdminKey] = useState('');
 
@@ -39,8 +39,8 @@ export function AdminAuthProvider({ children }) {
   return <AdminAuthContext.Provider value={value}>{children}</AdminAuthContext.Provider>;
 }
 
+// useAdminAuth: realiza a responsabilidade específica definida por sua implementação.
 // eslint-disable-next-line react-refresh/only-export-components
-// useAdminAuth: useAdminAuth: realiza a responsabilidade específica definida por sua implementação.
 export function useAdminAuth() {
   return useContext(AdminAuthContext);
 }

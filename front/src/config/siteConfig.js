@@ -48,7 +48,7 @@ export const CONTACT = {
   email: '',
 };
 
-// getWhatsappUrl: getWhatsappUrl: realiza a responsabilidade específica definida por sua implementação.
+// getWhatsappUrl: realiza a responsabilidade específica definida por sua implementação.
 export function getWhatsappUrl(override = '') {
   if (override) return override;
   const digits = SOCIAL.whatsapp.replace(/\D/g, '');

@@ -15,7 +15,7 @@ import {
 import { formatPublicationDate, isSafeHttpsUrl } from '../utils/formatters';
 import '../styles/pages.css';
 
-// Publicacoes: Publicacoes: realiza a responsabilidade específica definida por sua implementação.
+// Publicacoes: realiza a responsabilidade específica definida por sua implementação.
 export default function Publicacoes() {
   const { t, language } = usePreferences();
   const { adminKey, isAdmin } = useAdminAuth();
@@ -49,7 +49,7 @@ export default function Publicacoes() {
     };
   }, [isAdmin, adminKey, copy.loadError]);
 
-// handleSave: handleSave: realiza a responsabilidade específica definida por sua implementação.
+// handleSave: realiza a responsabilidade específica definida por sua implementação.
   const handleSave = async (payload) => {
     setBusy(true);
     setActionError('');
@@ -73,7 +73,7 @@ export default function Publicacoes() {
     }
   };
 
-// handleTogglePublish: handleTogglePublish: realiza a responsabilidade específica definida por sua implementação.
+// handleTogglePublish: realiza a responsabilidade específica definida por sua implementação.
   const handleTogglePublish = async (publication) => {
     setBusy(true);
     setActionError('');
@@ -93,7 +93,7 @@ export default function Publicacoes() {
     }
   };
 
-// handleDelete: handleDelete: realiza a responsabilidade específica definida por sua implementação.
+// handleDelete: realiza a responsabilidade específica definida por sua implementação.
   const handleDelete = async (publicationId) => {
     setBusy(true);
     setActionError('');

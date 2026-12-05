@@ -13,7 +13,8 @@ router = APIRouter(prefix="/org", tags=["org"])
 _DIGITS_RE = re.compile(r"\D+")
 
 
-# Classe OrgInfoResponse: representa name, tagline, slogan, location, instagram_url, whatsapp_url, facebook_url, public_email, ....
+# Classe OrgInfoResponse: representa name, tagline, slogan, location, instagram_url, whatsapp_url,
+# facebook_url, public_email, ....
 class OrgInfoResponse(BaseModel):
     name: str
     tagline: str

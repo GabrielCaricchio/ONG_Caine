@@ -33,7 +33,8 @@ def _mask_contact(raw: str) -> str:
     return f"{'*' * (len(clean) - 4)}{clean[-4:]}"
 
 
-# Classe CreateContactRequest: representa category, sender_name, sender_contact, message, lgpd_consent.
+# Classe CreateContactRequest: representa category, sender_name, sender_contact, message,
+# lgpd_consent.
 class CreateContactRequest(BaseModel):
     category: Literal["alimentos", "voluntariado", "duvidas"]
     sender_name: str = Field(min_length=2, max_length=120)
@@ -58,7 +59,8 @@ class ContactResponse(BaseModel):
     notification_sent: bool = False
 
 
-# submit_contact: função assíncrona; recebe payload (CreateContactRequest), request (Request), repo (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna ContactResponse.
+# submit_contact: função assíncrona; recebe payload (CreateContactRequest), request (Request), repo
+# (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna ContactResponse.
 @router.post("", response_model=ContactResponse, status_code=status.HTTP_201_CREATED)
 async def submit_contact(
     payload: CreateContactRequest,

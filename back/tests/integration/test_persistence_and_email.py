@@ -56,7 +56,8 @@ async def test_ensure_ready_seeds_projects_once() -> None:
     assert len(await repo.list_projects(only_active=False)) == 0
 
 
-# test_asaas_pix_includes_external_reference_and_retrieves_status: função; recebe nenhum; retorna None.
+# test_asaas_pix_includes_external_reference_and_retrieves_status: função; recebe nenhum; retorna
+# None.
 def test_asaas_pix_includes_external_reference_and_retrieves_status() -> None:
     req = httpx.Request("GET", "https://api.asaas.com/v3/mock")
     mock_client = MagicMock(spec=httpx.Client)
@@ -95,7 +96,8 @@ def test_asaas_pix_includes_external_reference_and_retrieves_status() -> None:
     assert static_provider.get_payment_status("static_1") == "pending"
 
 
-# test_health_reports_firestore_database_and_payment_provider: função assíncrona; recebe nenhum; retorna None.
+# test_health_reports_firestore_database_and_payment_provider: função assíncrona; recebe nenhum;
+# retorna None.
 async def test_health_reports_firestore_database_and_payment_provider() -> None:
     settings = Settings(
         app_env="test",
@@ -117,7 +119,8 @@ async def test_health_reports_firestore_database_and_payment_provider() -> None:
         await app.state.db.close()
 
 
-# test_donation_fallback_flags_and_status_reconciliation: função assíncrona; recebe nenhum; retorna None.
+# test_donation_fallback_flags_and_status_reconciliation: função assíncrona; recebe nenhum; retorna
+# None.
 async def test_donation_fallback_flags_and_status_reconciliation() -> None:
     settings = Settings(
         app_env="test",
@@ -132,11 +135,13 @@ async def test_donation_fallback_flags_and_status_reconciliation() -> None:
 
 # Classe FailingAsaasGateway: representa dados relacionados.
     class FailingAsaasGateway:
-# create_pix_charge: função; recebe self (não informado), req (não informado); retorna não especificado explicitamente.
+# create_pix_charge: função; recebe self (não informado), req (não informado); retorna não
+# especificado explicitamente.
         def create_pix_charge(self, req):
             raise AsaasApiError("Asaas timeout")
 
-# verify_webhook: função; recebe self (não informado), payload (não informado), signature (não informado); retorna não especificado explicitamente.
+# verify_webhook: função; recebe self (não informado), payload (não informado), signature (não
+# informado); retorna não especificado explicitamente.
         def verify_webhook(self, payload, signature):
             raise ValueError("not used")
 
@@ -146,11 +151,13 @@ async def test_donation_fallback_flags_and_status_reconciliation() -> None:
 
 # Classe ReconcilingGateway: representa dados relacionados.
     class ReconcilingGateway:
-# create_pix_charge: função; recebe self (não informado), req (não informado); retorna não especificado explicitamente.
+# create_pix_charge: função; recebe self (não informado), req (não informado); retorna não
+# especificado explicitamente.
         def create_pix_charge(self, req):
             raise NotImplementedError
 
-# verify_webhook: função; recebe self (não informado), payload (não informado), signature (não informado); retorna não especificado explicitamente.
+# verify_webhook: função; recebe self (não informado), payload (não informado), signature (não
+# informado); retorna não especificado explicitamente.
         def verify_webhook(self, payload, signature):
             raise NotImplementedError
 
@@ -203,7 +210,8 @@ async def test_donation_fallback_flags_and_status_reconciliation() -> None:
         await app.state.db.close()
 
 
-# test_email_notifier_resend_escapes_html_and_contact_handles_failure: função assíncrona; recebe nenhum; retorna None.
+# test_email_notifier_resend_escapes_html_and_contact_handles_failure: função assíncrona; recebe
+# nenhum; retorna None.
 async def test_email_notifier_resend_escapes_html_and_contact_handles_failure() -> None:
     cfg = Settings(
         email_provider="none",

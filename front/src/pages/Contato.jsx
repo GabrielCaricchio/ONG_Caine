@@ -13,7 +13,7 @@ import { usePreferences } from '../hooks/usePreferences';
 import { fetchOrgInfo, getTranslatedApiError, submitContactMessage } from '../services/api';
 import '../styles/contato.css';
 
-// Contato: Contato: realiza a responsabilidade específica definida por sua implementação.
+// Contato: realiza a responsabilidade específica definida por sua implementação.
 export default function Contato() {
   const { t } = usePreferences();
   const copy = t.contato;

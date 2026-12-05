@@ -1,7 +1,7 @@
 // Responsabilidade da pasta: oferece funções auxiliares de formato e transformação.
 // Responsabilidade deste arquivo: implementa o comportamento relacionado a formatters.
 
-// formatCpfInput: formatCpfInput: realiza a responsabilidade específica definida por sua implementação.
+// formatCpfInput: realiza a responsabilidade específica definida por sua implementação.
 export function formatCpfInput(rawValue) {
   const digits = String(rawValue || '').replace(/\D/g, '').slice(0, 11);
   if (digits.length <= 3) return digits;
@@ -10,12 +10,12 @@ export function formatCpfInput(rawValue) {
   return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
 }
 
-// extractCpfDigits: extractCpfDigits: realiza a responsabilidade específica definida por sua implementação.
+// extractCpfDigits: realiza a responsabilidade específica definida por sua implementação.
 export function extractCpfDigits(formattedCpf) {
   return String(formattedCpf || '').replace(/\D/g, '').slice(0, 11);
 }
 
-// isValidCpfDigits: isValidCpfDigits: realiza a responsabilidade específica definida por sua implementação.
+// isValidCpfDigits: realiza a responsabilidade específica definida por sua implementação.
 export function isValidCpfDigits(digits) {
   if (!/^\d{11}$/.test(digits)) return false;
   if (new Set(digits).size === 1) return false;
@@ -33,7 +33,7 @@ export function isValidCpfDigits(digits) {
   return true;
 }
 
-// copyTextToClipboard: copyTextToClipboard: realiza a responsabilidade específica definida por sua implementação.
+// copyTextToClipboard: realiza a responsabilidade específica definida por sua implementação.
 export async function copyTextToClipboard(text) {
   if (!text) return false;
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -62,7 +62,7 @@ export async function copyTextToClipboard(text) {
   return copied;
 }
 
-// isSafeHttpsUrl: isSafeHttpsUrl: realiza a responsabilidade específica definida por sua implementação.
+// isSafeHttpsUrl: realiza a responsabilidade específica definida por sua implementação.
 export function isSafeHttpsUrl(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return false;
   try {
@@ -73,7 +73,7 @@ export function isSafeHttpsUrl(rawUrl) {
   }
 }
 
-// formatPublicationDate: formatPublicationDate: realiza a responsabilidade específica definida por sua implementação.
+// formatPublicationDate: realiza a responsabilidade específica definida por sua implementação.
 export function formatPublicationDate(isoString, language = 'pt-BR') {
   if (!isoString) return '';
   const date = new Date(isoString);

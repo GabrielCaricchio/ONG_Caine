@@ -14,7 +14,8 @@ from app.db.repository import DatabaseRepository, get_db_repo
 router = APIRouter(prefix="/publications", tags=["publications"])
 
 
-# Classe PublicationItem: representa id, title, category, summary, content, cover_image_url, is_published, published_at, ....
+# Classe PublicationItem: representa id, title, category, summary, content, cover_image_url,
+# is_published, published_at, ....
 class PublicationItem(BaseModel):
     id: str
     title: str
@@ -49,7 +50,8 @@ def to_publication_item(row: PublicationRecord) -> PublicationItem:
     )
 
 
-# list_public_publications: função assíncrona; recebe repo (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna PublicPublicationsResponse.
+# list_public_publications: função assíncrona; recebe repo (Annotated[DatabaseRepository,
+# Depends(get_db_repo)]); retorna PublicPublicationsResponse.
 @router.get("", response_model=PublicPublicationsResponse)
 async def list_public_publications(
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],

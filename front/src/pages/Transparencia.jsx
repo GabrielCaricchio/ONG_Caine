@@ -7,7 +7,7 @@ import { usePreferences } from '../hooks/usePreferences';
 import { fetchTransparencySummary } from '../services/api';
 import '../styles/pages.css';
 
-// formatBrl: formatBrl: realiza a responsabilidade específica definida por sua implementação.
+// formatBrl: realiza a responsabilidade específica definida por sua implementação.
 function formatBrl(cents) {
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
@@ -15,7 +15,7 @@ function formatBrl(cents) {
   }).format((cents || 0) / 100);
 }
 
-// Transparencia: Transparencia: realiza a responsabilidade específica definida por sua implementação.
+// Transparencia: realiza a responsabilidade específica definida por sua implementação.
 export default function Transparencia() {
   const { t } = usePreferences();
   const copy = t.transparencia;

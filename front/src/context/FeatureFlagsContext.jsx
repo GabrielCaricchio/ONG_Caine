@@ -13,7 +13,7 @@ const FeatureFlagsContext = createContext({
 /**
  * Provides runtime feature flags from /api/flags with safe defaults.
  */
-// FeatureFlagsProvider: FeatureFlagsProvider: realiza a responsabilidade específica definida por sua implementação.
+// FeatureFlagsProvider: realiza a responsabilidade específica definida por sua implementação.
 export function FeatureFlagsProvider({ children }) {
   const [flags, setFlags] = useState(DEFAULT_FEATURE_FLAGS);
   const [source, setSource] = useState('fallback');
@@ -47,8 +47,8 @@ export function FeatureFlagsProvider({ children }) {
   return <FeatureFlagsContext.Provider value={value}>{children}</FeatureFlagsContext.Provider>;
 }
 
+// useFeatureFlags: realiza a responsabilidade específica definida por sua implementação.
 // eslint-disable-next-line react-refresh/only-export-components
-// useFeatureFlags: useFeatureFlags: realiza a responsabilidade específica definida por sua implementação.
 export function useFeatureFlags() {
   return useContext(FeatureFlagsContext);
 }

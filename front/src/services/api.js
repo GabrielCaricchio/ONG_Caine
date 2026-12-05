@@ -223,7 +223,7 @@ export function fetchPublicPublications() {
   return requestJson('/api/v1/publications', undefined, 'Erro ao carregar publicações.');
 }
 
-// fetchAdminSystemStatus: fetchAdminSystemStatus: realiza a responsabilidade específica definida por sua implementação.
+// fetchAdminSystemStatus: realiza a responsabilidade específica definida por sua implementação.
 export function fetchAdminSystemStatus(adminKey) {
   return adminRequest(
     '/api/v1/admin/system-status',
@@ -233,17 +233,17 @@ export function fetchAdminSystemStatus(adminKey) {
   );
 }
 
-// fetchAdminMessages: fetchAdminMessages: realiza a responsabilidade específica definida por sua implementação.
+// fetchAdminMessages: realiza a responsabilidade específica definida por sua implementação.
 export function fetchAdminMessages(adminKey) {
   return adminRequest('/api/v1/admin/messages', adminKey, {}, 'Falha ao carregar mensagens.');
 }
 
-// fetchAdminDonations: fetchAdminDonations: realiza a responsabilidade específica definida por sua implementação.
+// fetchAdminDonations: realiza a responsabilidade específica definida por sua implementação.
 export function fetchAdminDonations(adminKey) {
   return adminRequest('/api/v1/admin/donations', adminKey, {}, 'Falha ao carregar doações.');
 }
 
-// confirmStaticPixDonation: confirmStaticPixDonation: realiza a responsabilidade específica definida por sua implementação.
+// confirmStaticPixDonation: realiza a responsabilidade específica definida por sua implementação.
 export function confirmStaticPixDonation(donationId, adminKey) {
   return adminRequest(
     `/api/v1/admin/donations/${donationId}/confirm`,
@@ -253,7 +253,7 @@ export function confirmStaticPixDonation(donationId, adminKey) {
   );
 }
 
-// rejectStaticPixDonation: rejectStaticPixDonation: realiza a responsabilidade específica definida por sua implementação.
+// rejectStaticPixDonation: realiza a responsabilidade específica definida por sua implementação.
 export function rejectStaticPixDonation(donationId, adminKey) {
   return adminRequest(
     `/api/v1/admin/donations/${donationId}/reject`,
@@ -263,7 +263,7 @@ export function rejectStaticPixDonation(donationId, adminKey) {
   );
 }
 
-// syncAsaasDonation: syncAsaasDonation: realiza a responsabilidade específica definida por sua implementação.
+// syncAsaasDonation: realiza a responsabilidade específica definida por sua implementação.
 export function syncAsaasDonation(donationId, adminKey) {
   return adminRequest(
     `/api/v1/admin/donations/${donationId}/sync`,
@@ -273,12 +273,12 @@ export function syncAsaasDonation(donationId, adminKey) {
   );
 }
 
-// fetchAdminProjects: fetchAdminProjects: realiza a responsabilidade específica definida por sua implementação.
+// fetchAdminProjects: realiza a responsabilidade específica definida por sua implementação.
 export function fetchAdminProjects(adminKey) {
   return adminRequest('/api/v1/admin/projects', adminKey, {}, 'Falha ao carregar projetos.');
 }
 
-// createAdminProject: createAdminProject: realiza a responsabilidade específica definida por sua implementação.
+// createAdminProject: realiza a responsabilidade específica definida por sua implementação.
 export function createAdminProject(payload, adminKey) {
   return adminRequest(
     '/api/v1/admin/projects',
@@ -288,7 +288,7 @@ export function createAdminProject(payload, adminKey) {
   );
 }
 
-// updateAdminProject: updateAdminProject: realiza a responsabilidade específica definida por sua implementação.
+// updateAdminProject: realiza a responsabilidade específica definida por sua implementação.
 export function updateAdminProject(id, payload, adminKey) {
   return adminRequest(
     `/api/v1/admin/projects/${id}`,
@@ -298,7 +298,7 @@ export function updateAdminProject(id, payload, adminKey) {
   );
 }
 
-// deleteAdminProject: deleteAdminProject: realiza a responsabilidade específica definida por sua implementação.
+// deleteAdminProject: realiza a responsabilidade específica definida por sua implementação.
 export function deleteAdminProject(id, adminKey) {
   return adminRequest(
     `/api/v1/admin/projects/${id}`,
@@ -308,7 +308,7 @@ export function deleteAdminProject(id, adminKey) {
   );
 }
 
-// fetchAdminPublications: fetchAdminPublications: realiza a responsabilidade específica definida por sua implementação.
+// fetchAdminPublications: realiza a responsabilidade específica definida por sua implementação.
 export function fetchAdminPublications(adminKey) {
   return adminRequest(
     '/api/v1/admin/publications',
@@ -318,7 +318,7 @@ export function fetchAdminPublications(adminKey) {
   );
 }
 
-// createAdminPublication: createAdminPublication: realiza a responsabilidade específica definida por sua implementação.
+// createAdminPublication: realiza a responsabilidade específica definida por sua implementação.
 export function createAdminPublication(payload, adminKey) {
   return adminRequest(
     '/api/v1/admin/publications',
@@ -328,7 +328,7 @@ export function createAdminPublication(payload, adminKey) {
   );
 }
 
-// updateAdminPublication: updateAdminPublication: realiza a responsabilidade específica definida por sua implementação.
+// updateAdminPublication: realiza a responsabilidade específica definida por sua implementação.
 export function updateAdminPublication(id, payload, adminKey) {
   return adminRequest(
     `/api/v1/admin/publications/${id}`,
@@ -338,7 +338,7 @@ export function updateAdminPublication(id, payload, adminKey) {
   );
 }
 
-// deleteAdminPublication: deleteAdminPublication: realiza a responsabilidade específica definida por sua implementação.
+// deleteAdminPublication: realiza a responsabilidade específica definida por sua implementação.
 export function deleteAdminPublication(id, adminKey) {
   return adminRequest(
     `/api/v1/admin/publications/${id}`,

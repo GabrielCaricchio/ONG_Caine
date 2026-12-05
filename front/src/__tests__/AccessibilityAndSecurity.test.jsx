@@ -14,7 +14,7 @@ import SocialCard from '../components/SocialCard';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const stylesDir = path.resolve(__dirname, '../styles');
 
-// relativeLuminance: relativeLuminance: realiza a responsabilidade específica definida por sua implementação.
+// relativeLuminance: realiza a responsabilidade específica definida por sua implementação.
 function relativeLuminance(hex) {
   const clean = hex.replace('#', '');
   const nums = [0, 2, 4].map((idx) => {
@@ -24,7 +24,7 @@ function relativeLuminance(hex) {
   return 0.2126 * nums[0] + 0.7152 * nums[1] + 0.0722 * nums[2];
 }
 
-// contrastRatio: contrastRatio: realiza a responsabilidade específica definida por sua implementação.
+// contrastRatio: realiza a responsabilidade específica definida por sua implementação.
 function contrastRatio(hexA, hexB) {
   const l1 = relativeLuminance(hexA);
   const l2 = relativeLuminance(hexB);

@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: contém uma parte organizada do projeto e seus arquivos relacionados.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a eslint.config.
+
 import js from '@eslint/js'
 import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'

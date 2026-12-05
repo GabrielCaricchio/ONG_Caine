@@ -1,7 +1,11 @@
+// Responsabilidade da pasta: define componentes React reutilizáveis da interface.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a Footer.
+
 import { CONTACT, ROUTES, SOCIAL, getWhatsappUrl } from '../config/siteConfig';
 import { usePreferences } from '../hooks/usePreferences';
 import '../styles/footer.css';
 
+// Footer: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 export default function Footer() {
   const { t } = usePreferences();
   const whatsappUrl = getWhatsappUrl();

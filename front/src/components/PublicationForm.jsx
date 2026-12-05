@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: define componentes React reutilizáveis da interface.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a PublicationForm.
+
 import { useState } from 'react';
 import { isSafeHttpsUrl } from '../utils/formatters';
 
@@ -10,6 +13,7 @@ const EMPTY_FORM = {
   is_published: true,
 };
 
+// buildInitialState: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 function buildInitialState(initialPublication) {
   if (!initialPublication) return EMPTY_FORM;
   return {
@@ -26,6 +30,7 @@ function buildInitialState(initialPublication) {
  * Accessible form for creating or editing an NGO publication.
  * Pass key={initialPublication?.id || 'new'} when switching between publications.
  */
+// PublicationForm: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 export default function PublicationForm({
   initialPublication,
   onSave,
@@ -37,6 +42,7 @@ export default function PublicationForm({
   const [form, setForm] = useState(() => buildInitialState(initialPublication));
   const [formError, setFormError] = useState('');
 
+// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleSubmit = async (event) => {
     event.preventDefault();
     setFormError('');

@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: contém testes de componentes, acessibilidade e integração do front-end.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a EquipeExpanded.test.
+
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
@@ -9,6 +12,7 @@ afterEach(() => {
   window.location.hash = '#/';
 });
 
+// createAdminFetchMock: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 function createAdminFetchMock(overrides = {}) {
   let projectsDb = overrides.projects || [
     {

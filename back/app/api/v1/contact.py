@@ -1,3 +1,5 @@
+# Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe respostas.
+# Responsabilidade deste arquivo: implementa a parte correspondente de contact.
 from __future__ import annotations
 
 from typing import Annotated, Literal
@@ -14,10 +16,12 @@ from app.providers.email_notifier import ConfiguredEmailNotifier, EmailNotifier
 router = APIRouter(prefix="/contact", tags=["contact"])
 
 
+# get_email_notifier: recebe settings: Settings; executa a responsabilidade descrita pelo nome e retorna EmailNotifier.
 def get_email_notifier(settings: Settings) -> EmailNotifier:
     return ConfiguredEmailNotifier(settings)
 
 
+# _mask_contact: recebe raw: str; executa a responsabilidade descrita pelo nome e retorna str.
 def _mask_contact(raw: str) -> str:
     clean = raw.strip()
     if "@" in clean:
@@ -29,6 +33,7 @@ def _mask_contact(raw: str) -> str:
     return f"{'*' * (len(clean) - 4)}{clean[-4:]}"
 
 
+# CreateContactRequest: organiza dados e comportamentos relacionados.
 class CreateContactRequest(BaseModel):
     category: Literal["alimentos", "voluntariado", "duvidas"]
     sender_name: str = Field(min_length=2, max_length=120)
@@ -38,12 +43,14 @@ class CreateContactRequest(BaseModel):
 
     @field_validator("lgpd_consent")
     @classmethod
+# must_consent: recebe cls: valor não anotado, value: bool; executa a responsabilidade descrita pelo nome e retorna bool.
     def must_consent(cls, value: bool) -> bool:
         if not value:
             raise ValueError("Consentimento LGPD obrigatorio.")
         return value
 
 
+# ContactResponse: organiza dados e comportamentos relacionados.
 class ContactResponse(BaseModel):
     message_id: str
     category: str
@@ -52,6 +59,7 @@ class ContactResponse(BaseModel):
 
 
 @router.post("", response_model=ContactResponse, status_code=status.HTTP_201_CREATED)
+# submit_contact: recebe payload: CreateContactRequest, request: Request, repo: Annotated[DatabaseRepository, Depends(get_db_repo)]; executa a responsabilidade descrita pelo nome e retorna ContactResponse.
 async def submit_contact(
     payload: CreateContactRequest,
     request: Request,

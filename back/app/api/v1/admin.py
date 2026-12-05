@@ -1,3 +1,5 @@
+# Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe respostas.
+# Responsabilidade deste arquivo: implementa a parte correspondente de admin.
 from __future__ import annotations
 
 import logging
@@ -33,10 +35,12 @@ router = APIRouter(
 _SYNCABLE_STATUSES = {"succeeded", "failed", "expired"}
 
 
+# get_payment_gateway: recebe settings: Settings; executa a responsabilidade descrita pelo nome e retorna PaymentGateway.
 def get_payment_gateway(settings: Settings) -> PaymentGateway:
     return build_payment_gateway(settings)
 
 
+# _validate_https_image_url: recebe value: str | None; executa a responsabilidade descrita pelo nome e retorna str | None.
 def _validate_https_image_url(value: str | None) -> str | None:
     if value is None:
         return None
@@ -48,6 +52,7 @@ def _validate_https_image_url(value: str | None) -> str | None:
     return cleaned
 
 
+# AdminMessageItem: organiza dados e comportamentos relacionados.
 class AdminMessageItem(BaseModel):
     id: str
     category: str
@@ -58,10 +63,12 @@ class AdminMessageItem(BaseModel):
     created_at: datetime
 
 
+# AdminMessagesResponse: organiza dados e comportamentos relacionados.
 class AdminMessagesResponse(BaseModel):
     items: list[AdminMessageItem]
 
 
+# AdminDonationItem: organiza dados e comportamentos relacionados.
 class AdminDonationItem(BaseModel):
     id: str
     amount_cents: int
@@ -73,15 +80,18 @@ class AdminDonationItem(BaseModel):
     created_at: datetime
 
 
+# AdminDonationsResponse: organiza dados e comportamentos relacionados.
 class AdminDonationsResponse(BaseModel):
     items: list[AdminDonationItem]
 
 
+# AdminDonationActionResponse: organiza dados e comportamentos relacionados.
 class AdminDonationActionResponse(BaseModel):
     donation_id: str
     status: str
 
 
+# AdminSystemStatusResponse: organiza dados e comportamentos relacionados.
 class AdminSystemStatusResponse(BaseModel):
     database_mode: str
     payment_provider: str
@@ -90,11 +100,13 @@ class AdminSystemStatusResponse(BaseModel):
     email_configured: bool
 
 
+# AdminDeleteResponse: organiza dados e comportamentos relacionados.
 class AdminDeleteResponse(BaseModel):
     deleted: bool
     id: str
 
 
+# AdminProjectCreateRequest: organiza dados e comportamentos relacionados.
 class AdminProjectCreateRequest(BaseModel):
     title: str = Field(min_length=2, max_length=160)
     tag: str = Field(min_length=2, max_length=80)
@@ -103,6 +115,7 @@ class AdminProjectCreateRequest(BaseModel):
     display_order: int = Field(default=0, ge=0, le=1000)
 
 
+# AdminProjectUpdateRequest: organiza dados e comportamentos relacionados.
 class AdminProjectUpdateRequest(BaseModel):
     title: str | None = Field(default=None, min_length=2, max_length=160)
     tag: str | None = Field(default=None, min_length=2, max_length=80)
@@ -111,6 +124,7 @@ class AdminProjectUpdateRequest(BaseModel):
     display_order: int | None = Field(default=None, ge=0, le=1000)
 
 
+# AdminPublicationCreateRequest: organiza dados e comportamentos relacionados.
 class AdminPublicationCreateRequest(BaseModel):
     title: str = Field(min_length=2, max_length=180)
     category: str = Field(min_length=2, max_length=60)
@@ -121,10 +135,12 @@ class AdminPublicationCreateRequest(BaseModel):
 
     @field_validator("cover_image_url")
     @classmethod
+# check_cover_image_url: recebe cls: valor não anotado, value: str | None; executa a responsabilidade descrita pelo nome e retorna str | None.
     def check_cover_image_url(cls, value: str | None) -> str | None:
         return _validate_https_image_url(value)
 
 
+# AdminPublicationUpdateRequest: organiza dados e comportamentos relacionados.
 class AdminPublicationUpdateRequest(BaseModel):
     title: str | None = Field(default=None, min_length=2, max_length=180)
     category: str | None = Field(default=None, min_length=2, max_length=60)
@@ -135,11 +151,13 @@ class AdminPublicationUpdateRequest(BaseModel):
 
     @field_validator("cover_image_url")
     @classmethod
+# check_cover_image_url: recebe cls: valor não anotado, value: str | None; executa a responsabilidade descrita pelo nome e retorna str | None.
     def check_cover_image_url(cls, value: str | None) -> str | None:
         return _validate_https_image_url(value)
 
 
 @router.get("/system-status", response_model=AdminSystemStatusResponse)
+# get_system_status: recebe request: Request; executa a responsabilidade descrita pelo nome e retorna AdminSystemStatusResponse.
 async def get_system_status(request: Request) -> AdminSystemStatusResponse:
     settings: Settings = request.app.state.settings
     return AdminSystemStatusResponse(
@@ -154,6 +172,7 @@ async def get_system_status(request: Request) -> AdminSystemStatusResponse:
 
 
 @router.get("/messages", response_model=AdminMessagesResponse)
+# list_contact_messages: recebe repo: Annotated[DatabaseRepository, Depends(get_db_repo)], limit: Annotated[int, Query(ge=1, le=100)]; executa a responsabilidade descrita pelo nome e retorna AdminMessagesResponse.
 async def list_contact_messages(
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
@@ -176,6 +195,7 @@ async def list_contact_messages(
 
 
 @router.get("/donations", response_model=AdminDonationsResponse)
+# list_donations: recebe repo: Annotated[DatabaseRepository, Depends(get_db_repo)], limit: Annotated[int, Query(ge=1, le=100)]; executa a responsabilidade descrita pelo nome e retorna AdminDonationsResponse.
 async def list_donations(
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
@@ -199,6 +219,7 @@ async def list_donations(
 
 
 @router.patch("/donations/{donation_id}/confirm", response_model=AdminDonationActionResponse)
+# confirm_static_pix_donation: recebe donation_id: str, repo: Annotated[DatabaseRepository, Depends(get_db_repo)]; executa a responsabilidade descrita pelo nome e retorna AdminDonationActionResponse.
 async def confirm_static_pix_donation(
     donation_id: str,
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
@@ -217,6 +238,7 @@ async def confirm_static_pix_donation(
 
 
 @router.patch("/donations/{donation_id}/reject", response_model=AdminDonationActionResponse)
+# reject_static_pix_donation: recebe donation_id: str, repo: Annotated[DatabaseRepository, Depends(get_db_repo)]; executa a responsabilidade descrita pelo nome e retorna AdminDonationActionResponse.
 async def reject_static_pix_donation(
     donation_id: str,
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
@@ -240,6 +262,7 @@ async def reject_static_pix_donation(
 
 
 @router.post("/donations/{donation_id}/sync", response_model=AdminDonationActionResponse)
+# sync_asaas_donation: recebe donation_id: str, request: Request, repo: Annotated[DatabaseRepository, Depends(get_db_repo)]; executa a responsabilidade descrita pelo nome e retorna AdminDonationActionResponse.
 async def sync_asaas_donation(
     donation_id: str,
     request: Request,
@@ -273,6 +296,7 @@ async def sync_asaas_donation(
 
 
 @router.get("/projects", response_model=PublicProjectsResponse)
+# list_admin_projects: recebe repo: Annotated[DatabaseRepository, Depends(get_db_repo)]; executa a responsabilidade descrita pelo nome e retorna PublicProjectsResponse.
 async def list_admin_projects(
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
 ) -> PublicProjectsResponse:
@@ -281,6 +305,7 @@ async def list_admin_projects(
 
 
 @router.post("/projects", response_model=ProjectItem, status_code=status.HTTP_201_CREATED)
+# create_project: recebe payload: AdminProjectCreateRequest, repo: Annotated[DatabaseRepository, Depends(get_db_repo)]; executa a responsabilidade descrita pelo nome e retorna ProjectItem.
 async def create_project(
     payload: AdminProjectCreateRequest,
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
@@ -298,6 +323,7 @@ async def create_project(
 
 
 @router.patch("/projects/{project_id}", response_model=ProjectItem)
+# update_project: recebe project_id: str, payload: AdminProjectUpdateRequest, repo: Annotated[DatabaseRepository, Depends(get_db_repo)]; executa a responsabilidade descrita pelo nome e retorna ProjectItem.
 async def update_project(
     project_id: str,
     payload: AdminProjectUpdateRequest,
@@ -314,6 +340,7 @@ async def update_project(
 
 
 @router.delete("/projects/{project_id}", response_model=AdminDeleteResponse)
+# delete_project: recebe project_id: str, repo: Annotated[DatabaseRepository, Depends(get_db_repo)]; executa a responsabilidade descrita pelo nome e retorna AdminDeleteResponse.
 async def delete_project(
     project_id: str,
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
@@ -325,6 +352,7 @@ async def delete_project(
 
 
 @router.get("/publications", response_model=PublicPublicationsResponse)
+# list_admin_publications: recebe repo: Annotated[DatabaseRepository, Depends(get_db_repo)]; executa a responsabilidade descrita pelo nome e retorna PublicPublicationsResponse.
 async def list_admin_publications(
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
 ) -> PublicPublicationsResponse:
@@ -333,6 +361,7 @@ async def list_admin_publications(
 
 
 @router.post("/publications", response_model=PublicationItem, status_code=status.HTTP_201_CREATED)
+# create_publication: recebe payload: AdminPublicationCreateRequest, repo: Annotated[DatabaseRepository, Depends(get_db_repo)]; executa a responsabilidade descrita pelo nome e retorna PublicationItem.
 async def create_publication(
     payload: AdminPublicationCreateRequest,
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
@@ -352,6 +381,7 @@ async def create_publication(
 
 
 @router.patch("/publications/{publication_id}", response_model=PublicationItem)
+# update_publication: recebe publication_id: str, payload: AdminPublicationUpdateRequest, repo: Annotated[DatabaseRepository, Depends(get_db_repo)]; executa a responsabilidade descrita pelo nome e retorna PublicationItem.
 async def update_publication(
     publication_id: str,
     payload: AdminPublicationUpdateRequest,
@@ -368,6 +398,7 @@ async def update_publication(
 
 
 @router.delete("/publications/{publication_id}", response_model=AdminDeleteResponse)
+# delete_publication: recebe publication_id: str, repo: Annotated[DatabaseRepository, Depends(get_db_repo)]; executa a responsabilidade descrita pelo nome e retorna AdminDeleteResponse.
 async def delete_publication(
     publication_id: str,
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],

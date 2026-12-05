@@ -1,5 +1,9 @@
+// Responsabilidade da pasta: define componentes React reutilizáveis da interface.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a Logo.
+
 import { usePreferences } from '../hooks/usePreferences';
 
+// LogoMark: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 function LogoMark({ ariaLabel }) {
   return (
     <svg
@@ -30,6 +34,7 @@ function LogoMark({ ariaLabel }) {
   );
 }
 
+// Logo: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 export default function Logo() {
   const { t } = usePreferences();
 

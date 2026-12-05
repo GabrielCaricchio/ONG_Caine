@@ -1,3 +1,5 @@
+# Responsabilidade da pasta: implementa guardrails locais de edição, testes e encerramento.
+# Responsabilidade deste arquivo: implementa a parte correspondente de pre_tool_guard.
 from __future__ import annotations
 
 import json
@@ -26,15 +28,18 @@ SECRET_PATTERNS = [
 ]
 
 
+# _is_env_secret_file: recebe path_str: str; executa a responsabilidade descrita pelo nome e retorna bool.
 def _is_env_secret_file(path_str: str) -> bool:
     name = Path(path_str).name
     return name == ".env" or (name.startswith(".env.") and name != ".env.example")
 
 
+# _contains_secret: recebe text: str; executa a responsabilidade descrita pelo nome e retorna bool.
 def _contains_secret(text: str) -> bool:
     return any(pattern.search(text) for pattern in SECRET_PATTERNS)
 
 
+# evaluate_tool_call: recebe payload: dict[str, Any]; executa a responsabilidade descrita pelo nome e retorna dict[str, Any].
 def evaluate_tool_call(payload: dict[str, Any]) -> dict[str, Any]:
     """Evaluate a PreToolUse payload and return allow/ask/deny decision."""
     tool_call = payload.get("toolCall") or {}
@@ -74,6 +79,7 @@ def evaluate_tool_call(payload: dict[str, Any]) -> dict[str, Any]:
     return {"decision": "allow"}
 
 
+# main: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
 def main() -> None:
     try:
         payload = json.loads(sys.stdin.read() or "{}")

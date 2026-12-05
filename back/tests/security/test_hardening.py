@@ -1,3 +1,5 @@
+# Responsabilidade da pasta: contém testes unitários, de integração e de segurança do back-end.
+# Responsabilidade deste arquivo: implementa a parte correspondente de test_hardening.
 import importlib
 import json
 import sys
@@ -11,6 +13,7 @@ from app.db.memory_repository import InMemoryRepository
 from app.main import create_app
 
 
+# _dummy_sa_json: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna str.
 def _dummy_sa_json() -> str:
     return json.dumps(
         {
@@ -22,6 +25,7 @@ def _dummy_sa_json() -> str:
     )
 
 
+# test_production_safety_rejects_default_or_missing_secrets: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
 def test_production_safety_rejects_default_or_missing_secrets() -> None:
     with pytest.raises(RuntimeError, match="PII_HASH_SALT"):
         create_app(
@@ -50,6 +54,7 @@ def test_production_safety_rejects_default_or_missing_secrets() -> None:
         )
 
 
+# test_request_size_limit_returns_413: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
 async def test_request_size_limit_returns_413() -> None:
     settings = Settings(
         app_env="test",
@@ -69,6 +74,7 @@ async def test_request_size_limit_returns_413() -> None:
         await app.state.db.close()
 
 
+# test_rate_limit_is_actually_enforced_with_429: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
 async def test_rate_limit_is_actually_enforced_with_429() -> None:
     settings = Settings(
         app_env="test",
@@ -91,6 +97,7 @@ async def test_rate_limit_is_actually_enforced_with_429() -> None:
         await app.state.db.close()
 
 
+# test_hsts_header_present_in_production_and_errors_sanitized: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
 async def test_hsts_header_present_in_production_and_errors_sanitized() -> None:
     settings = Settings(
         app_env="production",
@@ -104,6 +111,7 @@ async def test_hsts_header_present_in_production_and_errors_sanitized() -> None:
     app = create_app(settings=settings, db=InMemoryRepository())
 
     @app.get("/api/v1/_boom_test")
+# _boom: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
     async def _boom() -> None:
         raise RuntimeError("sensitive internal stack trace")
 
@@ -123,6 +131,7 @@ async def test_hsts_header_present_in_production_and_errors_sanitized() -> None:
         await app.state.db.close()
 
 
+# test_vercel_env_exports_app_with_firebase_settings: recebe monkeypatch: valor não anotado; executa a responsabilidade descrita pelo nome e retorna None.
 def test_vercel_env_exports_app_with_firebase_settings(monkeypatch) -> None:
     monkeypatch.setenv("VERCEL", "1")
     monkeypatch.setenv("APP_ENV", "production")

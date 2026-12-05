@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: configura o ambiente compartilhado dos testes do front-end.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a setup.
+
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';

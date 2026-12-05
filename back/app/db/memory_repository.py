@@ -1,3 +1,5 @@
+# Responsabilidade da pasta: define modelos, contratos de persistência e implementação do repositório.
+# Responsabilidade deste arquivo: implementa a parte correspondente de memory_repository.
 from __future__ import annotations
 
 from copy import deepcopy
@@ -15,9 +17,11 @@ from app.db.models import (
 )
 
 
+# InMemoryRepository: organiza dados e comportamentos relacionados.
 class InMemoryRepository:
     """In-memory DatabaseRepository used strictly in automated tests (APP_ENV=test)."""
 
+# __init__: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna None.
     def __init__(self) -> None:
         self._donations: dict[str, DonationRecord] = {}
         self._webhook_events: dict[str, WebhookEventRecord] = {}
@@ -27,6 +31,7 @@ class InMemoryRepository:
         self._system_state: dict[str, str] = {}
         self._seeded = False
 
+# ensure_ready: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna None.
     async def ensure_ready(self) -> None:
         if self._seeded:
             return
@@ -43,13 +48,16 @@ class InMemoryRepository:
             self._system_state["projects_seeded"] = "1"
         self._seeded = True
 
+# close: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna None.
     async def close(self) -> None:
         return None
 
+# get_donation: recebe self: valor não anotado, donation_id: str; executa a responsabilidade descrita pelo nome e retorna DonationRecord | None.
     async def get_donation(self, donation_id: str) -> DonationRecord | None:
         item = self._donations.get(donation_id)
         return deepcopy(item) if item is not None else None
 
+# get_donation_by_idempotency_key: recebe self: valor não anotado, idempotency_key: str; executa a responsabilidade descrita pelo nome e retorna DonationRecord | None.
     async def get_donation_by_idempotency_key(
         self, idempotency_key: str
     ) -> DonationRecord | None:
@@ -58,6 +66,7 @@ class InMemoryRepository:
                 return deepcopy(item)
         return None
 
+# get_donation_by_provider_payment_id: recebe self: valor não anotado, provider_payment_id: str; executa a responsabilidade descrita pelo nome e retorna DonationRecord | None.
     async def get_donation_by_provider_payment_id(
         self, provider_payment_id: str
     ) -> DonationRecord | None:
@@ -66,11 +75,13 @@ class InMemoryRepository:
                 return deepcopy(item)
         return None
 
+# create_donation: recebe self: valor não anotado, record: DonationRecord; executa a responsabilidade descrita pelo nome e retorna DonationRecord.
     async def create_donation(self, record: DonationRecord) -> DonationRecord:
         stored = deepcopy(record)
         self._donations[stored.id] = stored
         return deepcopy(stored)
 
+# update_donation_status: recebe self: valor não anotado, donation_id: str, new_status: str; executa a responsabilidade descrita pelo nome e retorna DonationRecord | None.
     async def update_donation_status(
         self, donation_id: str, new_status: str
     ) -> DonationRecord | None:
@@ -81,14 +92,17 @@ class InMemoryRepository:
         item.updated_at = utcnow()
         return deepcopy(item)
 
+# list_donations: recebe self: valor não anotado, limit: int; executa a responsabilidade descrita pelo nome e retorna list[DonationRecord].
     async def list_donations(self, limit: int = 50) -> list[DonationRecord]:
         items = sorted(self._donations.values(), key=lambda x: x.created_at, reverse=True)
         return [deepcopy(item) for item in items[:limit]]
 
+# get_transparency_summary: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna tuple[int, int].
     async def get_transparency_summary(self) -> tuple[int, int]:
         confirmed = [d for d in self._donations.values() if d.status == "succeeded"]
         return (len(confirmed), sum(d.amount_cents for d in confirmed))
 
+# record_webhook_event_if_new: recebe self: valor não anotado, event_id: str, event_type: str; executa a responsabilidade descrita pelo nome e retorna bool.
     async def record_webhook_event_if_new(self, event_id: str, event_type: str) -> bool:
         if event_id in self._webhook_events:
             return False
@@ -98,6 +112,7 @@ class InMemoryRepository:
         )
         return True
 
+# create_contact_message: recebe self: valor não anotado, record: ContactMessageRecord; executa a responsabilidade descrita pelo nome e retorna ContactMessageRecord.
     async def create_contact_message(
         self, record: ContactMessageRecord
     ) -> ContactMessageRecord:
@@ -105,10 +120,12 @@ class InMemoryRepository:
         self._contact_messages[stored.id] = stored
         return deepcopy(stored)
 
+# list_contact_messages: recebe self: valor não anotado, limit: int; executa a responsabilidade descrita pelo nome e retorna list[ContactMessageRecord].
     async def list_contact_messages(self, limit: int = 50) -> list[ContactMessageRecord]:
         items = sorted(self._contact_messages.values(), key=lambda x: x.created_at, reverse=True)
         return [deepcopy(item) for item in items[:limit]]
 
+# list_projects: recebe self: valor não anotado, only_active: bool; executa a responsabilidade descrita pelo nome e retorna list[ProjectRecord].
     async def list_projects(self, *, only_active: bool) -> list[ProjectRecord]:
         items = [
             p for p in self._projects.values() if (not only_active or p.status == "active")
@@ -116,15 +133,18 @@ class InMemoryRepository:
         items.sort(key=lambda p: (p.display_order, p.created_at))
         return [deepcopy(p) for p in items]
 
+# get_project: recebe self: valor não anotado, project_id: str; executa a responsabilidade descrita pelo nome e retorna ProjectRecord | None.
     async def get_project(self, project_id: str) -> ProjectRecord | None:
         item = self._projects.get(project_id)
         return deepcopy(item) if item is not None else None
 
+# create_project: recebe self: valor não anotado, record: ProjectRecord; executa a responsabilidade descrita pelo nome e retorna ProjectRecord.
     async def create_project(self, record: ProjectRecord) -> ProjectRecord:
         stored = deepcopy(record)
         self._projects[stored.id] = stored
         return deepcopy(stored)
 
+# update_project: recebe self: valor não anotado, project_id: str, updates: dict[str, Any]; executa a responsabilidade descrita pelo nome e retorna ProjectRecord | None.
     async def update_project(
         self, project_id: str, updates: dict[str, Any]
     ) -> ProjectRecord | None:
@@ -136,9 +156,11 @@ class InMemoryRepository:
         item.updated_at = utcnow()
         return deepcopy(item)
 
+# delete_project: recebe self: valor não anotado, project_id: str; executa a responsabilidade descrita pelo nome e retorna bool.
     async def delete_project(self, project_id: str) -> bool:
         return self._projects.pop(project_id, None) is not None
 
+# list_publications: recebe self: valor não anotado, only_published: bool; executa a responsabilidade descrita pelo nome e retorna list[PublicationRecord].
     async def list_publications(self, *, only_published: bool) -> list[PublicationRecord]:
         items = [
             p
@@ -155,15 +177,18 @@ class InMemoryRepository:
             items.sort(key=lambda p: p.created_at, reverse=True)
         return [deepcopy(p) for p in items]
 
+# get_publication: recebe self: valor não anotado, publication_id: str; executa a responsabilidade descrita pelo nome e retorna PublicationRecord | None.
     async def get_publication(self, publication_id: str) -> PublicationRecord | None:
         item = self._publications.get(publication_id)
         return deepcopy(item) if item is not None else None
 
+# create_publication: recebe self: valor não anotado, record: PublicationRecord; executa a responsabilidade descrita pelo nome e retorna PublicationRecord.
     async def create_publication(self, record: PublicationRecord) -> PublicationRecord:
         stored = deepcopy(record)
         self._publications[stored.id] = stored
         return deepcopy(stored)
 
+# update_publication: recebe self: valor não anotado, publication_id: str, updates: dict[str, Any]; executa a responsabilidade descrita pelo nome e retorna PublicationRecord | None.
     async def update_publication(
         self, publication_id: str, updates: dict[str, Any]
     ) -> PublicationRecord | None:
@@ -178,5 +203,6 @@ class InMemoryRepository:
         item.updated_at = now
         return deepcopy(item)
 
+# delete_publication: recebe self: valor não anotado, publication_id: str; executa a responsabilidade descrita pelo nome e retorna bool.
     async def delete_publication(self, publication_id: str) -> bool:
         return self._publications.pop(publication_id, None) is not None

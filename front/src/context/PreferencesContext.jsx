@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: gerencia estados compartilhados por meio de React Context.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a PreferencesContext.
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   DEFAULT_FONT_SCALE,
@@ -10,6 +13,7 @@ const THEME_KEY = 'ong-caine-theme';
 const LANG_KEY = 'ong-caine-lang';
 const FONT_SCALE_KEY = 'ong-caine-font-scale';
 
+// readStoredTheme: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 function readStoredTheme() {
   try {
     const saved = localStorage.getItem(THEME_KEY);
@@ -23,6 +27,7 @@ function readStoredTheme() {
   return 'light';
 }
 
+// readStoredLanguage: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 function readStoredLanguage() {
   try {
     const saved = localStorage.getItem(LANG_KEY);
@@ -33,6 +38,7 @@ function readStoredLanguage() {
   return 'pt-BR';
 }
 
+// readStoredFontScale: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 function readStoredFontScale() {
   try {
     const raw = Number.parseInt(localStorage.getItem(FONT_SCALE_KEY) || '', 10);
@@ -43,6 +49,7 @@ function readStoredFontScale() {
   return DEFAULT_FONT_SCALE;
 }
 
+// PreferencesProvider: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 export function PreferencesProvider({ children }) {
   const [theme, setTheme] = useState(readStoredTheme);
   const [language, setLanguageState] = useState(readStoredLanguage);

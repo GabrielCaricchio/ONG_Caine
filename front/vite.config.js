@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: contém uma parte organizada do projeto e seus arquivos relacionados.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a vite.config.
+
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 

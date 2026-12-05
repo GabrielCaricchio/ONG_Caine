@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: define as telas acessadas pelas rotas da aplicação.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a Publicacoes.
+
 import { useEffect, useState } from 'react';
 import PublicationForm from '../components/PublicationForm';
 import { useAdminAuth } from '../context/AdminAuthContext';
@@ -12,6 +15,7 @@ import {
 import { formatPublicationDate, isSafeHttpsUrl } from '../utils/formatters';
 import '../styles/pages.css';
 
+// Publicacoes: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 export default function Publicacoes() {
   const { t, language } = usePreferences();
   const { adminKey, isAdmin } = useAdminAuth();
@@ -45,6 +49,7 @@ export default function Publicacoes() {
     };
   }, [isAdmin, adminKey, copy.loadError]);
 
+// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleSave = async (payload) => {
     setBusy(true);
     setActionError('');
@@ -68,6 +73,7 @@ export default function Publicacoes() {
     }
   };
 
+// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleTogglePublish = async (publication) => {
     setBusy(true);
     setActionError('');
@@ -87,6 +93,7 @@ export default function Publicacoes() {
     }
   };
 
+// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleDelete = async (publicationId) => {
     setBusy(true);
     setActionError('');

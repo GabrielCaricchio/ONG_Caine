@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: encapsula comportamentos reutilizáveis baseados em hooks React.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a usePreferences.
+
 import { createContext, useContext } from 'react';
 import { TRANSLATIONS } from '../i18n/translations';
 
@@ -18,6 +21,7 @@ export const PreferencesContext = createContext({
   t: TRANSLATIONS['pt-BR'],
 });
 
+// usePreferences: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 export function usePreferences() {
   return useContext(PreferencesContext);
 }

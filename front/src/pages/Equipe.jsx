@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: define as telas acessadas pelas rotas da aplicação.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a Equipe.
+
 import { useEffect, useRef, useState } from 'react';
 import ProjectForm from '../components/ProjectForm';
 import PublicationForm from '../components/PublicationForm';
@@ -21,6 +24,7 @@ import {
 } from '../services/api';
 import '../styles/pages.css';
 
+// formatBrl: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 function formatBrl(cents) {
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
@@ -28,6 +32,7 @@ function formatBrl(cents) {
   }).format((cents || 0) / 100);
 }
 
+// fetchAdminSnapshot: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 async function fetchAdminSnapshot(key) {
   const [msgResp, donResp] = await Promise.all([
     fetchAdminMessages(key),
@@ -48,6 +53,7 @@ async function fetchAdminSnapshot(key) {
   };
 }
 
+// Equipe: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 export default function Equipe() {
   const { t } = usePreferences();
   const { adminKey, isAdmin, setSessionAdminKey, clearAdminSession } = useAdminAuth();
@@ -76,6 +82,7 @@ export default function Equipe() {
     { id: 'publications', label: copy.tabPublications },
   ];
 
+// applySnapshot: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const applySnapshot = (snapshot) => {
     setMessages(snapshot.messages);
     setDonations(snapshot.donations);
@@ -103,6 +110,7 @@ export default function Equipe() {
     };
   }, [isAdmin, adminKey, clearAdminSession, copy.errAuth]);
 
+// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const loadData = async (key) => {
     setLoading(true);
     setError('');
@@ -118,6 +126,7 @@ export default function Equipe() {
     }
   };
 
+// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleLogin = async (event) => {
     event.preventDefault();
     if (!keyInput.trim()) {
@@ -127,6 +136,7 @@ export default function Equipe() {
     await loadData(keyInput.trim());
   };
 
+// handleLogout: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleLogout = () => {
     clearAdminSession();
     setKeyInput('');
@@ -140,6 +150,7 @@ export default function Equipe() {
     setError('');
   };
 
+// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleDonationAction = async (donationId, actionFn, fallbackErr) => {
     setError('');
     setBusy(true);
@@ -157,6 +168,7 @@ export default function Equipe() {
     }
   };
 
+// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleSaveProject = async (payload) => {
     setBusy(true);
     setError('');
@@ -180,6 +192,7 @@ export default function Equipe() {
     }
   };
 
+// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleToggleProjectStatus = async (project) => {
     setBusy(true);
     setError('');
@@ -194,6 +207,7 @@ export default function Equipe() {
     }
   };
 
+// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleDeleteProject = async (projectId) => {
     setBusy(true);
     setError('');
@@ -208,6 +222,7 @@ export default function Equipe() {
     }
   };
 
+// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleSavePublication = async (payload) => {
     setBusy(true);
     setError('');
@@ -231,6 +246,7 @@ export default function Equipe() {
     }
   };
 
+// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleTogglePublication = async (pub) => {
     setBusy(true);
     setError('');
@@ -248,6 +264,7 @@ export default function Equipe() {
     }
   };
 
+// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleDeletePublication = async (publicationId) => {
     setBusy(true);
     setError('');
@@ -262,6 +279,7 @@ export default function Equipe() {
     }
   };
 
+// handleTabKeyDown: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleTabKeyDown = (event, index) => {
     let nextIndex = null;
     if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;

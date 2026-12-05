@@ -1,3 +1,5 @@
+# Responsabilidade da pasta: contém testes unitários, de integração e de segurança do back-end.
+# Responsabilidade deste arquivo: implementa a parte correspondente de test_donations_and_webhooks.
 import json
 from datetime import UTC, datetime
 from unittest.mock import patch
@@ -10,7 +12,9 @@ from app.main import create_app
 from app.providers.payment_port import PixChargeResult, VerifiedWebhookEvent
 
 
+# FakeAsaasPixGateway: organiza dados e comportamentos relacionados.
 class FakeAsaasPixGateway:
+# create_pix_charge: recebe self: valor não anotado, req: valor não anotado; executa a responsabilidade descrita pelo nome e retorna PixChargeResult.
     def create_pix_charge(self, req) -> PixChargeResult:
         return PixChargeResult(
             provider="asaas",
@@ -20,6 +24,7 @@ class FakeAsaasPixGateway:
             expires_at=datetime(2030, 1, 1, tzinfo=UTC),
         )
 
+# verify_webhook: recebe self: valor não anotado, payload: bytes, signature: str; executa a responsabilidade descrita pelo nome e retorna VerifiedWebhookEvent.
     def verify_webhook(self, payload: bytes, signature: str) -> VerifiedWebhookEvent:
         if signature != "valid-asaas-token":
             raise ValueError("Invalid Asaas webhook token")
@@ -32,11 +37,13 @@ class FakeAsaasPixGateway:
             alternate_payment_id=payment.get("pixQrCodeId"),
         )
 
+# get_payment_status: recebe self: valor não anotado, provider_payment_id: str; executa a responsabilidade descrita pelo nome e retorna str.
     def get_payment_status(self, provider_payment_id: str) -> str:
         return "pending"
 
 
 @pytest.fixture
+# donation_client: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna resultado não anotado.
 async def donation_client():
     settings = Settings(
         app_env="test",
@@ -58,6 +65,7 @@ async def donation_client():
     await app.state.db.close()
 
 
+# test_create_pix_donation_validates_amount_and_cpf: recebe donation_client: valor não anotado; executa a responsabilidade descrita pelo nome e retorna None.
 async def test_create_pix_donation_validates_amount_and_cpf(donation_client) -> None:
     bad_amount = await donation_client.post(
         "/api/v1/donations/pix",
@@ -83,6 +91,7 @@ async def test_create_pix_donation_validates_amount_and_cpf(donation_client) -> 
     assert bad_cpf.status_code == 422
 
 
+# test_donation_lifecycle_and_idempotent_asaas_webhook: recebe donation_client: valor não anotado; executa a responsabilidade descrita pelo nome e retorna None.
 async def test_donation_lifecycle_and_idempotent_asaas_webhook(donation_client) -> None:
     create_resp = await donation_client.post(
         "/api/v1/donations/pix",
@@ -160,6 +169,7 @@ async def test_donation_lifecycle_and_idempotent_asaas_webhook(donation_client) 
     assert status_resp.json()["status"] == "succeeded"
 
 
+# test_asaas_confirmed_and_overdue_webhook_events: recebe donation_client: valor não anotado; executa a responsabilidade descrita pelo nome e retorna None.
 async def test_asaas_confirmed_and_overdue_webhook_events(donation_client) -> None:
     create_resp = await donation_client.post(
         "/api/v1/donations/pix",
@@ -195,6 +205,7 @@ async def test_asaas_confirmed_and_overdue_webhook_events(donation_client) -> No
     assert status_resp.json()["status"] == "expired"
 
 
+# test_asaas_webhook_matches_donation_by_pix_qr_code_id: recebe donation_client: valor não anotado; executa a responsabilidade descrita pelo nome e retorna None.
 async def test_asaas_webhook_matches_donation_by_pix_qr_code_id(donation_client) -> None:
     create_resp = await donation_client.post(
         "/api/v1/donations/pix",
@@ -229,6 +240,7 @@ async def test_asaas_webhook_matches_donation_by_pix_qr_code_id(donation_client)
     assert status_resp.json()["status"] == "succeeded"
 
 
+# test_pix_donation_returns_503_when_no_provider_configured: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
 async def test_pix_donation_returns_503_when_no_provider_configured() -> None:
     settings = Settings(
         app_env="test",
@@ -253,6 +265,7 @@ async def test_pix_donation_returns_503_when_no_provider_configured() -> None:
         await app.state.db.close()
 
 
+# test_pix_donation_falls_back_to_static_pix_when_pix_key_set: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
 async def test_pix_donation_falls_back_to_static_pix_when_pix_key_set() -> None:
     settings = Settings(
         app_env="test",

@@ -1,3 +1,5 @@
+# Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe respostas.
+# Responsabilidade deste arquivo: implementa a parte correspondente de org.
 from __future__ import annotations
 
 import re
@@ -11,6 +13,7 @@ router = APIRouter(prefix="/org", tags=["org"])
 _DIGITS_RE = re.compile(r"\D+")
 
 
+# OrgInfoResponse: organiza dados e comportamentos relacionados.
 class OrgInfoResponse(BaseModel):
     name: str
     tagline: str
@@ -27,6 +30,7 @@ class OrgInfoResponse(BaseModel):
 
 
 @router.get("/info", response_model=OrgInfoResponse)
+# get_org_info: recebe request: Request; executa a responsabilidade descrita pelo nome e retorna OrgInfoResponse.
 async def get_org_info(request: Request) -> OrgInfoResponse:
     settings: Settings = request.app.state.settings
     wa_digits = _DIGITS_RE.sub("", settings.org_whatsapp_digits)

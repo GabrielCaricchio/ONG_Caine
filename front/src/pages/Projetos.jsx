@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: define as telas acessadas pelas rotas da aplicação.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a Projetos.
+
 import { useEffect, useState } from 'react';
 import ProjectForm from '../components/ProjectForm';
 import { ROUTES } from '../config/siteConfig';
@@ -12,6 +15,7 @@ import {
 } from '../services/api';
 import '../styles/pages.css';
 
+// Projetos: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 export default function Projetos() {
   const { t } = usePreferences();
   const { adminKey, isAdmin } = useAdminAuth();
@@ -56,6 +60,7 @@ export default function Projetos() {
     };
   }, [isAdmin, adminKey, copy.fronts]);
 
+// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleSaveProject = async (payload) => {
     setBusy(true);
     setActionError('');
@@ -80,6 +85,7 @@ export default function Projetos() {
     }
   };
 
+// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleDeleteProject = async (projectId) => {
     setBusy(true);
     setActionError('');

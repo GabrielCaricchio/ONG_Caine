@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: define componentes React reutilizáveis da interface.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a ProjectForm.
+
 import { useState } from 'react';
 
 const EMPTY_FORM = {
@@ -8,6 +11,7 @@ const EMPTY_FORM = {
   display_order: 1,
 };
 
+// buildInitialState: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 function buildInitialState(initialProject) {
   if (!initialProject) return EMPTY_FORM;
   return {
@@ -23,6 +27,7 @@ function buildInitialState(initialProject) {
  * Accessible form for creating or editing an NGO project.
  * Pass key={initialProject?.id || 'new'} when switching between projects.
  */
+// ProjectForm: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 export default function ProjectForm({
   initialProject,
   onSave,
@@ -34,6 +39,7 @@ export default function ProjectForm({
   const [form, setForm] = useState(() => buildInitialState(initialProject));
   const [formError, setFormError] = useState('');
 
+// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleSubmit = async (event) => {
     event.preventDefault();
     setFormError('');

@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: contém testes de componentes, acessibilidade e integração do front-end.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a ProjectsAndPublications.test.
+
 import { useEffect } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -14,6 +17,7 @@ afterEach(() => {
   window.location.hash = '#/';
 });
 
+// WithAdminSession: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 function WithAdminSession({ adminKey = 'admin-secret', children }) {
   return (
     <PreferencesProvider>
@@ -25,6 +29,7 @@ function WithAdminSession({ adminKey = 'admin-secret', children }) {
   );
 }
 
+// SeedAdminKey: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 function SeedAdminKey({ adminKey }) {
   const { isAdmin, setSessionAdminKey } = useAdminAuth();
   useEffect(() => {

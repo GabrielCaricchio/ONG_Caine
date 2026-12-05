@@ -1,3 +1,7 @@
+// Responsabilidade da pasta: define componentes React reutilizáveis da interface.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a SocialIcons.
+
+// InstagramIcon: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 export function InstagramIcon() {
   return (
     <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none">
@@ -8,6 +12,7 @@ export function InstagramIcon() {
   );
 }
 
+// WhatsappIcon: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 export function WhatsappIcon() {
   return (
     <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none">
@@ -25,6 +30,7 @@ export function WhatsappIcon() {
   );
 }
 
+// FacebookIcon: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 export function FacebookIcon() {
   return (
     <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">

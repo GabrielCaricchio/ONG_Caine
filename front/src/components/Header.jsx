@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: define componentes React reutilizáveis da interface.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a Header.
+
 import { useEffect, useRef, useState } from 'react';
 import Logo from './Logo';
 import { NAV_ITEMS, ROUTES } from '../config/siteConfig';
@@ -6,6 +9,7 @@ import { usePreferences } from '../hooks/usePreferences';
 import { LANGUAGE_OPTIONS } from '../i18n/translations';
 import '../styles/header.css';
 
+// ThemeIcon: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 function ThemeIcon({ isDark }) {
   if (isDark) {
     return (
@@ -22,6 +26,7 @@ function ThemeIcon({ isDark }) {
   );
 }
 
+// Header: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 export default function Header({ currentPath }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const toggleRef = useRef(null);
@@ -44,12 +49,14 @@ export default function Header({ currentPath }) {
     (item) => !item.flag || flags[item.flag] !== false
   );
 
+// closeMenu: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const closeMenu = () => setMenuOpen(false);
   const isDark = theme === 'dark';
   const utility = t.header.utility;
 
   useEffect(() => {
     if (!menuOpen) return undefined;
+// handleKeyDown: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         setMenuOpen(false);

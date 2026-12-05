@@ -1,3 +1,5 @@
+# Responsabilidade da pasta: implementa integrações externas de pagamento e notificação.
+# Responsabilidade deste arquivo: implementa a parte correspondente de static_pix_brcode.
 from __future__ import annotations
 
 import re
@@ -9,16 +11,19 @@ from app.providers.payment_port import PixChargeRequest, PixChargeResult, Verifi
 _ALNUM_SPACE_RE = re.compile(r"[^A-Za-z0-9 ]+")
 
 
+# _tlv: recebe tag: str, value: str; executa a responsabilidade descrita pelo nome e retorna str.
 def _tlv(tag: str, value: str) -> str:
     return f"{tag}{len(value):02d}{value}"
 
 
+# _ascii_upper: recebe value: str, limit: int; executa a responsabilidade descrita pelo nome e retorna str.
 def _ascii_upper(value: str, limit: int) -> str:
     normalized = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
     cleaned = _ALNUM_SPACE_RE.sub("", normalized).strip().upper()
     return cleaned[:limit]
 
 
+# crc16_ccitt: recebe data: bytes; executa a responsabilidade descrita pelo nome e retorna str.
 def crc16_ccitt(data: bytes) -> str:
     """Compute BACEN EMV CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF)."""
     crc = 0xFFFF
@@ -32,14 +37,17 @@ def crc16_ccitt(data: bytes) -> str:
     return f"{crc:04X}"
 
 
+# StaticPixBrCodeProvider: organiza dados e comportamentos relacionados.
 class StaticPixBrCodeProvider:
     """Fallback BACEN EMV BR Code generator reading PIX_KEY exclusively from config."""
 
+# __init__: recebe self: valor não anotado, pix_key: str, merchant_name: str, merchant_city: str; executa a responsabilidade descrita pelo nome e retorna None.
     def __init__(self, *, pix_key: str, merchant_name: str, merchant_city: str) -> None:
         self._pix_key = pix_key.strip()
         self._merchant_name = _ascii_upper(merchant_name or "ONG CAINE", 25) or "ONG CAINE"
         self._merchant_city = _ascii_upper(merchant_city or "RECIFE", 15) or "RECIFE"
 
+# create_pix_charge: recebe self: valor não anotado, request: PixChargeRequest; executa a responsabilidade descrita pelo nome e retorna PixChargeResult.
     def create_pix_charge(self, request: PixChargeRequest) -> PixChargeResult:
         if not self._pix_key:
             raise ValueError("PIX_KEY nao configurada no ambiente.")
@@ -71,8 +79,10 @@ class StaticPixBrCodeProvider:
             expires_at=datetime.now(UTC) + timedelta(hours=24),
         )
 
+# verify_webhook: recebe self: valor não anotado, payload: bytes, signature: str; executa a responsabilidade descrita pelo nome e retorna VerifiedWebhookEvent.
     def verify_webhook(self, payload: bytes, signature: str) -> VerifiedWebhookEvent:
         raise ValueError("Static Pix BR Code nao utiliza webhooks.")
 
+# get_payment_status: recebe self: valor não anotado, provider_payment_id: str; executa a responsabilidade descrita pelo nome e retorna str.
     def get_payment_status(self, provider_payment_id: str) -> str:
         return "pending"

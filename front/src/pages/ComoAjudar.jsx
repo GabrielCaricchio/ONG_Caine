@@ -1,12 +1,17 @@
+// Responsabilidade da pasta: define as telas acessadas pelas rotas da aplicação.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a ComoAjudar.
+
 import PixDonationCard from '../components/PixDonationCard';
 import { ROUTES } from '../config/siteConfig';
 import { usePreferences } from '../hooks/usePreferences';
 import '../styles/como-ajudar.css';
 
+// ComoAjudar: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 export default function ComoAjudar() {
   const { t } = usePreferences();
   const copy = t.comoAjudar;
 
+// scrollToSection: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const scrollToSection = (id) => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     document.getElementById(id)?.scrollIntoView({

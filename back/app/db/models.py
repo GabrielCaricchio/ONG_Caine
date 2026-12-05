@@ -1,3 +1,5 @@
+# Responsabilidade da pasta: define modelos, contratos de persistência e implementação do repositório.
+# Responsabilidade deste arquivo: implementa a parte correspondente de models.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -46,11 +48,13 @@ INITIAL_PROJECTS: tuple[dict[str, Any], ...] = (
 )
 
 
+# utcnow: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna datetime.
 def utcnow() -> datetime:
     """Return timezone-aware UTC timestamp."""
     return datetime.now(UTC)
 
 
+# coerce_utc: recebe value: Any; executa a responsabilidade descrita pelo nome e retorna datetime | None.
 def coerce_utc(value: Any) -> datetime | None:
     """Normalize Firestore timestamps or ISO strings into timezone-aware UTC datetimes."""
     if value is None:
@@ -65,6 +69,7 @@ def coerce_utc(value: Any) -> datetime | None:
     raise TypeError(f"Unsupported datetime value: {type(value).__name__}")
 
 
+# _require_utc: recebe value: Any, default: datetime | None; executa a responsabilidade descrita pelo nome e retorna datetime.
 def _require_utc(value: Any, default: datetime | None = None) -> datetime:
     coerced = coerce_utc(value)
     if coerced is not None:
@@ -73,6 +78,7 @@ def _require_utc(value: Any, default: datetime | None = None) -> datetime:
 
 
 @dataclass
+# DonationRecord: organiza dados e comportamentos relacionados.
 class DonationRecord:
     """Domain representation of a donation document stored in Cloud Firestore."""
 
@@ -93,6 +99,7 @@ class DonationRecord:
     created_at: datetime = field(default_factory=utcnow)
     updated_at: datetime = field(default_factory=utcnow)
 
+# to_dict: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna dict[str, Any].
     def to_dict(self) -> dict[str, Any]:
         return {
             "id": self.id,
@@ -114,6 +121,7 @@ class DonationRecord:
         }
 
     @classmethod
+# from_dict: recebe cls: valor não anotado, doc_id: str, data: dict[str, Any]; executa a responsabilidade descrita pelo nome e retorna DonationRecord.
     def from_dict(cls, doc_id: str, data: dict[str, Any]) -> DonationRecord:
         created = _require_utc(data.get("created_at"))
         return cls(
@@ -137,6 +145,7 @@ class DonationRecord:
 
 
 @dataclass
+# WebhookEventRecord: organiza dados e comportamentos relacionados.
 class WebhookEventRecord:
     """Processed payment webhook event marker for idempotent handling."""
 
@@ -144,6 +153,7 @@ class WebhookEventRecord:
     event_type: str
     processed_at: datetime = field(default_factory=utcnow)
 
+# to_dict: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna dict[str, Any].
     def to_dict(self) -> dict[str, Any]:
         return {
             "event_id": self.event_id,
@@ -153,6 +163,7 @@ class WebhookEventRecord:
 
 
 @dataclass
+# ContactMessageRecord: organiza dados e comportamentos relacionados.
 class ContactMessageRecord:
     """LGPD-minimized contact submission stored in Cloud Firestore."""
 
@@ -166,6 +177,7 @@ class ContactMessageRecord:
     id: str = field(default_factory=lambda: str(uuid4()))
     created_at: datetime = field(default_factory=utcnow)
 
+# to_dict: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna dict[str, Any].
     def to_dict(self) -> dict[str, Any]:
         return {
             "id": self.id,
@@ -180,6 +192,7 @@ class ContactMessageRecord:
         }
 
     @classmethod
+# from_dict: recebe cls: valor não anotado, doc_id: str, data: dict[str, Any]; executa a responsabilidade descrita pelo nome e retorna ContactMessageRecord.
     def from_dict(cls, doc_id: str, data: dict[str, Any]) -> ContactMessageRecord:
         return cls(
             id=str(data.get("id") or doc_id),
@@ -195,6 +208,7 @@ class ContactMessageRecord:
 
 
 @dataclass
+# ProjectRecord: organiza dados e comportamentos relacionados.
 class ProjectRecord:
     """Social project displayed on the ONG CAINE website."""
 
@@ -207,6 +221,7 @@ class ProjectRecord:
     created_at: datetime = field(default_factory=utcnow)
     updated_at: datetime = field(default_factory=utcnow)
 
+# to_dict: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna dict[str, Any].
     def to_dict(self) -> dict[str, Any]:
         return {
             "id": self.id,
@@ -220,6 +235,7 @@ class ProjectRecord:
         }
 
     @classmethod
+# from_dict: recebe cls: valor não anotado, doc_id: str, data: dict[str, Any]; executa a responsabilidade descrita pelo nome e retorna ProjectRecord.
     def from_dict(cls, doc_id: str, data: dict[str, Any]) -> ProjectRecord:
         created = _require_utc(data.get("created_at"))
         return cls(
@@ -235,6 +251,7 @@ class ProjectRecord:
 
 
 @dataclass
+# PublicationRecord: organiza dados e comportamentos relacionados.
 class PublicationRecord:
     """Publication / news post managed by the ONG team."""
 
@@ -249,6 +266,7 @@ class PublicationRecord:
     created_at: datetime = field(default_factory=utcnow)
     updated_at: datetime = field(default_factory=utcnow)
 
+# to_dict: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna dict[str, Any].
     def to_dict(self) -> dict[str, Any]:
         return {
             "id": self.id,
@@ -264,6 +282,7 @@ class PublicationRecord:
         }
 
     @classmethod
+# from_dict: recebe cls: valor não anotado, doc_id: str, data: dict[str, Any]; executa a responsabilidade descrita pelo nome e retorna PublicationRecord.
     def from_dict(cls, doc_id: str, data: dict[str, Any]) -> PublicationRecord:
         created = _require_utc(data.get("created_at"))
         return cls(

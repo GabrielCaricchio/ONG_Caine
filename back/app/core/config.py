@@ -1,3 +1,5 @@
+# Responsabilidade da pasta: centraliza configuração, segurança, logging e regras transversais.
+# Responsabilidade deste arquivo: implementa a parte correspondente de config.
 from __future__ import annotations
 
 import base64
@@ -14,6 +16,7 @@ _DEFAULT_DEV_SALT = "dev-only-salt-change-in-production"
 _BACK_ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 
+# _clean_env_str: recebe value: object; executa a responsabilidade descrita pelo nome e retorna object.
 def _clean_env_str(value: object) -> object:
     if not isinstance(value, str):
         return value
@@ -23,6 +26,7 @@ def _clean_env_str(value: object) -> object:
     return cleaned
 
 
+# Settings: organiza dados e comportamentos relacionados.
 class Settings(BaseSettings):
     """Typed application settings loaded from environment variables."""
 
@@ -76,6 +80,7 @@ class Settings(BaseSettings):
 
     @field_validator("app_env", "payment_provider", "email_provider", mode="before")
     @classmethod
+# normalize_enum_env: recebe cls: valor não anotado, value: object; executa a responsabilidade descrita pelo nome e retorna object.
     def normalize_enum_env(cls, value: object) -> object:
         cleaned = _clean_env_str(value)
         return cleaned.lower() if isinstance(cleaned, str) else cleaned
@@ -106,18 +111,22 @@ class Settings(BaseSettings):
         mode="before",
     )
     @classmethod
+# strip_quotes_and_whitespace: recebe cls: valor não anotado, value: object; executa a responsabilidade descrita pelo nome e retorna object.
     def strip_quotes_and_whitespace(cls, value: object) -> object:
         return _clean_env_str(value)
 
     @property
+# cors_origins: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna list[str].
     def cors_origins(self) -> list[str]:
         return [origin.strip() for origin in self.allowed_origins.split(",") if origin.strip()]
 
     @property
+# trusted_hosts: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna list[str].
     def trusted_hosts(self) -> list[str]:
         return [host.strip() for host in self.allowed_hosts.split(",") if host.strip()]
 
     @property
+# resolved_asaas_base_url: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna str.
     def resolved_asaas_base_url(self) -> str:
         """Return explicit ASAAS_BASE_URL or infer production/sandbox URL from key prefix."""
         explicit = self.asaas_base_url.strip().rstrip("/")
@@ -127,6 +136,7 @@ class Settings(BaseSettings):
             return "https://api-sandbox.asaas.com/v3"
         return "https://api.asaas.com/v3"
 
+# parse_service_account_info: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna dict[str, Any] | None.
     def parse_service_account_info(self) -> dict[str, Any] | None:
         """Decode FIREBASE_SERVICE_ACCOUNT_JSON from raw JSON or Base64 JSON."""
         raw = self.firebase_service_account_json.strip()
@@ -158,14 +168,17 @@ class Settings(BaseSettings):
         return data
 
     @property
+# has_google_application_credentials_file: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna bool.
     def has_google_application_credentials_file(self) -> bool:
         gac_path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "").strip()
         return bool(gac_path) and Path(gac_path).is_file()
 
     @property
+# has_firestore_emulator: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna bool.
     def has_firestore_emulator(self) -> bool:
         return bool(os.getenv("FIRESTORE_EMULATOR_HOST", "").strip())
 
+# validate_production_safety: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna None.
     def validate_production_safety(self) -> None:
         if self.app_env != "production":
             return
@@ -196,5 +209,6 @@ class Settings(BaseSettings):
 
 
 @lru_cache
+# get_settings: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna Settings.
 def get_settings() -> Settings:
     return Settings()

@@ -1,3 +1,5 @@
+# Responsabilidade da pasta: centraliza configuração, segurança, logging e regras transversais.
+# Responsabilidade deste arquivo: implementa a parte correspondente de logging.
 from __future__ import annotations
 
 import logging
@@ -9,6 +11,7 @@ _EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _SECRET_RE = re.compile(r"(?:sk|pk|whsec)_(?:live|test)?_?[0-9A-Za-z]{8,}")
 
 
+# redact_pii: recebe text: str; executa a responsabilidade descrita pelo nome e retorna str.
 def redact_pii(text: str) -> str:
     """Redact Brazilian CPFs, emails, and API secrets from log strings."""
     cleaned = _SECRET_RE.sub("[SECRET_REDACTED]", text)
@@ -18,13 +21,16 @@ def redact_pii(text: str) -> str:
     return cleaned
 
 
+# PiiRedactingFormatter: organiza dados e comportamentos relacionados.
 class PiiRedactingFormatter(logging.Formatter):
     """Logging formatter that strips PII before writing log lines."""
 
+# format: recebe self: valor não anotado, record: logging.LogRecord; executa a responsabilidade descrita pelo nome e retorna str.
     def format(self, record: logging.LogRecord) -> str:
         return redact_pii(super().format(record))
 
 
+# configure_logging: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
 def configure_logging() -> None:
     handler = logging.StreamHandler()
     handler.setFormatter(

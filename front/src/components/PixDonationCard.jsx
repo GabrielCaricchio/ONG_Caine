@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: define componentes React reutilizáveis da interface.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a PixDonationCard.
+
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { usePreferences } from '../hooks/usePreferences';
@@ -17,6 +20,7 @@ const PRESET_AMOUNTS = [
 
 const SAFE_PNG_DATA_URI_RE = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
 
+// isTrustedAsaasQrImage: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 function isTrustedAsaasQrImage(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return false;
   const trimmed = rawUrl.trim();
@@ -34,6 +38,7 @@ function isTrustedAsaasQrImage(rawUrl) {
   }
 }
 
+// PixDonationCard: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 export default function PixDonationCard() {
   const { t } = usePreferences();
   const [amountCents, setAmountCents] = useState(5000);
@@ -64,12 +69,14 @@ export default function PixDonationCard() {
     return () => clearInterval(timer);
   }, [charge]);
 
+// handlePreset: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handlePreset = (cents) => {
     setAmountCents(cents);
     setCustomReais(String(cents / 100));
     setError('');
   };
 
+// handleCustomChange: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleCustomChange = (event) => {
     const raw = event.target.value;
     setCustomReais(raw);
@@ -82,11 +89,13 @@ export default function PixDonationCard() {
     if (error) setError('');
   };
 
+// handleCpfChange: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleCpfChange = (event) => {
     setDonorCpf(formatCpfInput(event.target.value));
     if (error) setError('');
   };
 
+// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
@@ -125,6 +134,7 @@ export default function PixDonationCard() {
     }
   };
 
+// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
   const handleCopyCode = async () => {
     if (!charge?.pix_copy_paste) return;
     if (await copyTextToClipboard(charge.pix_copy_paste)) {

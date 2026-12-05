@@ -1,3 +1,5 @@
+# Responsabilidade da pasta: implementa integrações externas de pagamento e notificação.
+# Responsabilidade deste arquivo: implementa a parte correspondente de asaas_pix.
 from __future__ import annotations
 
 import hashlib
@@ -32,10 +34,12 @@ _ASAAS_STATUS_MAP = {
 }
 
 
+# AsaasApiError: organiza dados e comportamentos relacionados.
 class AsaasApiError(RuntimeError):
     """Raised when the Asaas API rejects a request or returns an unexpected response."""
 
 
+# resolve_asaas_base_url: recebe api_key: str, explicit_base_url: str; executa a responsabilidade descrita pelo nome e retorna str.
 def resolve_asaas_base_url(api_key: str, explicit_base_url: str = "") -> str:
     """Resolve Asaas v3 base URL from explicit override or API key environment prefix."""
     cleaned = explicit_base_url.strip().rstrip("/")
@@ -47,6 +51,7 @@ def resolve_asaas_base_url(api_key: str, explicit_base_url: str = "") -> str:
     return _ASAAS_PROD_URL
 
 
+# _parse_asaas_expiration: recebe raw_value: Any; executa a responsabilidade descrita pelo nome e retorna datetime | None.
 def _parse_asaas_expiration(raw_value: Any) -> datetime | None:
     if not isinstance(raw_value, str) or not raw_value.strip():
         return None
@@ -60,6 +65,7 @@ def _parse_asaas_expiration(raw_value: Any) -> datetime | None:
     return parsed.astimezone(UTC)
 
 
+# _format_qr_image_url: recebe raw_image: Any; executa a responsabilidade descrita pelo nome e retorna str | None.
 def _format_qr_image_url(raw_image: Any) -> str | None:
     encoded_image = str(raw_image or "").strip()
     if not encoded_image:
@@ -69,6 +75,7 @@ def _format_qr_image_url(raw_image: Any) -> str | None:
     return f"data:image/png;base64,{encoded_image}"
 
 
+# _extract_asaas_error: recebe response: httpx.Response; executa a responsabilidade descrita pelo nome e retorna str.
 def _extract_asaas_error(response: httpx.Response) -> str:
     try:
         body = response.json()
@@ -82,9 +89,11 @@ def _extract_asaas_error(response: httpx.Response) -> str:
     return f"HTTP {response.status_code}"
 
 
+# AsaasPixProvider: organiza dados e comportamentos relacionados.
 class AsaasPixProvider:
     """Asaas v3 adapter strictly restricted to BRL Pix charges."""
 
+# __init__: recebe self: valor não anotado, api_key: str, webhook_token: str, base_url: str, user_agent: str, timeout_seconds: float, http_client: httpx.Client | None; executa a responsabilidade descrita pelo nome e retorna None.
     def __init__(
         self,
         *,
@@ -103,9 +112,11 @@ class AsaasPixProvider:
         self._http_client = http_client
 
     @property
+# base_url: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna str.
     def base_url(self) -> str:
         return self._base_url
 
+# _headers: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna dict[str, str].
     def _headers(self) -> dict[str, str]:
         return {
             "access_token": self._api_key,
@@ -114,6 +125,7 @@ class AsaasPixProvider:
             "Content-Type": "application/json",
         }
 
+# _request_json: recebe self: valor não anotado, method: str, path: str, params: dict[str, Any] | None, json_body: dict[str, Any] | None; executa a responsabilidade descrita pelo nome e retorna dict[str, Any].
     def _request_json(
         self,
         method: str,
@@ -145,6 +157,7 @@ class AsaasPixProvider:
             raise AsaasApiError("Formato inesperado na resposta da API Asaas.")
         return data
 
+# _execute: recebe self: valor não anotado, client: httpx.Client, method: str, path: str, params: dict[str, Any] | None, json_body: dict[str, Any] | None; executa a responsabilidade descrita pelo nome e retorna httpx.Response.
     def _execute(
         self,
         client: httpx.Client,
@@ -163,6 +176,7 @@ class AsaasPixProvider:
         except httpx.HTTPError as exc:
             raise AsaasApiError(f"Falha de comunicacao com Asaas: {type(exc).__name__}") from exc
 
+# _ensure_customer: recebe self: valor não anotado, request: PixChargeRequest; executa a responsabilidade descrita pelo nome e retorna str.
     def _ensure_customer(self, request: PixChargeRequest) -> str:
         if not request.donor_tax_id:
             raise ValueError("CPF obrigatorio para pagamento Pix via Asaas.")
@@ -192,6 +206,7 @@ class AsaasPixProvider:
             raise AsaasApiError("Asaas nao retornou identificador do cliente.")
         return str(customer_id)
 
+# _resolve_pix_address_key: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna str.
     def _resolve_pix_address_key(self) -> str:
         listed = self._request_json("GET", "/pix/addressKeys")
         items = listed.get("data")
@@ -210,6 +225,7 @@ class AsaasPixProvider:
             raise AsaasApiError("Asaas nao retornou chave Pix para cobranca.")
         return str(key_val)
 
+# _create_low_value_pix_qr: recebe self: valor não anotado, request: PixChargeRequest; executa a responsabilidade descrita pelo nome e retorna PixChargeResult.
     def _create_low_value_pix_qr(self, request: PixChargeRequest) -> PixChargeResult:
         address_key = self._resolve_pix_address_key()
         qr_data = self._request_json(
@@ -237,6 +253,7 @@ class AsaasPixProvider:
             expires_at=_parse_asaas_expiration(qr_data.get("expirationDate")),
         )
 
+# create_pix_charge: recebe self: valor não anotado, request: PixChargeRequest; executa a responsabilidade descrita pelo nome e retorna PixChargeResult.
     def create_pix_charge(self, request: PixChargeRequest) -> PixChargeResult:
         if not self._api_key:
             raise ValueError("ASAAS_API_KEY nao configurada.")
@@ -277,6 +294,7 @@ class AsaasPixProvider:
             expires_at=_parse_asaas_expiration(qr_data.get("expirationDate")),
         )
 
+# verify_webhook: recebe self: valor não anotado, payload: bytes, signature: str; executa a responsabilidade descrita pelo nome e retorna VerifiedWebhookEvent.
     def verify_webhook(self, payload: bytes, signature: str) -> VerifiedWebhookEvent:
         if not self._webhook_token:
             raise ValueError("ASAAS_WEBHOOK_TOKEN nao configurado.")
@@ -313,6 +331,7 @@ class AsaasPixProvider:
             alternate_payment_id=alternate_payment_id,
         )
 
+# get_payment_status: recebe self: valor não anotado, provider_payment_id: str; executa a responsabilidade descrita pelo nome e retorna str.
     def get_payment_status(self, provider_payment_id: str) -> str:
         if provider_payment_id.startswith("pay_"):
             payment = self._request_json("GET", f"/payments/{provider_payment_id}")

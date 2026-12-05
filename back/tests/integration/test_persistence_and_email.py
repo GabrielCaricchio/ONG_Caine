@@ -1,3 +1,5 @@
+# Responsabilidade da pasta: contém testes unitários, de integração e de segurança do back-end.
+# Responsabilidade deste arquivo: implementa a parte correspondente de test_persistence_and_email.
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -13,6 +15,7 @@ from app.providers.payment_port import PixChargeRequest
 from app.providers.static_pix_brcode import StaticPixBrCodeProvider
 
 
+# test_settings_email_config_and_firebase_defaults: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
 def test_settings_email_config_and_firebase_defaults() -> None:
     cfg = Settings(
         firebase_project_id="ong-caine-prod",
@@ -35,6 +38,7 @@ def test_settings_email_config_and_firebase_defaults() -> None:
     assert cfg.firebase_database_id == "(default)"
 
 
+# test_ensure_ready_seeds_projects_once: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
 async def test_ensure_ready_seeds_projects_once() -> None:
     repo = InMemoryRepository()
     await repo.ensure_ready()
@@ -52,6 +56,7 @@ async def test_ensure_ready_seeds_projects_once() -> None:
     assert len(await repo.list_projects(only_active=False)) == 0
 
 
+# test_asaas_pix_includes_external_reference_and_retrieves_status: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
 def test_asaas_pix_includes_external_reference_and_retrieves_status() -> None:
     req = httpx.Request("GET", "https://api.asaas.com/v3/mock")
     mock_client = MagicMock(spec=httpx.Client)
@@ -90,6 +95,7 @@ def test_asaas_pix_includes_external_reference_and_retrieves_status() -> None:
     assert static_provider.get_payment_status("static_1") == "pending"
 
 
+# test_health_reports_firestore_database_and_payment_provider: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
 async def test_health_reports_firestore_database_and_payment_provider() -> None:
     settings = Settings(
         app_env="test",
@@ -111,6 +117,7 @@ async def test_health_reports_firestore_database_and_payment_provider() -> None:
         await app.state.db.close()
 
 
+# test_donation_fallback_flags_and_status_reconciliation: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
 async def test_donation_fallback_flags_and_status_reconciliation() -> None:
     settings = Settings(
         app_env="test",
@@ -123,23 +130,31 @@ async def test_donation_fallback_flags_and_status_reconciliation() -> None:
     app = create_app(settings=settings)
     await app.state.db.ensure_ready()
 
+# FailingAsaasGateway: organiza dados e comportamentos relacionados.
     class FailingAsaasGateway:
+# create_pix_charge: recebe self: valor não anotado, req: valor não anotado; executa a responsabilidade descrita pelo nome e retorna resultado não anotado.
         def create_pix_charge(self, req):
             raise AsaasApiError("Asaas timeout")
 
+# verify_webhook: recebe self: valor não anotado, payload: valor não anotado, signature: valor não anotado; executa a responsabilidade descrita pelo nome e retorna resultado não anotado.
         def verify_webhook(self, payload, signature):
             raise ValueError("not used")
 
+# get_payment_status: recebe self: valor não anotado, provider_payment_id: str; executa a responsabilidade descrita pelo nome e retorna str.
         def get_payment_status(self, provider_payment_id: str) -> str:
             return "pending"
 
+# ReconcilingGateway: organiza dados e comportamentos relacionados.
     class ReconcilingGateway:
+# create_pix_charge: recebe self: valor não anotado, req: valor não anotado; executa a responsabilidade descrita pelo nome e retorna resultado não anotado.
         def create_pix_charge(self, req):
             raise NotImplementedError
 
+# verify_webhook: recebe self: valor não anotado, payload: valor não anotado, signature: valor não anotado; executa a responsabilidade descrita pelo nome e retorna resultado não anotado.
         def verify_webhook(self, payload, signature):
             raise NotImplementedError
 
+# get_payment_status: recebe self: valor não anotado, provider_payment_id: str; executa a responsabilidade descrita pelo nome e retorna str.
         def get_payment_status(self, provider_payment_id: str) -> str:
             return "succeeded"
 
@@ -188,6 +203,7 @@ async def test_donation_fallback_flags_and_status_reconciliation() -> None:
         await app.state.db.close()
 
 
+# test_email_notifier_resend_escapes_html_and_contact_handles_failure: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
 async def test_email_notifier_resend_escapes_html_and_contact_handles_failure() -> None:
     cfg = Settings(
         email_provider="none",
@@ -221,13 +237,17 @@ async def test_email_notifier_resend_escapes_html_and_contact_handles_failure() 
     )
     app = create_app(settings=app_settings)
 
+# BrokenNotifier: organiza dados e comportamentos relacionados.
     class BrokenNotifier:
+# send_food_donation_notification: recebe self: valor não anotado, sender_name: str, sender_contact: str, message: str; executa a responsabilidade descrita pelo nome e retorna bool.
         async def send_food_donation_notification(
             self, *, sender_name: str, sender_contact: str, message: str
         ) -> bool:
             raise httpx.ConnectError("SMTP/Resend unreachable")
 
+# WorkingNotifier: organiza dados e comportamentos relacionados.
     class WorkingNotifier:
+# send_food_donation_notification: recebe self: valor não anotado, sender_name: str, sender_contact: str, message: str; executa a responsabilidade descrita pelo nome e retorna bool.
         async def send_food_donation_notification(
             self, *, sender_name: str, sender_contact: str, message: str
         ) -> bool:
@@ -272,6 +292,7 @@ async def test_email_notifier_resend_escapes_html_and_contact_handles_failure() 
         await app.state.db.close()
 
 
+# test_email_notifier_smtp_and_unconfigured_paths: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
 async def test_email_notifier_smtp_and_unconfigured_paths() -> None:
     unconfigured = ConfiguredEmailNotifier(Settings(email_provider="none"))
     assert unconfigured.is_configured is False

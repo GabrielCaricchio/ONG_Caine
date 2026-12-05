@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: centraliza configurações estáticas e constantes da interface.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a siteConfig.
+
 // Configuração central do site da ONG CAINE.
 // Canais dinâmicos podem ser complementados via GET /api/v1/org/info.
 
@@ -45,6 +48,7 @@ export const CONTACT = {
   email: '',
 };
 
+// getWhatsappUrl: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
 export function getWhatsappUrl(override = '') {
   if (override) return override;
   const digits = SOCIAL.whatsapp.replace(/\D/g, '');

@@ -26,36 +26,36 @@ router = APIRouter(prefix="/donations", tags=["donations"])
 _RECONCILABLE_STATUSES = {"succeeded", "failed", "expired"}
 
 
-# get_payment_gateway: recebe settings: Settings; executa a responsabilidade descrita pelo nome e retorna PaymentGateway.
+# get_payment_gateway: função; recebe settings (Settings); retorna PaymentGateway.
 def get_payment_gateway(settings: Settings) -> PaymentGateway:
     return build_payment_gateway(settings)
 
 
-# _provider_label: recebe provider: str; executa a responsabilidade descrita pelo nome e retorna str.
+# _provider_label: função; recebe provider (str); retorna str.
 def _provider_label(provider: str) -> str:
     return "Asaas Pix" if provider == "asaas" else "Pix Direto — Chave da ONG"
 
 
-# _is_fallback: recebe settings: Settings, provider: str; executa a responsabilidade descrita pelo nome e retorna bool.
+# _is_fallback: função; recebe settings (Settings), provider (str); retorna bool.
 def _is_fallback(settings: Settings, provider: str) -> bool:
     return settings.payment_provider == "asaas" and provider == "static_pix"
 
 
-# _format_brl: recebe cents: int; executa a responsabilidade descrita pelo nome e retorna str.
+# _format_brl: função; recebe cents (int); retorna str.
 def _format_brl(cents: int) -> str:
     return f"{cents / 100:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-# CreatePixDonationRequest: organiza dados e comportamentos relacionados.
+# Classe CreatePixDonationRequest: representa amount_cents, donor_name, donor_email, donor_cpf.
 class CreatePixDonationRequest(BaseModel):
     amount_cents: int
     donor_name: str = Field(default="", max_length=120)
     donor_email: str = Field(default="", max_length=160)
     donor_cpf: str = Field(default="", max_length=18)
 
+# check_amount_cents: função; recebe cls (não informado), value (int); retorna int.
     @field_validator("amount_cents")
     @classmethod
-# check_amount_cents: recebe cls: valor não anotado, value: int; executa a responsabilidade descrita pelo nome e retorna int.
     def check_amount_cents(cls, value: int) -> int:
         if value < 500:
             raise ValueError("O valor mínimo da doação é R$ 5,00.")
@@ -63,16 +63,16 @@ class CreatePixDonationRequest(BaseModel):
             raise ValueError("O valor máximo da doação é R$ 10.000,00.")
         return value
 
+# check_cpf: função; recebe cls (não informado), value (str); retorna str.
     @field_validator("donor_cpf")
     @classmethod
-# check_cpf: recebe cls: valor não anotado, value: str; executa a responsabilidade descrita pelo nome e retorna str.
     def check_cpf(cls, value: str) -> str:
         if not value.strip():
             return ""
         return validate_cpf(value)
 
 
-# PixDonationResponse: organiza dados e comportamentos relacionados.
+# Classe PixDonationResponse: representa donation_id, status, amount_cents, currency, provider, fallback_used, provider_label, pix_copy_paste, ....
 class PixDonationResponse(BaseModel):
     donation_id: str
     status: str
@@ -87,7 +87,7 @@ class PixDonationResponse(BaseModel):
     expires_at: datetime | None
 
 
-# DonationStatusResponse: organiza dados e comportamentos relacionados.
+# Classe DonationStatusResponse: representa donation_id, status, amount_cents, currency, provider, fallback_used, expires_at.
 class DonationStatusResponse(BaseModel):
     donation_id: str
     status: str
@@ -98,8 +98,8 @@ class DonationStatusResponse(BaseModel):
     expires_at: datetime | None
 
 
+# create_pix_donation: função assíncrona; recebe payload (CreatePixDonationRequest), request (Request), repo (Annotated[DatabaseRepository, Depends(get_db_repo)]), idempotency_key (Annotated[str | None, Header(alias='Idempotency-Key')]); retorna PixDonationResponse.
 @router.post("/pix", response_model=PixDonationResponse, status_code=status.HTTP_201_CREATED)
-# create_pix_donation: recebe payload: CreatePixDonationRequest, request: Request, repo: Annotated[DatabaseRepository, Depends(get_db_repo)], idempotency_key: Annotated[str | None, Header(alias='Idempotency-Key')]; executa a responsabilidade descrita pelo nome e retorna PixDonationResponse.
 async def create_pix_donation(
     payload: CreatePixDonationRequest,
     request: Request,
@@ -220,8 +220,8 @@ async def create_pix_donation(
     )
 
 
+# get_donation_status: função assíncrona; recebe donation_id (str), request (Request), repo (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna DonationStatusResponse.
 @router.get("/{donation_id}/status", response_model=DonationStatusResponse)
-# get_donation_status: recebe donation_id: str, request: Request, repo: Annotated[DatabaseRepository, Depends(get_db_repo)]; executa a responsabilidade descrita pelo nome e retorna DonationStatusResponse.
 async def get_donation_status(
     donation_id: str,
     request: Request,

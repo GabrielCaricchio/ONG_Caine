@@ -17,7 +17,7 @@ afterEach(() => {
   window.location.hash = '#/';
 });
 
-// WithAdminSession: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// WithAdminSession: WithAdminSession: realiza a responsabilidade específica definida por sua implementação.
 function WithAdminSession({ adminKey = 'admin-secret', children }) {
   return (
     <PreferencesProvider>
@@ -29,7 +29,7 @@ function WithAdminSession({ adminKey = 'admin-secret', children }) {
   );
 }
 
-// SeedAdminKey: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// SeedAdminKey: SeedAdminKey: realiza a responsabilidade específica definida por sua implementação.
 function SeedAdminKey({ adminKey }) {
   const { isAdmin, setSessionAdminKey } = useAdminAuth();
   useEffect(() => {

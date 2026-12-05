@@ -15,7 +15,7 @@ import {
 } from '../services/api';
 import '../styles/pages.css';
 
-// Projetos: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// Projetos: Projetos: realiza a responsabilidade específica definida por sua implementação.
 export default function Projetos() {
   const { t } = usePreferences();
   const { adminKey, isAdmin } = useAdminAuth();
@@ -60,7 +60,7 @@ export default function Projetos() {
     };
   }, [isAdmin, adminKey, copy.fronts]);
 
-// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// handleSaveProject: handleSaveProject: realiza a responsabilidade específica definida por sua implementação.
   const handleSaveProject = async (payload) => {
     setBusy(true);
     setActionError('');
@@ -85,7 +85,7 @@ export default function Projetos() {
     }
   };
 
-// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// handleDeleteProject: handleDeleteProject: realiza a responsabilidade específica definida por sua implementação.
   const handleDeleteProject = async (projectId) => {
     setBusy(true);
     setActionError('');

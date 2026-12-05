@@ -48,7 +48,7 @@ export const CONTACT = {
   email: '',
 };
 
-// getWhatsappUrl: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// getWhatsappUrl: getWhatsappUrl: realiza a responsabilidade específica definida por sua implementação.
 export function getWhatsappUrl(override = '') {
   if (override) return override;
   const digits = SOCIAL.whatsapp.replace(/\D/g, '');

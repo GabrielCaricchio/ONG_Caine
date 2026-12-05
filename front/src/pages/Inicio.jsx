@@ -8,7 +8,7 @@ import '../styles/inicio.css';
 const ARROW_UP_RIGHT = 'M7 17 17 7M8 7h9v9';
 const ARROW_DOWN = 'M12 5v14m0 0-6-6m6 6 6-6';
 
-// Icon: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// Icon: Icon: realiza a responsabilidade específica definida por sua implementação.
 function Icon({ path, size = 18, stroke = 'currentColor' }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={stroke}
@@ -21,7 +21,7 @@ function Icon({ path, size = 18, stroke = 'currentColor' }) {
 const HEART = 'M12 20.5C6 16.5 3 13 3 9.2 3 6.6 5 4.8 7.3 4.8c1.7 0 3.4 1 4.7 3 1.3-2 3-3 4.7-3C19 4.8 21 6.6 21 9.2c0 3.8-3 7.3-9 11.3z';
 const SPARKLE = 'M12 3v6m0 6v6M3 12h6m6 0h6M6 6l3 3m6 6 3 3m0-12-3 3m-6 6-3 3';
 
-// HeroArt: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// HeroArt: HeroArt: realiza a responsabilidade específica definida por sua implementação.
 function HeroArt({ labels }) {
   return (
     <div className="in-art">
@@ -64,7 +64,7 @@ const VALUE_STYLE = [
   { num: '03', tone: 'white', icon: ARROW_UP_RIGHT, color: 'var(--heading)' },
 ];
 
-// scrollToId: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// scrollToId: scrollToId: realiza a responsabilidade específica definida por sua implementação.
 function scrollToId(id) {
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   document.getElementById(id)?.scrollIntoView({
@@ -73,7 +73,7 @@ function scrollToId(id) {
   });
 }
 
-// ExternalLink: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// ExternalLink: ExternalLink: realiza a responsabilidade específica definida por sua implementação.
 function ExternalLink({ href, className, children }) {
   const hasLink = Boolean(href);
   return (
@@ -89,7 +89,7 @@ function ExternalLink({ href, className, children }) {
   );
 }
 
-// Inicio: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// Inicio: Inicio: realiza a responsabilidade específica definida por sua implementação.
 export default function Inicio() {
   const { t } = usePreferences();
   const copy = t.inicio;

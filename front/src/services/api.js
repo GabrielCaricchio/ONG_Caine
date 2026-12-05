@@ -9,7 +9,7 @@ export const DEFAULT_FEATURE_FLAGS = {
   'asaas-pix-enabled': true,
 };
 
-// generateIdempotencyKey: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// generateIdempotencyKey: Gera uma chave única para impedir o processamento duplicado da doação.
 function generateIdempotencyKey() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
@@ -26,7 +26,7 @@ export class ApiError extends Error {
   }
 }
 
-// classifyErrorCode: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// classifyErrorCode: Classifica o status HTTP e a mensagem da API em um código de erro traduzível.
 function classifyErrorCode(status, rawMessage = '', firstDetail = null) {
   const loc = Array.isArray(firstDetail?.loc) ? firstDetail.loc.map(String) : [];
   const type = String(firstDetail?.type || '');
@@ -63,7 +63,7 @@ function classifyErrorCode(status, rawMessage = '', firstDetail = null) {
   return '';
 }
 
-// getTranslatedApiError: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// getTranslatedApiError: Recebe um erro da API e as traduções atuais; retorna a mensagem correta ao usuário.
 export function getTranslatedApiError(err, t, scope = 'pix') {
   const rawMessage = err instanceof Error ? err.message : '';
   const code = err?.code || classifyErrorCode(err?.status || 0, rawMessage);
@@ -89,7 +89,7 @@ export function getTranslatedApiError(err, t, scope = 'pix') {
   return t?.[scope]?.errGeneric || t?.apiErrors?.generic || 'Erro inesperado.';
 }
 
-// parseError: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// parseError: Lê o JSON ou texto de uma resposta HTTP com falha; retorna uma instância ApiError.
 async function parseError(response, fallbackMessage) {
   try {
     const data = await response.json();
@@ -120,7 +120,7 @@ async function parseError(response, fallbackMessage) {
   });
 }
 
-// requestJson: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// requestJson: Executa uma requisição fetch e converte respostas válidas em JSON ou respostas inválidas em ApiError.
 async function requestJson(path, options, fallbackMessage) {
   const response = await fetch(`${API_BASE}${path}`, options);
   if (!response.ok) {
@@ -129,7 +129,7 @@ async function requestJson(path, options, fallbackMessage) {
   return response.json();
 }
 
-// adminRequest: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// adminRequest: Monta uma requisição administrativa autenticada por X-Admin-Key e envia o payload opcional.
 function adminRequest(path, adminKey, { method = 'GET', payload } = {}, fallbackMessage) {
   const headers = { 'X-Admin-Key': adminKey };
   const init = { method, headers };
@@ -140,7 +140,7 @@ function adminRequest(path, adminKey, { method = 'GET', payload } = {}, fallback
   return requestJson(path, init, fallbackMessage);
 }
 
-// fetchFeatureFlags: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// fetchFeatureFlags: Consulta os feature flags; retorna os flags padrão mais os valores recebidos e a origem.
 export async function fetchFeatureFlags() {
   try {
     const response = await fetch(`${API_BASE}/api/flags`);
@@ -161,7 +161,7 @@ export async function fetchFeatureFlags() {
   }
 }
 
-// createPixDonation: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// createPixDonation: Recebe dados da doação; cria a cobrança Pix e retorna a resposta da API.
 export function createPixDonation(payload) {
   return requestJson(
     '/api/v1/donations/pix',
@@ -177,7 +177,7 @@ export function createPixDonation(payload) {
   );
 }
 
-// fetchDonationStatus: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// fetchDonationStatus: Recebe o ID da doação; consulta e retorna seu status atual.
 export function fetchDonationStatus(donationId) {
   return requestJson(
     `/api/v1/donations/${donationId}/status`,
@@ -186,7 +186,7 @@ export function fetchDonationStatus(donationId) {
   );
 }
 
-// submitContactMessage: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// submitContactMessage: Recebe os dados validados do formulário; envia a mensagem e retorna a resposta.
 export function submitContactMessage(payload) {
   return requestJson(
     '/api/v1/contact',
@@ -199,12 +199,12 @@ export function submitContactMessage(payload) {
   );
 }
 
-// fetchOrgInfo: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// fetchOrgInfo: Busca as informações públicas da ONG; retorna o objeto recebido da API.
 export function fetchOrgInfo() {
   return requestJson('/api/v1/org/info', undefined, 'Erro ao carregar informações da ONG.');
 }
 
-// fetchTransparencySummary: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// fetchTransparencySummary: Busca o resumo público de transparência; retorna os dados financeiros divulgados.
 export function fetchTransparencySummary() {
   return requestJson(
     '/api/v1/transparency/summary',
@@ -213,17 +213,17 @@ export function fetchTransparencySummary() {
   );
 }
 
-// fetchPublicProjects: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// fetchPublicProjects: Busca os projetos públicos; retorna a lista recebida da API.
 export function fetchPublicProjects() {
   return requestJson('/api/v1/projects', undefined, 'Erro ao carregar projetos.');
 }
 
-// fetchPublicPublications: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// fetchPublicPublications: Busca as publicações públicas; retorna a lista recebida da API.
 export function fetchPublicPublications() {
   return requestJson('/api/v1/publications', undefined, 'Erro ao carregar publicações.');
 }
 
-// fetchAdminSystemStatus: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// fetchAdminSystemStatus: fetchAdminSystemStatus: realiza a responsabilidade específica definida por sua implementação.
 export function fetchAdminSystemStatus(adminKey) {
   return adminRequest(
     '/api/v1/admin/system-status',
@@ -233,17 +233,17 @@ export function fetchAdminSystemStatus(adminKey) {
   );
 }
 
-// fetchAdminMessages: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// fetchAdminMessages: fetchAdminMessages: realiza a responsabilidade específica definida por sua implementação.
 export function fetchAdminMessages(adminKey) {
   return adminRequest('/api/v1/admin/messages', adminKey, {}, 'Falha ao carregar mensagens.');
 }
 
-// fetchAdminDonations: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// fetchAdminDonations: fetchAdminDonations: realiza a responsabilidade específica definida por sua implementação.
 export function fetchAdminDonations(adminKey) {
   return adminRequest('/api/v1/admin/donations', adminKey, {}, 'Falha ao carregar doações.');
 }
 
-// confirmStaticPixDonation: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// confirmStaticPixDonation: confirmStaticPixDonation: realiza a responsabilidade específica definida por sua implementação.
 export function confirmStaticPixDonation(donationId, adminKey) {
   return adminRequest(
     `/api/v1/admin/donations/${donationId}/confirm`,
@@ -253,7 +253,7 @@ export function confirmStaticPixDonation(donationId, adminKey) {
   );
 }
 
-// rejectStaticPixDonation: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// rejectStaticPixDonation: rejectStaticPixDonation: realiza a responsabilidade específica definida por sua implementação.
 export function rejectStaticPixDonation(donationId, adminKey) {
   return adminRequest(
     `/api/v1/admin/donations/${donationId}/reject`,
@@ -263,7 +263,7 @@ export function rejectStaticPixDonation(donationId, adminKey) {
   );
 }
 
-// syncAsaasDonation: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// syncAsaasDonation: syncAsaasDonation: realiza a responsabilidade específica definida por sua implementação.
 export function syncAsaasDonation(donationId, adminKey) {
   return adminRequest(
     `/api/v1/admin/donations/${donationId}/sync`,
@@ -273,12 +273,12 @@ export function syncAsaasDonation(donationId, adminKey) {
   );
 }
 
-// fetchAdminProjects: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// fetchAdminProjects: fetchAdminProjects: realiza a responsabilidade específica definida por sua implementação.
 export function fetchAdminProjects(adminKey) {
   return adminRequest('/api/v1/admin/projects', adminKey, {}, 'Falha ao carregar projetos.');
 }
 
-// createAdminProject: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// createAdminProject: createAdminProject: realiza a responsabilidade específica definida por sua implementação.
 export function createAdminProject(payload, adminKey) {
   return adminRequest(
     '/api/v1/admin/projects',
@@ -288,7 +288,7 @@ export function createAdminProject(payload, adminKey) {
   );
 }
 
-// updateAdminProject: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// updateAdminProject: updateAdminProject: realiza a responsabilidade específica definida por sua implementação.
 export function updateAdminProject(id, payload, adminKey) {
   return adminRequest(
     `/api/v1/admin/projects/${id}`,
@@ -298,7 +298,7 @@ export function updateAdminProject(id, payload, adminKey) {
   );
 }
 
-// deleteAdminProject: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// deleteAdminProject: deleteAdminProject: realiza a responsabilidade específica definida por sua implementação.
 export function deleteAdminProject(id, adminKey) {
   return adminRequest(
     `/api/v1/admin/projects/${id}`,
@@ -308,7 +308,7 @@ export function deleteAdminProject(id, adminKey) {
   );
 }
 
-// fetchAdminPublications: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// fetchAdminPublications: fetchAdminPublications: realiza a responsabilidade específica definida por sua implementação.
 export function fetchAdminPublications(adminKey) {
   return adminRequest(
     '/api/v1/admin/publications',
@@ -318,7 +318,7 @@ export function fetchAdminPublications(adminKey) {
   );
 }
 
-// createAdminPublication: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// createAdminPublication: createAdminPublication: realiza a responsabilidade específica definida por sua implementação.
 export function createAdminPublication(payload, adminKey) {
   return adminRequest(
     '/api/v1/admin/publications',
@@ -328,7 +328,7 @@ export function createAdminPublication(payload, adminKey) {
   );
 }
 
-// updateAdminPublication: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// updateAdminPublication: updateAdminPublication: realiza a responsabilidade específica definida por sua implementação.
 export function updateAdminPublication(id, payload, adminKey) {
   return adminRequest(
     `/api/v1/admin/publications/${id}`,
@@ -338,7 +338,7 @@ export function updateAdminPublication(id, payload, adminKey) {
   );
 }
 
-// deleteAdminPublication: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// deleteAdminPublication: deleteAdminPublication: realiza a responsabilidade específica definida por sua implementação.
 export function deleteAdminPublication(id, adminKey) {
   return adminRequest(
     `/api/v1/admin/publications/${id}`,

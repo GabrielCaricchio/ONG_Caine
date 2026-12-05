@@ -7,8 +7,8 @@ from datetime import datetime
 from typing import Protocol
 
 
+# Classe PixChargeRequest: representa amount_cents, idempotency_key, donor_name, donor_email, donor_tax_id.
 @dataclass(frozen=True, slots=True)
-# PixChargeRequest: organiza dados e comportamentos relacionados.
 class PixChargeRequest:
     amount_cents: int
     idempotency_key: str
@@ -17,8 +17,8 @@ class PixChargeRequest:
     donor_tax_id: str = ""
 
 
+# Classe PixChargeResult: representa provider, provider_payment_id, pix_copy_paste, qr_image_url, expires_at.
 @dataclass(frozen=True, slots=True)
-# PixChargeResult: organiza dados e comportamentos relacionados.
 class PixChargeResult:
     provider: str
     provider_payment_id: str
@@ -27,8 +27,8 @@ class PixChargeResult:
     expires_at: datetime | None
 
 
+# Classe VerifiedWebhookEvent: representa event_id, event_type, provider_payment_id, alternate_payment_id.
 @dataclass(frozen=True, slots=True)
-# VerifiedWebhookEvent: organiza dados e comportamentos relacionados.
 class VerifiedWebhookEvent:
     event_id: str
     event_type: str
@@ -36,15 +36,15 @@ class VerifiedWebhookEvent:
     alternate_payment_id: str | None = None
 
 
-# PaymentGateway: organiza dados e comportamentos relacionados.
+# Classe PaymentGateway: representa dados relacionados.
 class PaymentGateway(Protocol):
     """Port implemented by Pix payment providers."""
 
-# create_pix_charge: recebe self: valor não anotado, request: PixChargeRequest; executa a responsabilidade descrita pelo nome e retorna PixChargeResult.
+# create_pix_charge: função; recebe self (não informado), request (PixChargeRequest); retorna PixChargeResult.
     def create_pix_charge(self, request: PixChargeRequest) -> PixChargeResult: ...
 
-# verify_webhook: recebe self: valor não anotado, payload: bytes, signature: str; executa a responsabilidade descrita pelo nome e retorna VerifiedWebhookEvent.
+# verify_webhook: função; recebe self (não informado), payload (bytes), signature (str); retorna VerifiedWebhookEvent.
     def verify_webhook(self, payload: bytes, signature: str) -> VerifiedWebhookEvent: ...
 
-# get_payment_status: recebe self: valor não anotado, provider_payment_id: str; executa a responsabilidade descrita pelo nome e retorna str.
+# get_payment_status: função; recebe self (não informado), provider_payment_id (str); retorna str.
     def get_payment_status(self, provider_payment_id: str) -> str: ...

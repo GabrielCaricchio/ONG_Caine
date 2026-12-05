@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 
-# evaluate_stop: recebe payload: dict[str, Any]; executa a responsabilidade descrita pelo nome e retorna dict[str, Any].
+# evaluate_stop: função; recebe payload (dict[str, Any]); retorna dict[str, Any].
 def evaluate_stop(payload: dict[str, Any]) -> dict[str, Any]:
     """Remind agent to update STATUS.md when source files changed without status update."""
     if payload.get("continuationActive"):
@@ -41,7 +41,7 @@ def evaluate_stop(payload: dict[str, Any]) -> dict[str, Any]:
     return {"decision": "allow"}
 
 
-# main: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
+# main: função; recebe nenhum; retorna None.
 def main() -> None:
     try:
         payload = json.loads(sys.stdin.read() or "{}")

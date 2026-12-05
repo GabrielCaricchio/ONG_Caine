@@ -11,7 +11,7 @@ from httpx import ASGITransport, AsyncClient
 from app.core.config import Settings
 
 
-# _dummy_sa_json: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna str.
+# _dummy_sa_json: função; recebe nenhum; retorna str.
 def _dummy_sa_json() -> str:
     return json.dumps(
         {
@@ -23,7 +23,7 @@ def _dummy_sa_json() -> str:
     )
 
 
-# test_settings_sanitizes_quotes_whitespace_and_firebase_config: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
+# test_settings_sanitizes_quotes_whitespace_and_firebase_config: função; recebe nenhum; retorna None.
 def test_settings_sanitizes_quotes_whitespace_and_firebase_config() -> None:
     cfg = Settings(
         app_env=' "production" ',  # type: ignore[arg-type]
@@ -45,7 +45,7 @@ def test_settings_sanitizes_quotes_whitespace_and_firebase_config() -> None:
     cfg.validate_production_safety()
 
 
-# test_api_index_exports_top_level_app_for_vercel_scanner: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
+# test_api_index_exports_top_level_app_for_vercel_scanner: função; recebe nenhum; retorna None.
 def test_api_index_exports_top_level_app_for_vercel_scanner() -> None:
     api_index_path = Path(__file__).resolve().parents[3] / "api" / "index.py"
     tree = ast.parse(api_index_path.read_text(encoding="utf-8"))
@@ -58,7 +58,7 @@ def test_api_index_exports_top_level_app_for_vercel_scanner() -> None:
     assert "app" in top_level_imports
 
 
-# test_api_index_exposes_diagnostic_app_instead_of_crashing_on_bad_env: recebe monkeypatch: valor não anotado; executa a responsabilidade descrita pelo nome e retorna None.
+# test_api_index_exposes_diagnostic_app_instead_of_crashing_on_bad_env: função assíncrona; recebe monkeypatch (não informado); retorna None.
 async def test_api_index_exposes_diagnostic_app_instead_of_crashing_on_bad_env(
     monkeypatch,
 ) -> None:
@@ -102,7 +102,7 @@ async def test_api_index_exposes_diagnostic_app_instead_of_crashing_on_bad_env(
         sys.modules.pop("app.main", None)
 
 
-# test_settings_resolved_asaas_base_url: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
+# test_settings_resolved_asaas_base_url: função; recebe nenhum; retorna None.
 def test_settings_resolved_asaas_base_url() -> None:
     prod_default = Settings(asaas_api_key="$aact_prod_test123")
     assert prod_default.resolved_asaas_base_url == "https://api.asaas.com/v3"

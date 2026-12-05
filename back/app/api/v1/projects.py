@@ -14,7 +14,7 @@ from app.db.repository import DatabaseRepository, get_db_repo
 router = APIRouter(prefix="/projects", tags=["projects"])
 
 
-# ProjectItem: organiza dados e comportamentos relacionados.
+# Classe ProjectItem: representa id, title, tag, description, status, display_order, created_at, updated_at.
 class ProjectItem(BaseModel):
     id: str
     title: str
@@ -26,12 +26,12 @@ class ProjectItem(BaseModel):
     updated_at: datetime
 
 
-# PublicProjectsResponse: organiza dados e comportamentos relacionados.
+# Classe PublicProjectsResponse: representa items.
 class PublicProjectsResponse(BaseModel):
     items: list[ProjectItem]
 
 
-# to_project_item: recebe row: ProjectRecord; executa a responsabilidade descrita pelo nome e retorna ProjectItem.
+# to_project_item: função; recebe row (ProjectRecord); retorna ProjectItem.
 def to_project_item(row: ProjectRecord) -> ProjectItem:
     return ProjectItem(
         id=row.id,
@@ -45,8 +45,8 @@ def to_project_item(row: ProjectRecord) -> ProjectItem:
     )
 
 
+# list_public_projects: função assíncrona; recebe repo (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna PublicProjectsResponse.
 @router.get("", response_model=PublicProjectsResponse)
-# list_public_projects: recebe repo: Annotated[DatabaseRepository, Depends(get_db_repo)]; executa a responsabilidade descrita pelo nome e retorna PublicProjectsResponse.
 async def list_public_projects(
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
 ) -> PublicProjectsResponse:

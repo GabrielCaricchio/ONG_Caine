@@ -12,7 +12,7 @@ afterEach(() => {
   window.location.hash = '#/';
 });
 
-// createAdminFetchMock: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// createAdminFetchMock: createAdminFetchMock: realiza a responsabilidade específica definida por sua implementação.
 function createAdminFetchMock(overrides = {}) {
   let projectsDb = overrides.projects || [
     {

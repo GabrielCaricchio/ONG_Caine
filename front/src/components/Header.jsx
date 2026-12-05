@@ -9,7 +9,7 @@ import { usePreferences } from '../hooks/usePreferences';
 import { LANGUAGE_OPTIONS } from '../i18n/translations';
 import '../styles/header.css';
 
-// ThemeIcon: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// ThemeIcon: Renderiza o ícone correspondente ao tema atual.
 function ThemeIcon({ isDark }) {
   if (isDark) {
     return (
@@ -26,7 +26,7 @@ function ThemeIcon({ isDark }) {
   );
 }
 
-// Header: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// Header: Renderiza navegação, tema, idioma e menu responsivo; recebe a rota atual.
 export default function Header({ currentPath }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const toggleRef = useRef(null);
@@ -49,14 +49,14 @@ export default function Header({ currentPath }) {
     (item) => !item.flag || flags[item.flag] !== false
   );
 
-// closeMenu: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// closeMenu: Fecha o menu móvel.
   const closeMenu = () => setMenuOpen(false);
   const isDark = theme === 'dark';
   const utility = t.header.utility;
 
   useEffect(() => {
     if (!menuOpen) return undefined;
-// handleKeyDown: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// handleKeyDown: Recebe um evento de teclado e fecha o menu ao pressionar Escape.
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         setMenuOpen(false);

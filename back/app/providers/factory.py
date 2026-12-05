@@ -8,7 +8,7 @@ from app.providers.payment_port import PaymentGateway
 from app.providers.static_pix_brcode import StaticPixBrCodeProvider
 
 
-# build_static_pix_gateway: recebe settings: Settings; executa a responsabilidade descrita pelo nome e retorna StaticPixBrCodeProvider.
+# build_static_pix_gateway: função; recebe settings (Settings); retorna StaticPixBrCodeProvider.
 def build_static_pix_gateway(settings: Settings) -> StaticPixBrCodeProvider:
     """Instantiate the EMV BR Code fallback provider from PIX_KEY."""
     return StaticPixBrCodeProvider(
@@ -18,7 +18,7 @@ def build_static_pix_gateway(settings: Settings) -> StaticPixBrCodeProvider:
     )
 
 
-# build_payment_gateway: recebe settings: Settings; executa a responsabilidade descrita pelo nome e retorna PaymentGateway.
+# build_payment_gateway: função; recebe settings (Settings); retorna PaymentGateway.
 def build_payment_gateway(settings: Settings) -> PaymentGateway:
     """Instantiate the configured Pix payment provider, falling back to PIX_KEY if set."""
     if settings.payment_provider == "static_pix":

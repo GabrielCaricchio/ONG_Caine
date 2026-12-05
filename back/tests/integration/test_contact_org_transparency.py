@@ -8,8 +8,8 @@ from app.db.models import DonationRecord
 from app.main import create_app
 
 
+# phase4_client: função assíncrona; recebe nenhum; retorna não especificado explicitamente.
 @pytest.fixture
-# phase4_client: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna resultado não anotado.
 async def phase4_client():
     settings = Settings(
         app_env="test",
@@ -51,7 +51,7 @@ async def phase4_client():
         await app.state.db.close()
 
 
-# test_contact_requires_lgpd_consent_and_persists_masked: recebe phase4_client: valor não anotado; executa a responsabilidade descrita pelo nome e retorna None.
+# test_contact_requires_lgpd_consent_and_persists_masked: função assíncrona; recebe phase4_client (não informado); retorna None.
 async def test_contact_requires_lgpd_consent_and_persists_masked(phase4_client) -> None:
     rejected = await phase4_client.post(
         "/api/v1/contact",
@@ -82,7 +82,7 @@ async def test_contact_requires_lgpd_consent_and_persists_masked(phase4_client) 
     assert "joana@example.org" not in str(body)
 
 
-# test_org_info_and_anonymous_transparency_summary: recebe phase4_client: valor não anotado; executa a responsabilidade descrita pelo nome e retorna None.
+# test_org_info_and_anonymous_transparency_summary: função assíncrona; recebe phase4_client (não informado); retorna None.
 async def test_org_info_and_anonymous_transparency_summary(phase4_client) -> None:
     org_resp = await phase4_client.get("/api/v1/org/info")
     assert org_resp.status_code == 200

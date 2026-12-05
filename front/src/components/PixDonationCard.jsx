@@ -20,7 +20,7 @@ const PRESET_AMOUNTS = [
 
 const SAFE_PNG_DATA_URI_RE = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
 
-// isTrustedAsaasQrImage: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// isTrustedAsaasQrImage: Recebe a URL da imagem; aceita apenas Data URI PNG ou domínio HTTPS Asaas confiável.
 function isTrustedAsaasQrImage(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return false;
   const trimmed = rawUrl.trim();
@@ -38,7 +38,7 @@ function isTrustedAsaasQrImage(rawUrl) {
   }
 }
 
-// PixDonationCard: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// PixDonationCard: Gerencia valor, CPF e doador, solicita a cobrança Pix e exibe QR Code/status.
 export default function PixDonationCard() {
   const { t } = usePreferences();
   const [amountCents, setAmountCents] = useState(5000);
@@ -63,20 +63,20 @@ export default function PixDonationCard() {
           setCharge((prev) => (prev ? { ...prev, status: updated.status } : prev));
         }
       } catch {
-        // Silent retry on transient polling error
+        // Mantém a cobrança em segundo plano e tenta novamente na próxima consulta.
       }
     }, 5000);
     return () => clearInterval(timer);
   }, [charge]);
 
-// handlePreset: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// handlePreset: Recebe um valor em centavos e atualiza os campos de valor da doação.
   const handlePreset = (cents) => {
     setAmountCents(cents);
     setCustomReais(String(cents / 100));
     setError('');
   };
 
-// handleCustomChange: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// handleCustomChange: Recebe o evento do campo personalizado e converte reais digitados em centavos.
   const handleCustomChange = (event) => {
     const raw = event.target.value;
     setCustomReais(raw);
@@ -89,13 +89,13 @@ export default function PixDonationCard() {
     if (error) setError('');
   };
 
-// handleCpfChange: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// handleCpfChange: Recebe o evento do campo CPF e aplica máscara e limpeza de erro.
   const handleCpfChange = (event) => {
     setDonorCpf(formatCpfInput(event.target.value));
     if (error) setError('');
   };
 
-// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// handleSubmit: Recebe o envio do formulário, valida CPF/valor e cria a cobrança Pix.
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
@@ -134,7 +134,7 @@ export default function PixDonationCard() {
     }
   };
 
-// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// handleCopyCode: Copia o código Pix Copia e Cola para a área de transferência e confirma visualmente.
   const handleCopyCode = async () => {
     if (!charge?.pix_copy_paste) return;
     if (await copyTextToClipboard(charge.pix_copy_paste)) {

@@ -6,8 +6,8 @@ from httpx import ASGITransport, AsyncClient
 from app.core.config import Settings
 
 
+# api_client: função assíncrona; recebe nenhum; retorna não especificado explicitamente.
 @pytest.fixture
-# api_client: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna resultado não anotado.
 async def api_client():
     from app.main import create_app
 

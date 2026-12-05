@@ -13,7 +13,7 @@ import { usePreferences } from '../hooks/usePreferences';
 import { fetchOrgInfo, getTranslatedApiError, submitContactMessage } from '../services/api';
 import '../styles/contato.css';
 
-// Contato: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// Contato: Contato: realiza a responsabilidade específica definida por sua implementação.
 export default function Contato() {
   const { t } = usePreferences();
   const copy = t.contato;
@@ -53,7 +53,7 @@ export default function Contato() {
     };
   }, []);
 
-// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// handleSubmit: Recebe o envio do formulário, valida CPF/valor e cria a cobrança Pix.
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');

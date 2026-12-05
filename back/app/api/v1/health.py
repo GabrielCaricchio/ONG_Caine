@@ -9,8 +9,8 @@ from app.core.config import Settings, get_settings
 router = APIRouter(tags=["health"])
 
 
+# health_check: função assíncrona; recebe request (Request); retorna dict[str, str].
 @router.get("/health")
-# health_check: recebe request: Request; executa a responsabilidade descrita pelo nome e retorna dict[str, str].
 async def health_check(request: Request) -> dict[str, str]:
     settings: Settings = getattr(request.app.state, "settings", None) or get_settings()
     return {

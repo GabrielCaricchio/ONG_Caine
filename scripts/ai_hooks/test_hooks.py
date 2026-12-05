@@ -10,9 +10,9 @@ from scripts.ai_hooks.session_bootstrap import build_bootstrap_payload
 from scripts.ai_hooks.stop_gate import evaluate_stop
 
 
-# PreToolGuardTests: organiza dados e comportamentos relacionados.
+# Classe PreToolGuardTests: representa dados relacionados.
 class PreToolGuardTests(unittest.TestCase):
-# test_denies_destructive_shell_commands: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna None.
+# test_denies_destructive_shell_commands: função; recebe self (não informado); retorna None.
     def test_denies_destructive_shell_commands(self) -> None:
         for cmd in [
             "rm -rf /",
@@ -24,7 +24,7 @@ class PreToolGuardTests(unittest.TestCase):
             )
             self.assertEqual(result["decision"], "deny", msg=f"Should deny: {cmd}")
 
-# test_denies_writing_real_env_file_but_allows_example: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna None.
+# test_denies_writing_real_env_file_but_allows_example: função; recebe self (não informado); retorna None.
     def test_denies_writing_real_env_file_but_allows_example(self) -> None:
         denied = evaluate_tool_call(
             {
@@ -46,7 +46,7 @@ class PreToolGuardTests(unittest.TestCase):
         )
         self.assertEqual(allowed["decision"], "allow")
 
-# test_denies_payment_secrets_in_source_code: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna None.
+# test_denies_payment_secrets_in_source_code: função; recebe self (não informado); retorna None.
     def test_denies_payment_secrets_in_source_code(self) -> None:
         secret = "$" + "aact_prod_" + "1234567890abcdef"
         result = evaluate_tool_call(
@@ -62,7 +62,7 @@ class PreToolGuardTests(unittest.TestCase):
         )
         self.assertEqual(result["decision"], "deny")
 
-# test_asks_confirmation_for_production_deploy: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna None.
+# test_asks_confirmation_for_production_deploy: função; recebe self (não informado); retorna None.
     def test_asks_confirmation_for_production_deploy(self) -> None:
         result = evaluate_tool_call(
             {
@@ -74,7 +74,7 @@ class PreToolGuardTests(unittest.TestCase):
         )
         self.assertEqual(result["decision"], "ask")
 
-# test_allows_safe_tdd_commands: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna None.
+# test_allows_safe_tdd_commands: função; recebe self (não informado); retorna None.
     def test_allows_safe_tdd_commands(self) -> None:
         result = evaluate_tool_call(
             {
@@ -87,9 +87,9 @@ class PreToolGuardTests(unittest.TestCase):
         self.assertEqual(result["decision"], "allow")
 
 
-# SessionBootstrapTests: organiza dados e comportamentos relacionados.
+# Classe SessionBootstrapTests: representa dados relacionados.
 class SessionBootstrapTests(unittest.TestCase):
-# test_builds_compact_system_message_from_status: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna None.
+# test_builds_compact_system_message_from_status: função; recebe self (não informado); retorna None.
     def test_builds_compact_system_message_from_status(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             status_path = Path(tmp) / "docs" / "workflow" / "STATUS.md"
@@ -102,14 +102,14 @@ class SessionBootstrapTests(unittest.TestCase):
             self.assertIn("TDD", msg)
 
 
-# StopGateTests: organiza dados e comportamentos relacionados.
+# Classe StopGateTests: representa dados relacionados.
 class StopGateTests(unittest.TestCase):
-# test_never_loops_when_continuation_active: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna None.
+# test_never_loops_when_continuation_active: função; recebe self (não informado); retorna None.
     def test_never_loops_when_continuation_active(self) -> None:
         result = evaluate_stop({"continuationActive": True, "cwd": "."})
         self.assertNotEqual(result.get("decision"), "continue")
 
-# test_detects_untracked_status_file_inside_new_docs_dir: recebe self: valor não anotado; executa a responsabilidade descrita pelo nome e retorna None.
+# test_detects_untracked_status_file_inside_new_docs_dir: função; recebe self (não informado); retorna None.
     def test_detects_untracked_status_file_inside_new_docs_dir(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -3,7 +3,7 @@
 
 import { usePreferences } from '../hooks/usePreferences';
 
-// LogoMark: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// LogoMark: Renderiza apenas a marca gráfica do logotipo.
 function LogoMark({ ariaLabel }) {
   return (
     <svg
@@ -34,7 +34,7 @@ function LogoMark({ ariaLabel }) {
   );
 }
 
-// Logo: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// Logo: Renderiza o logotipo da ONG em versão completa.
 export default function Logo() {
   const { t } = usePreferences();
 

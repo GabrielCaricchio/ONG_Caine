@@ -13,7 +13,7 @@ if str(BACK_ROOT) not in sys.path:
 from app.main import create_app  # noqa: E402
 
 
-# main: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
+# main: função; recebe nenhum; retorna None.
 def main() -> None:
     app = create_app()
     schema = app.openapi()

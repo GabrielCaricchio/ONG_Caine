@@ -5,7 +5,7 @@ import { ROUTES } from '../config/siteConfig';
 import { usePreferences } from '../hooks/usePreferences';
 import '../styles/pages.css';
 
-// SobreNos: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// SobreNos: SobreNos: realiza a responsabilidade específica definida por sua implementação.
 export default function SobreNos() {
   const { t } = usePreferences();
   const copy = t.sobreNos;

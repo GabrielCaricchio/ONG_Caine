@@ -21,7 +21,7 @@ export const PreferencesContext = createContext({
   t: TRANSLATIONS['pt-BR'],
 });
 
-// usePreferences: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// usePreferences: Lê preferências compartilhadas pelo contexto; retorna tema, idioma e escala.
 export function usePreferences() {
   return useContext(PreferencesContext);
 }

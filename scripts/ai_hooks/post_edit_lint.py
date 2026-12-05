@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 
-# run_incremental_lint: recebe payload: dict[str, Any]; executa a responsabilidade descrita pelo nome e retorna None.
+# run_incremental_lint: função; recebe payload (dict[str, Any]); retorna None.
 def run_incremental_lint(payload: dict[str, Any]) -> None:
     """Run fast, quiet lint checks on modified Python/JS files without blocking output contract."""
     tool_call = payload.get("toolCall") or {}
@@ -34,7 +34,7 @@ def run_incremental_lint(payload: dict[str, Any]) -> None:
             )
 
 
-# main: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna None.
+# main: função; recebe nenhum; retorna None.
 def main() -> None:
     try:
         payload = json.loads(sys.stdin.read() or "{}")

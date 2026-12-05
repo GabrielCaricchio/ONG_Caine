@@ -3,24 +3,24 @@
 
 import { useSyncExternalStore } from 'react';
 
-// subscribe: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// subscribe: subscribe: realiza a responsabilidade específica definida por sua implementação.
 function subscribe(callback) {
   window.addEventListener('hashchange', callback);
   return () => window.removeEventListener('hashchange', callback);
 }
 
-// getSnapshot: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// getSnapshot: getSnapshot: realiza a responsabilidade específica definida por sua implementação.
 function getSnapshot() {
   return window.location.hash.replace(/^#/, '') || '/';
 }
 
-// getServerSnapshot: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// getServerSnapshot: getServerSnapshot: realiza a responsabilidade específica definida por sua implementação.
 function getServerSnapshot() {
   return '/';
 }
 
 // Roteamento mínimo baseado em hash (#/contato), sem dependências extras.
-// useHashRoute: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// useHashRoute: Observa a rota no hash da URL e retorna a rota atual.
 export function useHashRoute() {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

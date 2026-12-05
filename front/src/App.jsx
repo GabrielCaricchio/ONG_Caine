@@ -1,5 +1,5 @@
-// Responsabilidade da pasta: contém uma parte organizada do projeto e seus arquivos relacionados.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a App.
+// Responsabilidade da pasta: integra páginas, provedores globais e componentes compartilhados da interface.
+// Responsabilidade deste arquivo: implementa o componente raiz, resolve a rota atual e monta a estrutura da página.
 
 import { useEffect, useRef } from 'react';
 import Footer from './components/Footer';
@@ -30,7 +30,7 @@ const PAGES = {
   [ROUTES.equipe]: { Component: Equipe, key: 'equipe' },
 };
 
-// AppShell: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// AppShell: Resolve a rota atual, atualiza o título/acessibilidade e renderiza cabeçalho, página e rodapé.
 function AppShell() {
   const route = useHashRoute();
   const { t } = usePreferences();
@@ -67,7 +67,7 @@ function AppShell() {
   );
 }
 
-// App: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// App: Componente raiz que monta os provedores globais e a estrutura principal da página.
 export default function App() {
   return (
     <PreferencesProvider>

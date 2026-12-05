@@ -11,7 +11,7 @@ const EMPTY_FORM = {
   display_order: 1,
 };
 
-// buildInitialState: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// buildInitialState: Recebe o registro opcional; cria o estado inicial do formulário administrativo.
 function buildInitialState(initialProject) {
   if (!initialProject) return EMPTY_FORM;
   return {
@@ -27,7 +27,7 @@ function buildInitialState(initialProject) {
  * Accessible form for creating or editing an NGO project.
  * Pass key={initialProject?.id || 'new'} when switching between projects.
  */
-// ProjectForm: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// ProjectForm: Gerencia criação/edição de projetos e envia os dados ao painel administrativo.
 export default function ProjectForm({
   initialProject,
   onSave,
@@ -39,7 +39,7 @@ export default function ProjectForm({
   const [form, setForm] = useState(() => buildInitialState(initialProject));
   const [formError, setFormError] = useState('');
 
-// async : recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// handleSubmit: Recebe o envio do formulário, valida CPF/valor e cria a cobrança Pix.
   const handleSubmit = async (event) => {
     event.preventDefault();
     setFormError('');

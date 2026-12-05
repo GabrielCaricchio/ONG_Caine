@@ -5,7 +5,7 @@ import { CONTACT, ROUTES, SOCIAL, getWhatsappUrl } from '../config/siteConfig';
 import { usePreferences } from '../hooks/usePreferences';
 import '../styles/footer.css';
 
-// Footer: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// Footer: Renderiza o rodapé com informações institucionais e links da ONG.
 export default function Footer() {
   const { t } = usePreferences();
   const whatsappUrl = getWhatsappUrl();

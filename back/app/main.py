@@ -35,7 +35,7 @@ from app.db.repository import DatabaseRepository, FirestoreRepository
 logger = logging.getLogger(__name__)
 
 
-# _resolve_repository: recebe cfg: Settings, db: DatabaseRepository | None; executa a responsabilidade descrita pelo nome e retorna DatabaseRepository.
+# _resolve_repository: função; recebe cfg (Settings), db (DatabaseRepository | None); retorna DatabaseRepository.
 def _resolve_repository(cfg: Settings, db: DatabaseRepository | None) -> DatabaseRepository:
     if db is not None:
         return db
@@ -49,7 +49,7 @@ def _resolve_repository(cfg: Settings, db: DatabaseRepository | None) -> Databas
     return FirestoreRepository(cfg)
 
 
-# _create_degraded_app: recebe exc: Exception; executa a responsabilidade descrita pelo nome e retorna FastAPI.
+# _create_degraded_app: função; recebe exc (Exception); retorna FastAPI.
 def _create_degraded_app(exc: Exception) -> FastAPI:
     if isinstance(exc, ValidationError):
         fields = ", ".join(str(err.get("loc", ("config",))[-1]) for err in exc.errors())
@@ -62,11 +62,11 @@ def _create_degraded_app(exc: Exception) -> FastAPI:
     logger.error("API startup degraded on Vercel: %s", detail)
     fallback = FastAPI(title="ONG CAINE API (Degraded)")
 
+# degraded_handler: função assíncrona; recebe full_path (str); retorna JSONResponse.
     @fallback.api_route(
         "/{full_path:path}",
         methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     )
-# degraded_handler: recebe full_path: str; executa a responsabilidade descrita pelo nome e retorna JSONResponse.
     async def degraded_handler(full_path: str = "") -> JSONResponse:
         return JSONResponse(
             status_code=503,
@@ -76,7 +76,7 @@ def _create_degraded_app(exc: Exception) -> FastAPI:
     return fallback
 
 
-# create_app: recebe settings: Settings | None, db: DatabaseRepository | None; executa a responsabilidade descrita pelo nome e retorna FastAPI.
+# create_app: função; recebe settings (Settings | None), db (DatabaseRepository | None); retorna FastAPI.
 def create_app(
     settings: Settings | None = None,
     db: DatabaseRepository | None = None,
@@ -86,8 +86,8 @@ def create_app(
     configure_logging()
     repo = _resolve_repository(cfg, db)
 
+# lifespan: função assíncrona; recebe _app (FastAPI); retorna AsyncIterator[None].
     @asynccontextmanager
-# lifespan: recebe _app: FastAPI; executa a responsabilidade descrita pelo nome e retorna AsyncIterator[None].
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         await repo.ensure_ready()
         try:
@@ -105,8 +105,8 @@ def create_app(
     app.state.settings = cfg
     app.state.db = repo
 
+# unhandled_exception_handler: função assíncrona; recebe _request (Request), exc (Exception); retorna JSONResponse.
     @app.exception_handler(Exception)
-# unhandled_exception_handler: recebe _request: Request, exc: Exception; executa a responsabilidade descrita pelo nome e retorna JSONResponse.
     async def unhandled_exception_handler(_request: Request, exc: Exception) -> JSONResponse:
         logger.error("Unhandled API exception: %s", type(exc).__name__)
         return JSONResponse(status_code=500, content={"detail": "Erro interno inesperado."})
@@ -136,7 +136,7 @@ def create_app(
     return app
 
 
-# _create_entrypoint_app: recebe nenhum; executa a responsabilidade descrita pelo nome e retorna FastAPI.
+# _create_entrypoint_app: função; recebe nenhum; retorna FastAPI.
 def _create_entrypoint_app() -> FastAPI:
     if os.getenv("VERCEL") == "1":
         try:

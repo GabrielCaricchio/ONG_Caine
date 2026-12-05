@@ -13,7 +13,7 @@ const THEME_KEY = 'ong-caine-theme';
 const LANG_KEY = 'ong-caine-lang';
 const FONT_SCALE_KEY = 'ong-caine-font-scale';
 
-// readStoredTheme: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// readStoredTheme: readStoredTheme: realiza a responsabilidade específica definida por sua implementação.
 function readStoredTheme() {
   try {
     const saved = localStorage.getItem(THEME_KEY);
@@ -27,7 +27,7 @@ function readStoredTheme() {
   return 'light';
 }
 
-// readStoredLanguage: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// readStoredLanguage: readStoredLanguage: realiza a responsabilidade específica definida por sua implementação.
 function readStoredLanguage() {
   try {
     const saved = localStorage.getItem(LANG_KEY);
@@ -38,7 +38,7 @@ function readStoredLanguage() {
   return 'pt-BR';
 }
 
-// readStoredFontScale: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// readStoredFontScale: readStoredFontScale: realiza a responsabilidade específica definida por sua implementação.
 function readStoredFontScale() {
   try {
     const raw = Number.parseInt(localStorage.getItem(FONT_SCALE_KEY) || '', 10);
@@ -49,7 +49,7 @@ function readStoredFontScale() {
   return DEFAULT_FONT_SCALE;
 }
 
-// PreferencesProvider: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// PreferencesProvider: PreferencesProvider: realiza a responsabilidade específica definida por sua implementação.
 export function PreferencesProvider({ children }) {
   const [theme, setTheme] = useState(readStoredTheme);
   const [language, setLanguageState] = useState(readStoredLanguage);

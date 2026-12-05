@@ -6,12 +6,12 @@ import { ROUTES } from '../config/siteConfig';
 import { usePreferences } from '../hooks/usePreferences';
 import '../styles/como-ajudar.css';
 
-// ComoAjudar: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// ComoAjudar: ComoAjudar: realiza a responsabilidade específica definida por sua implementação.
 export default function ComoAjudar() {
   const { t } = usePreferences();
   const copy = t.comoAjudar;
 
-// scrollToSection: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// scrollToSection: scrollToSection: realiza a responsabilidade específica definida por sua implementação.
   const scrollToSection = (id) => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     document.getElementById(id)?.scrollIntoView({

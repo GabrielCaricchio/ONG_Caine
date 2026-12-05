@@ -13,7 +13,7 @@ router = APIRouter(prefix="/org", tags=["org"])
 _DIGITS_RE = re.compile(r"\D+")
 
 
-# OrgInfoResponse: organiza dados e comportamentos relacionados.
+# Classe OrgInfoResponse: representa name, tagline, slogan, location, instagram_url, whatsapp_url, facebook_url, public_email, ....
 class OrgInfoResponse(BaseModel):
     name: str
     tagline: str
@@ -29,8 +29,8 @@ class OrgInfoResponse(BaseModel):
     pix_key: str = ""
 
 
+# get_org_info: função assíncrona; recebe request (Request); retorna OrgInfoResponse.
 @router.get("/info", response_model=OrgInfoResponse)
-# get_org_info: recebe request: Request; executa a responsabilidade descrita pelo nome e retorna OrgInfoResponse.
 async def get_org_info(request: Request) -> OrgInfoResponse:
     settings: Settings = request.app.state.settings
     wa_digits = _DIGITS_RE.sub("", settings.org_whatsapp_digits)

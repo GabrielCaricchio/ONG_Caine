@@ -25,13 +25,13 @@ _STATUS_MAP = {
 }
 
 
-# get_payment_gateway: recebe settings: Settings; executa a responsabilidade descrita pelo nome e retorna PaymentGateway.
+# get_payment_gateway: função; recebe settings (Settings); retorna PaymentGateway.
 def get_payment_gateway(settings: Settings) -> PaymentGateway:
     return build_payment_gateway(settings)
 
 
+# handle_asaas_webhook: função assíncrona; recebe request (Request), repo (Annotated[DatabaseRepository, Depends(get_db_repo)]), asaas_access_token (Annotated[str | None, Header(alias='asaas-access-token')]); retorna dict[str, bool].
 @router.post("/asaas")
-# handle_asaas_webhook: recebe request: Request, repo: Annotated[DatabaseRepository, Depends(get_db_repo)], asaas_access_token: Annotated[str | None, Header(alias='asaas-access-token')]; executa a responsabilidade descrita pelo nome e retorna dict[str, bool].
 async def handle_asaas_webhook(
     request: Request,
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],

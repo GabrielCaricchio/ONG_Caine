@@ -3,7 +3,7 @@
 
 import { usePreferences } from '../hooks/usePreferences';
 
-// SocialCard: recebe os dados/props indicados pela assinatura, executa sua responsabilidade e retorna o valor ou elemento React produzido.
+// SocialCard: Renderiza um cartão com nome, descrição e link de uma rede social.
 export default function SocialCard({ icon, title, description, buttonLabel, variant, href }) {
   const { t } = usePreferences();
   const hasLink = Boolean(href);

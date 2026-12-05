@@ -1,7 +1,11 @@
+// Responsabilidade da pasta: define as telas acessadas pelas rotas da aplicação.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a SobreNos.
+
 import { ROUTES } from '../config/siteConfig';
 import { usePreferences } from '../hooks/usePreferences';
 import '../styles/pages.css';
 
+// SobreNos: realiza a responsabilidade específica definida por sua implementação.
 export default function SobreNos() {
   const { t } = usePreferences();
   const copy = t.sobreNos;

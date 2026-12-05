@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: define as telas acessadas pelas rotas da aplicação.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a Contato.
+
 import { useEffect, useState } from 'react';
 import SocialCard from '../components/SocialCard';
 import {
@@ -10,6 +13,7 @@ import { usePreferences } from '../hooks/usePreferences';
 import { fetchOrgInfo, getTranslatedApiError, submitContactMessage } from '../services/api';
 import '../styles/contato.css';
 
+// Contato: realiza a responsabilidade específica definida por sua implementação.
 export default function Contato() {
   const { t } = usePreferences();
   const copy = t.contato;
@@ -49,6 +53,7 @@ export default function Contato() {
     };
   }, []);
 
+// handleSubmit: Recebe o envio do formulário, valida CPF/valor e cria a cobrança Pix.
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');

@@ -1,3 +1,5 @@
+# Responsabilidade da pasta: centraliza configuração, segurança, logging e regras transversais.
+# Responsabilidade deste arquivo: implementa a parte correspondente de config.
 from __future__ import annotations
 
 import base64
@@ -14,6 +16,7 @@ _DEFAULT_DEV_SALT = "dev-only-salt-change-in-production"
 _BACK_ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 
+# _clean_env_str: função; recebe value (object); retorna object.
 def _clean_env_str(value: object) -> object:
     if not isinstance(value, str):
         return value
@@ -23,6 +26,8 @@ def _clean_env_str(value: object) -> object:
     return cleaned
 
 
+# Classe Settings: representa app_env, app_name, service_name, allowed_origins, allowed_hosts,
+# firebase_project_id, firebase_database_id, firebase_service_account_json, ....
 class Settings(BaseSettings):
     """Typed application settings loaded from environment variables."""
 
@@ -74,12 +79,14 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_use_tls: bool = True
 
+# normalize_enum_env: função; recebe cls (não informado), value (object); retorna object.
     @field_validator("app_env", "payment_provider", "email_provider", mode="before")
     @classmethod
     def normalize_enum_env(cls, value: object) -> object:
         cleaned = _clean_env_str(value)
         return cleaned.lower() if isinstance(cleaned, str) else cleaned
 
+# strip_quotes_and_whitespace: função; recebe cls (não informado), value (object); retorna object.
     @field_validator(
         "allowed_origins",
         "allowed_hosts",
@@ -109,14 +116,17 @@ class Settings(BaseSettings):
     def strip_quotes_and_whitespace(cls, value: object) -> object:
         return _clean_env_str(value)
 
+# cors_origins: função; recebe self (não informado); retorna list[str].
     @property
     def cors_origins(self) -> list[str]:
         return [origin.strip() for origin in self.allowed_origins.split(",") if origin.strip()]
 
+# trusted_hosts: função; recebe self (não informado); retorna list[str].
     @property
     def trusted_hosts(self) -> list[str]:
         return [host.strip() for host in self.allowed_hosts.split(",") if host.strip()]
 
+# resolved_asaas_base_url: função; recebe self (não informado); retorna str.
     @property
     def resolved_asaas_base_url(self) -> str:
         """Return explicit ASAAS_BASE_URL or infer production/sandbox URL from key prefix."""
@@ -127,6 +137,7 @@ class Settings(BaseSettings):
             return "https://api-sandbox.asaas.com/v3"
         return "https://api.asaas.com/v3"
 
+# parse_service_account_info: função; recebe self (não informado); retorna dict[str, Any] | None.
     def parse_service_account_info(self) -> dict[str, Any] | None:
         """Decode FIREBASE_SERVICE_ACCOUNT_JSON from raw JSON or Base64 JSON."""
         raw = self.firebase_service_account_json.strip()
@@ -157,15 +168,18 @@ class Settings(BaseSettings):
             data["private_key"] = private_key.replace("\\n", "\n")
         return data
 
+# has_google_application_credentials_file: função; recebe self (não informado); retorna bool.
     @property
     def has_google_application_credentials_file(self) -> bool:
         gac_path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "").strip()
         return bool(gac_path) and Path(gac_path).is_file()
 
+# has_firestore_emulator: função; recebe self (não informado); retorna bool.
     @property
     def has_firestore_emulator(self) -> bool:
         return bool(os.getenv("FIRESTORE_EMULATOR_HOST", "").strip())
 
+# validate_production_safety: função; recebe self (não informado); retorna None.
     def validate_production_safety(self) -> None:
         if self.app_env != "production":
             return
@@ -195,6 +209,7 @@ class Settings(BaseSettings):
             raise RuntimeError("PIX_KEY obrigatoria em producao no modo static_pix.")
 
 
+# get_settings: função; recebe nenhum; retorna Settings.
 @lru_cache
 def get_settings() -> Settings:
     return Settings()

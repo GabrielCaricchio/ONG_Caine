@@ -1,3 +1,5 @@
+# Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe respostas.
+# Responsabilidade deste arquivo: implementa a parte correspondente de donations.
 from __future__ import annotations
 
 import logging
@@ -24,28 +26,34 @@ router = APIRouter(prefix="/donations", tags=["donations"])
 _RECONCILABLE_STATUSES = {"succeeded", "failed", "expired"}
 
 
+# get_payment_gateway: função; recebe settings (Settings); retorna PaymentGateway.
 def get_payment_gateway(settings: Settings) -> PaymentGateway:
     return build_payment_gateway(settings)
 
 
+# _provider_label: função; recebe provider (str); retorna str.
 def _provider_label(provider: str) -> str:
     return "Asaas Pix" if provider == "asaas" else "Pix Direto — Chave da ONG"
 
 
+# _is_fallback: função; recebe settings (Settings), provider (str); retorna bool.
 def _is_fallback(settings: Settings, provider: str) -> bool:
     return settings.payment_provider == "asaas" and provider == "static_pix"
 
 
+# _format_brl: função; recebe cents (int); retorna str.
 def _format_brl(cents: int) -> str:
     return f"{cents / 100:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
+# Classe CreatePixDonationRequest: representa amount_cents, donor_name, donor_email, donor_cpf.
 class CreatePixDonationRequest(BaseModel):
     amount_cents: int
     donor_name: str = Field(default="", max_length=120)
     donor_email: str = Field(default="", max_length=160)
     donor_cpf: str = Field(default="", max_length=18)
 
+# check_amount_cents: função; recebe cls (não informado), value (int); retorna int.
     @field_validator("amount_cents")
     @classmethod
     def check_amount_cents(cls, value: int) -> int:
@@ -55,6 +63,7 @@ class CreatePixDonationRequest(BaseModel):
             raise ValueError("O valor máximo da doação é R$ 10.000,00.")
         return value
 
+# check_cpf: função; recebe cls (não informado), value (str); retorna str.
     @field_validator("donor_cpf")
     @classmethod
     def check_cpf(cls, value: str) -> str:
@@ -63,6 +72,8 @@ class CreatePixDonationRequest(BaseModel):
         return validate_cpf(value)
 
 
+# Classe PixDonationResponse: representa donation_id, status, amount_cents, currency, provider,
+# fallback_used, provider_label, pix_copy_paste, ....
 class PixDonationResponse(BaseModel):
     donation_id: str
     status: str
@@ -77,6 +88,8 @@ class PixDonationResponse(BaseModel):
     expires_at: datetime | None
 
 
+# Classe DonationStatusResponse: representa donation_id, status, amount_cents, currency, provider,
+# fallback_used, expires_at.
 class DonationStatusResponse(BaseModel):
     donation_id: str
     status: str
@@ -87,6 +100,9 @@ class DonationStatusResponse(BaseModel):
     expires_at: datetime | None
 
 
+# create_pix_donation: função assíncrona; recebe payload (CreatePixDonationRequest), request
+# (Request), repo (Annotated[DatabaseRepository, Depends(get_db_repo)]), idempotency_key
+# (Annotated[str | None, Header(alias='Idempotency-Key')]); retorna PixDonationResponse.
 @router.post("/pix", response_model=PixDonationResponse, status_code=status.HTTP_201_CREATED)
 async def create_pix_donation(
     payload: CreatePixDonationRequest,
@@ -208,6 +224,8 @@ async def create_pix_donation(
     )
 
 
+# get_donation_status: função assíncrona; recebe donation_id (str), request (Request), repo
+# (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna DonationStatusResponse.
 @router.get("/{donation_id}/status", response_model=DonationStatusResponse)
 async def get_donation_status(
     donation_id: str,

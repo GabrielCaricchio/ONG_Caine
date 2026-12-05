@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: gerencia estados compartilhados por meio de React Context.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a FeatureFlagsContext.
+
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { DEFAULT_FEATURE_FLAGS, fetchFeatureFlags } from '../services/api';
 
@@ -10,6 +13,7 @@ const FeatureFlagsContext = createContext({
 /**
  * Provides runtime feature flags from /api/flags with safe defaults.
  */
+// FeatureFlagsProvider: realiza a responsabilidade específica definida por sua implementação.
 export function FeatureFlagsProvider({ children }) {
   const [flags, setFlags] = useState(DEFAULT_FEATURE_FLAGS);
   const [source, setSource] = useState('fallback');
@@ -43,6 +47,7 @@ export function FeatureFlagsProvider({ children }) {
   return <FeatureFlagsContext.Provider value={value}>{children}</FeatureFlagsContext.Provider>;
 }
 
+// useFeatureFlags: realiza a responsabilidade específica definida por sua implementação.
 // eslint-disable-next-line react-refresh/only-export-components
 export function useFeatureFlags() {
   return useContext(FeatureFlagsContext);

@@ -1,5 +1,9 @@
+// Responsabilidade da pasta: define componentes React reutilizáveis da interface.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a SocialCard.
+
 import { usePreferences } from '../hooks/usePreferences';
 
+// SocialCard: Renderiza um cartão com nome, descrição e link de uma rede social.
 export default function SocialCard({ icon, title, description, buttonLabel, variant, href }) {
   const { t } = usePreferences();
   const hasLink = Boolean(href);

@@ -1,9 +1,12 @@
+# Responsabilidade da pasta: contém testes unitários, de integração e de segurança do back-end.
+# Responsabilidade deste arquivo: implementa a parte correspondente de conftest.
 import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.core.config import Settings
 
 
+# api_client: função assíncrona; recebe nenhum; retorna não especificado explicitamente.
 @pytest.fixture
 async def api_client():
     from app.main import create_app

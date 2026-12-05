@@ -1,9 +1,13 @@
+// Responsabilidade da pasta: define as telas acessadas pelas rotas da aplicação.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a Transparencia.
+
 import { useEffect, useState } from 'react';
 import { ROUTES } from '../config/siteConfig';
 import { usePreferences } from '../hooks/usePreferences';
 import { fetchTransparencySummary } from '../services/api';
 import '../styles/pages.css';
 
+// formatBrl: realiza a responsabilidade específica definida por sua implementação.
 function formatBrl(cents) {
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
@@ -11,6 +15,7 @@ function formatBrl(cents) {
   }).format((cents || 0) / 100);
 }
 
+// Transparencia: realiza a responsabilidade específica definida por sua implementação.
 export default function Transparencia() {
   const { t } = usePreferences();
   const copy = t.transparencia;

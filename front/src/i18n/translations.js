@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: mantém os textos e traduções da interface.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a translations.
+
 export const SUPPORTED_LANGUAGES = ['pt-BR', 'en', 'es'];
 
 export const LANGUAGE_OPTIONS = [

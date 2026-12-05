@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: gerencia estados compartilhados por meio de React Context.
+// Responsabilidade deste arquivo: implementa o comportamento relacionado a AdminAuthContext.
+
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 const AdminAuthContext = createContext({
@@ -10,6 +13,7 @@ const AdminAuthContext = createContext({
 /**
  * In-memory administrative session provider (never persisted to Web Storage).
  */
+// AdminAuthProvider: realiza a responsabilidade específica definida por sua implementação.
 export function AdminAuthProvider({ children }) {
   const [adminKey, setAdminKey] = useState('');
 
@@ -35,6 +39,7 @@ export function AdminAuthProvider({ children }) {
   return <AdminAuthContext.Provider value={value}>{children}</AdminAuthContext.Provider>;
 }
 
+// useAdminAuth: realiza a responsabilidade específica definida por sua implementação.
 // eslint-disable-next-line react-refresh/only-export-components
 export function useAdminAuth() {
   return useContext(AdminAuthContext);

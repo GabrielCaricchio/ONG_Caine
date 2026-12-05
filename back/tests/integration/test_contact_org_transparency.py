@@ -1,3 +1,6 @@
+# Responsabilidade da pasta: contém testes unitários, de integração e de segurança do back-end.
+# Responsabilidade deste arquivo: implementa a parte correspondente de
+# test_contact_org_transparency.
 import pytest
 from httpx import ASGITransport, AsyncClient
 
@@ -6,6 +9,7 @@ from app.db.models import DonationRecord
 from app.main import create_app
 
 
+# phase4_client: função assíncrona; recebe nenhum; retorna não especificado explicitamente.
 @pytest.fixture
 async def phase4_client():
     settings = Settings(
@@ -48,6 +52,8 @@ async def phase4_client():
         await app.state.db.close()
 
 
+# test_contact_requires_lgpd_consent_and_persists_masked: função assíncrona; recebe phase4_client
+# (não informado); retorna None.
 async def test_contact_requires_lgpd_consent_and_persists_masked(phase4_client) -> None:
     rejected = await phase4_client.post(
         "/api/v1/contact",
@@ -78,6 +84,8 @@ async def test_contact_requires_lgpd_consent_and_persists_masked(phase4_client) 
     assert "joana@example.org" not in str(body)
 
 
+# test_org_info_and_anonymous_transparency_summary: função assíncrona; recebe phase4_client (não
+# informado); retorna None.
 async def test_org_info_and_anonymous_transparency_summary(phase4_client) -> None:
     org_resp = await phase4_client.get("/api/v1/org/info")
     assert org_resp.status_code == 200

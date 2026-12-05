@@ -1,3 +1,5 @@
+# Responsabilidade da pasta: implementa integrações externas de pagamento e notificação.
+# Responsabilidade deste arquivo: implementa a parte correspondente de email_notifier.
 from __future__ import annotations
 
 import asyncio
@@ -14,9 +16,11 @@ from app.core.config import Settings
 logger = logging.getLogger(__name__)
 
 
+# Classe EmailNotifier: representa dados relacionados.
 class EmailNotifier(Protocol):
     """Port for notifying the ONG team about food donations."""
 
+# send_food_donation_notification: função assíncrona; recebe self (não informado); retorna bool.
     async def send_food_donation_notification(
         self,
         *,
@@ -26,6 +30,7 @@ class EmailNotifier(Protocol):
     ) -> bool: ...
 
 
+# _build_html_and_text: função; recebe nenhum; retorna tuple[str, str].
 def _build_html_and_text(*, sender_name: str, sender_contact: str, message: str) -> tuple[str, str]:
     safe_name = html.escape(sender_name, quote=True)
     safe_contact = html.escape(sender_contact, quote=True)
@@ -46,12 +51,15 @@ def _build_html_and_text(*, sender_name: str, sender_contact: str, message: str)
     return html_body, text_body
 
 
+# Classe ConfiguredEmailNotifier: representa dados relacionados.
 class ConfiguredEmailNotifier:
     """Email notifier supporting Resend HTTP API and SMTP with auto-detection."""
 
+# __init__: função; recebe self (não informado), settings (Settings); retorna None.
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
 
+# resolved_provider: função; recebe self (não informado); retorna Literal['none', 'resend', 'smtp'].
     def resolved_provider(self) -> Literal["none", "resend", "smtp"]:
         explicit = self._settings.email_provider
         has_resend = bool(self._settings.resend_api_key.strip())
@@ -70,12 +78,14 @@ class ConfiguredEmailNotifier:
             return "smtp"
         return "none"
 
+# is_configured: função; recebe self (não informado); retorna bool.
     @property
     def is_configured(self) -> bool:
         return self.resolved_provider() != "none" and bool(
             self._settings.food_donation_notify_email.strip()
         )
 
+# send_food_donation_notification: função assíncrona; recebe self (não informado); retorna bool.
     async def send_food_donation_notification(
         self,
         *,
@@ -120,6 +130,7 @@ class ConfiguredEmailNotifier:
             )
             return False
 
+# _send_via_resend: função assíncrona; recebe self (não informado); retorna None.
     async def _send_via_resend(
         self,
         *,
@@ -145,6 +156,7 @@ class ConfiguredEmailNotifier:
             )
             resp.raise_for_status()
 
+# _send_via_smtp: função; recebe self (não informado); retorna None.
     def _send_via_smtp(
         self,
         *,

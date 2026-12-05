@@ -1,3 +1,5 @@
+# Responsabilidade da pasta: contém scripts auxiliares de validação e manutenção.
+# Responsabilidade deste arquivo: implementa a parte correspondente de validate_contract.
 from __future__ import annotations
 
 import json
@@ -11,6 +13,7 @@ if str(BACK_ROOT) not in sys.path:
 from app.main import create_app  # noqa: E402
 
 
+# main: função; recebe nenhum; retorna None.
 def main() -> None:
     app = create_app()
     schema = app.openapi()

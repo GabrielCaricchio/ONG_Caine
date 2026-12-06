@@ -1,11 +1,13 @@
 # Status do Workflow — ONG CAINE
 
-- **Fase Atual:** Migração completa de Stripe para **Asaas API v3** concluída e validada em produção (`https://ongcaine.vercel.app`)
-- **Branch Ativa:** `main`
-- **Último Commit Base:** `eb16ff5` *(próximo commit: tradução e tratamento de erros da API no front-end e validação amigável no back-end)*
+- **Fase Atual:** Atualização documental baseada no estado atual do código e das funcionalidades públicas/administrativas
+- **Branch Ativa:** `gabrielcaricchio-docs-update-readme`
+- **Último Commit Base:** `93d5943` (merge da revisão anterior de comentários)
 - **Planos Concluídos:** `implementation_plan.md` (migração Cloud Firestore), `0001-asaas-pix-architecture.md`
 
 ## Progresso das Fases
+- [x] README comparado com rotas, páginas, endpoints administrativos, testes, variáveis, Docker e scripts atuais
+- [x] Rotas públicas de Publicações e APIs administrativas de projetos/publicações documentadas
 - [x] Comentários de funções e módulos revisados para explicar finalidade, dados recebidos e resultados no front-end, back-end e API serverless; nenhuma linha executável foi alterada
 - [x] Comentários genéricos e placeholders substituídos por explicações sobre responsabilidades, entradas, saídas e simulações dos testes
 - [x] Cobertura documental dos testes concluída nos arquivos `ApiCoverage.test.jsx` e `FormsAndFormatters.test.jsx`, antes sem cabeçalho de responsabilidade
@@ -23,6 +25,7 @@
 - [x] Docker Compose local multiplataforma: Firestore Emulator sem credenciais, portas de host configuráveis e CORS alinhado à porta do front-end
 
 ## Última Verificação Completa (Verde)
+- Verificação desta tarefa documental: back-end `52/52` pytest; front-end `54/54` Vitest; ESLint, Vite build, Ruff, Mypy e Bandit aprovados; `git diff --check` aprovado
 - Verificação desta tarefa de comentários: back-end `52/52` pytest; front-end `54/54` Vitest; API flags `3/3` testes e typecheck; Ruff, ESLint e `git diff --check` aprovados. O diff contém somente comentários.
 - Docker: schema e build aprovados; stack com Firestore Emulator iniciou saudável no host Windows usando portas alternativas, com website, API direta e API via proxy retornando `200`.
 - Suítes completas após a correção: back-end `52/52` pytest e front-end `54/54` Vitest.

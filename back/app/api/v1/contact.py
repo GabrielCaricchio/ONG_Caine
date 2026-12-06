@@ -1,4 +1,5 @@
-# Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe respostas.
+# Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe
+# respostas.
 # Responsabilidade: recebe contatos com consentimento, minimiza dados e notifica a ONG.
 from __future__ import annotations
 
@@ -21,7 +22,8 @@ def get_email_notifier(settings: Settings) -> EmailNotifier:
     return ConfiguredEmailNotifier(settings)
 
 
-# Mascara e-mail ou telefone para persistência, mantendo somente dados limitados para identificação.
+# Mascara e-mail ou telefone para persistência, mantendo somente dados limitados para
+# identificação.
 def _mask_contact(raw: str) -> str:
     clean = raw.strip()
     if "@" in clean:
@@ -62,7 +64,8 @@ class ContactResponse(BaseModel):
 
 # Valida e minimiza os dados, notifica ofertas de alimentos e persiste a mensagem.
 # Recebe o formulário e dependências da aplicação e devolve confirmação sem ecoar contato.
-# submit_contact: função assíncrona; recebe payload (CreateContactRequest), request (Request), repo
+# submit_contact: função assíncrona; recebe payload (CreateContactRequest), request (Request),
+# repo
 # (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna ContactResponse.
 @router.post("", response_model=ContactResponse, status_code=status.HTTP_201_CREATED)
 async def submit_contact(

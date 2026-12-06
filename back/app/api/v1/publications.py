@@ -1,4 +1,5 @@
-# Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe respostas.
+# Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe
+# respostas.
 # Responsabilidade deste arquivo: publica somente conteúdo editorial marcado como visível.
 from __future__ import annotations
 

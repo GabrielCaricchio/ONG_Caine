@@ -70,7 +70,8 @@ def coerce_utc(value: Any) -> datetime | None:
     raise TypeError(f"Unsupported datetime value: {type(value).__name__}")
 
 
-# Garante uma data UTC, escolhendo o padrão recebido ou o instante atual se o valor estiver ausente.
+# Garante uma data UTC, escolhendo o padrão recebido ou o instante atual se o valor estiver
+# ausente.
 def _require_utc(value: Any, default: datetime | None = None) -> datetime:
     coerced = coerce_utc(value)
     if coerced is not None:
@@ -78,7 +79,8 @@ def _require_utc(value: Any, default: datetime | None = None) -> datetime:
     return default if default is not None else utcnow()
 
 
-# Registro de domínio de uma doação, com cobrança e apenas referências/identificadores minimizados.
+# Registro de domínio de uma doação, com cobrança e apenas referências/identificadores
+# minimizados.
 # Inclui amount_cents, provider, idempotency_key, pix_copy_paste, id e datas de ciclo de vida.
 # currency, provider_payment_id, status, ....
 @dataclass
@@ -124,7 +126,8 @@ class DonationRecord:
         }
 
 # Reconstrói uma doação do documento armazenado, aplicando tipos padrão e normalização temporal.
-# from_dict: função; recebe cls (não informado), doc_id (str), data (dict[str, Any]); retorna
+# from_dict: função; recebe a classe que chama o método (`cls`), doc_id (str), data (dict[str,
+# Any]); retorna
 # DonationRecord.
     @classmethod
     def from_dict(cls, doc_id: str, data: dict[str, Any]) -> DonationRecord:
@@ -149,7 +152,8 @@ class DonationRecord:
         )
 
 
-# Marcador de webhook processado para impedir que o mesmo evento altere uma doação mais de uma vez.
+# Marcador de webhook processado para impedir que o mesmo evento altere uma doação mais de uma
+# vez.
 @dataclass
 class WebhookEventRecord:
     """Processed payment webhook event marker for idempotent handling."""
@@ -199,7 +203,8 @@ class ContactMessageRecord:
         }
 
 # Reconstrói a mensagem persistida, convertendo campos e preenchendo valores opcionais ausentes.
-# from_dict: função; recebe cls (não informado), doc_id (str), data (dict[str, Any]); retorna
+# from_dict: função; recebe a classe que chama o método (`cls`), doc_id (str), data (dict[str,
+# Any]); retorna
 # ContactMessageRecord.
     @classmethod
     def from_dict(cls, doc_id: str, data: dict[str, Any]) -> ContactMessageRecord:
@@ -246,7 +251,8 @@ class ProjectRecord:
         }
 
 # Reconstrói um projeto persistido, usando o ID do documento e normalizando datas.
-# from_dict: função; recebe cls (não informado), doc_id (str), data (dict[str, Any]); retorna
+# from_dict: função; recebe a classe que chama o método (`cls`), doc_id (str), data (dict[str,
+# Any]); retorna
 # ProjectRecord.
     @classmethod
     def from_dict(cls, doc_id: str, data: dict[str, Any]) -> ProjectRecord:
@@ -297,7 +303,8 @@ class PublicationRecord:
         }
 
 # Reconstrói uma publicação do documento armazenado e normaliza suas datas.
-# from_dict: função; recebe cls (não informado), doc_id (str), data (dict[str, Any]); retorna
+# from_dict: função; recebe a classe que chama o método (`cls`), doc_id (str), data (dict[str,
+# Any]); retorna
 # PublicationRecord.
     @classmethod
     def from_dict(cls, doc_id: str, data: dict[str, Any]) -> PublicationRecord:

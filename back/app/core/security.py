@@ -77,7 +77,7 @@ class RequestSizeLimitMiddleware(BaseHTTPMiddleware):
         self._max_bytes = max_bytes
 
 # Bloqueia payload excedente ou Content-Length inválido; caso contrário, segue a cadeia ASGI.
-# dispatch: função assíncrona; recebe self (não informado), request (Request), call_next
+# dispatch: função assíncrona; recebe a própria instância (`self`), request (Request), call_next
 # (Callable[[Request], Awaitable[Response]]); retorna Response.
     async def dispatch(
         self,
@@ -116,7 +116,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self._default_rule: RateLimitItem = parse_rate_limit(default_limit)
 
 # Retorna 429 quando o cliente excede a cota; senão encaminha a requisição à aplicação.
-# dispatch: função assíncrona; recebe self (não informado), request (Request), call_next
+# dispatch: função assíncrona; recebe a própria instância (`self`), request (Request), call_next
 # (Callable[[Request], Awaitable[Response]]); retorna Response.
     async def dispatch(
         self,
@@ -144,7 +144,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         self._is_production = is_production
 
 # Acrescenta cabeçalhos de segurança à resposta produzida pelo restante da aplicação.
-# dispatch: função assíncrona; recebe self (não informado), request (Request), call_next
+# dispatch: função assíncrona; recebe a própria instância (`self`), request (Request), call_next
 # (Callable[[Request], Awaitable[Response]]); retorna Response.
     async def dispatch(
         self,

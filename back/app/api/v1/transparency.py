@@ -1,4 +1,5 @@
-# Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe respostas.
+# Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe
+# respostas.
 # Responsabilidade deste arquivo: expõe o total agregado de doações confirmadas ao público.
 from __future__ import annotations
 

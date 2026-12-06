@@ -9,7 +9,8 @@ from app.db.models import DonationRecord
 from app.main import create_app
 
 
-# phase4_client: função assíncrona; recebe nenhum; retorna não especificado explicitamente.
+# phase4_client: função assíncrona; não recebe argumentos externos; retorna o cliente ou valor
+# preparado pelo fixture do teste.
 @pytest.fixture
 async def phase4_client():
     settings = Settings(
@@ -53,7 +54,7 @@ async def phase4_client():
 
 
 # test_contact_requires_lgpd_consent_and_persists_masked: função assíncrona; recebe phase4_client
-# (não informado); retorna None.
+# não recebe argumentos externos; retorna None.
 async def test_contact_requires_lgpd_consent_and_persists_masked(phase4_client) -> None:
     rejected = await phase4_client.post(
         "/api/v1/contact",

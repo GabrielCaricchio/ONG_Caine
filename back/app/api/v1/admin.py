@@ -1,4 +1,5 @@
-# Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe respostas.
+# Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe
+# respostas.
 # Responsabilidade: protege a gestão de doações, mensagens, projetos e publicações.
 from __future__ import annotations
 
@@ -349,7 +350,8 @@ async def create_project(
     return to_project_item(project)
 
 
-# Atualiza apenas os campos enviados, retorna 404 quando não existe e devolve o projeto resultante.
+# Atualiza apenas os campos enviados, retorna 404 quando não existe e devolve o projeto
+# resultante.
 # update_project: função assíncrona; recebe project_id (str), payload (AdminProjectUpdateRequest),
 # repo (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna ProjectItem.
 @router.patch("/projects/{project_id}", response_model=ProjectItem)

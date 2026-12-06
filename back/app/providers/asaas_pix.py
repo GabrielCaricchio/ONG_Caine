@@ -126,7 +126,8 @@ class AsaasPixProvider:
         }
 
 # Executa chamada e valida status/formato JSON antes de retornar os dados.
-# _request_json: função; recebe self (não informado), method (str), path (str); retorna dict[str,
+# _request_json: função; recebe a própria instância (`self`), method (str), path (str); retorna
+# dict[str,
 # Any].
     def _request_json(
         self,
@@ -160,7 +161,8 @@ class AsaasPixProvider:
         return data
 
 # Envia GET ou POST pelo cliente recebido e converte falhas HTTP em erro específico do provedor.
-# _execute: função; recebe self (não informado), client (httpx.Client), method (str), path (str);
+# _execute: função; recebe a própria instância (`self`), client (httpx.Client), method (str),
+# path (str);
 # retorna httpx.Response.
     def _execute(
         self,
@@ -230,7 +232,8 @@ class AsaasPixProvider:
         return str(key_val)
 
 # Cria QR Pix estático para valores abaixo do mínimo da cobrança dinâmica e mapeia o resultado.
-# _create_low_value_pix_qr: função; recebe self (não informado), request (PixChargeRequest); retorna
+# _create_low_value_pix_qr: função; recebe a própria instância (`self`), request
+# (PixChargeRequest); retorna
 # PixChargeResult.
     def _create_low_value_pix_qr(self, request: PixChargeRequest) -> PixChargeResult:
         address_key = self._resolve_pix_address_key()
@@ -260,7 +263,8 @@ class AsaasPixProvider:
         )
 
 # Cria cobrança Pix dinâmica ou QR estático conforme o valor e retorna os dados de pagamento.
-# create_pix_charge: função; recebe self (não informado), request (PixChargeRequest); retorna
+# create_pix_charge: função; recebe a própria instância (`self`), request (PixChargeRequest);
+# retorna
 # PixChargeResult.
     def create_pix_charge(self, request: PixChargeRequest) -> PixChargeResult:
         if not self._api_key:
@@ -303,7 +307,8 @@ class AsaasPixProvider:
         )
 
 # Autentica o token do webhook, valida o JSON e extrai IDs/evento para processamento idempotente.
-# verify_webhook: função; recebe self (não informado), payload (bytes), signature (str); retorna
+# verify_webhook: função; recebe a própria instância (`self`), payload (bytes), signature (str);
+# retorna
 # VerifiedWebhookEvent.
     def verify_webhook(self, payload: bytes, signature: str) -> VerifiedWebhookEvent:
         if not self._webhook_token:

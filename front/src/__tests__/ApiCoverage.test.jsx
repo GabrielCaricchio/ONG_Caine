@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: contém testes de componentes, acessibilidade e integração do front-end.
+// Responsabilidade deste arquivo: cobre tradução de erros da API e variantes de respostas remotas.
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createPixDonation,
@@ -31,7 +34,9 @@ const translations = {
   },
 };
 
+// Reúne os testes que garantem mensagens amigáveis e respostas seguras em diferentes cenários da API.
 describe('API error translation and fallback branches', () => {
+  // Confere tradução direta e por inferência para os códigos de negócio conhecidos.
   it('maps explicit and inferred API error codes to translated messages', () => {
     expect(getTranslatedApiError({ code: 'MIN_DONATION_AMOUNT' }, translations)).toBe('Valor minimo');
     expect(getTranslatedApiError({ code: 'MAX_DONATION_AMOUNT' }, translations)).toBe('Valor maximo');

@@ -238,6 +238,16 @@ Na raiz do repositório:
 docker compose up -d --wait
 ```
 
+Use Docker Desktop com **Linux containers** no Windows (WSL 2 recomendado), ou Docker Engine + Compose no Linux. O Firestore Emulator inicia automaticamente para desenvolvimento local; não são necessárias credenciais Firebase. Seus dados locais do emulador são descartáveis ao remover o container. Se as portas `8000` ou `8080` já estiverem ocupadas, defina portas livres antes de iniciar. Por exemplo, no PowerShell:
+
+```powershell
+$env:BACKEND_PORT = "18000"
+$env:FRONTEND_PORT = "18080"
+docker compose up -d --wait
+```
+
+No Linux, use `BACKEND_PORT=18000 FRONTEND_PORT=18080 docker compose up -d --wait`. O endereço da API usa a porta de backend escolhida; o front-end ajusta automaticamente a origem CORS para a porta configurada. Os padrões continuam sendo `8000` e `8080`.
+
 - **Website (Nginx):** <http://localhost:8080>
 - **API:** <http://localhost:8000>
 - **Documentação interativa:** <http://localhost:8000/api/docs>

@@ -100,6 +100,37 @@ async def test_rate_limit_is_actually_enforced_with_429() -> None:
         await app.state.db.close()
 
 
+# test_admin_authentication_failures_are_rate_limited_across_routes: função assíncrona; não
+# recebe argumentos externos; retorna None.
+async def test_admin_authentication_failures_are_rate_limited_across_routes() -> None:
+    settings = Settings(
+        app_env="test",
+        admin_api_key="test-admin-key-1234567890",
+        pii_hash_salt="test-salt-1234567890",
+    )
+    app = create_app(settings=settings)
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app),
+            base_url="http://testserver",
+        ) as client:
+            for _ in range(5):
+                response = await client.get(
+                    "/api/v1/admin/messages",
+                    headers={"X-Admin-Key": "invalid"},
+                )
+                assert response.status_code == 401
+
+            blocked = await client.get(
+                "/api/v1/admin/donations",
+                headers={"X-Admin-Key": settings.admin_api_key},
+            )
+            assert blocked.status_code == 429
+            assert blocked.headers["Retry-After"] == "60"
+    finally:
+        await app.state.db.close()
+
+
 # test_hsts_header_present_in_production_and_errors_sanitized: função assíncrona; não recebe
 # argumentos externos;
 # retorna None.

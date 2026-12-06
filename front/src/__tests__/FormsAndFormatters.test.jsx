@@ -1,3 +1,6 @@
+// Responsabilidade da pasta: contém testes de componentes, acessibilidade e integração do front-end.
+// Responsabilidade deste arquivo: cobre formatação, validação de CPF, URLs e formulários administrativos.
+
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -17,6 +20,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// Verifica utilitários puros usados pelas telas e pelas interações administrativas.
 describe('formatting and CPF utilities', () => {
   it('formats every CPF digit-length branch and extracts only digits', () => {
     expect(formatCpfInput()).toBe('');

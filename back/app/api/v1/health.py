@@ -1,4 +1,5 @@
-# Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe respostas.
+# Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe
+# respostas.
 # Responsabilidade: informa disponibilidade e configuração básica da API.
 from __future__ import annotations
 

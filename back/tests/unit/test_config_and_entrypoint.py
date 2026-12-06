@@ -23,7 +23,8 @@ def _dummy_sa_json() -> str:
     )
 
 
-# test_settings_sanitizes_quotes_whitespace_and_firebase_config: função; não recebe argumentos externos; retorna
+# test_settings_sanitizes_quotes_whitespace_and_firebase_config: função; não recebe argumentos
+# externos; retorna
 # None.
 def test_settings_sanitizes_quotes_whitespace_and_firebase_config() -> None:
     cfg = Settings(
@@ -46,7 +47,8 @@ def test_settings_sanitizes_quotes_whitespace_and_firebase_config() -> None:
     cfg.validate_production_safety()
 
 
-# test_api_index_exports_top_level_app_for_vercel_scanner: função; não recebe argumentos externos; retorna None.
+# test_api_index_exports_top_level_app_for_vercel_scanner: função; não recebe argumentos
+# externos; retorna None.
 def test_api_index_exports_top_level_app_for_vercel_scanner() -> None:
     api_index_path = Path(__file__).resolve().parents[3] / "api" / "index.py"
     tree = ast.parse(api_index_path.read_text(encoding="utf-8"))

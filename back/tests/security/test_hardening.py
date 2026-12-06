@@ -25,7 +25,8 @@ def _dummy_sa_json() -> str:
     )
 
 
-# test_production_safety_rejects_default_or_missing_secrets: função; não recebe argumentos externos; retorna None.
+# test_production_safety_rejects_default_or_missing_secrets: função; não recebe argumentos
+# externos; retorna None.
 def test_production_safety_rejects_default_or_missing_secrets() -> None:
     with pytest.raises(RuntimeError, match="PII_HASH_SALT"):
         create_app(
@@ -54,7 +55,8 @@ def test_production_safety_rejects_default_or_missing_secrets() -> None:
         )
 
 
-# test_request_size_limit_returns_413: função assíncrona; não recebe argumentos externos; retorna None.
+# test_request_size_limit_returns_413: função assíncrona; não recebe argumentos externos;
+# retorna None.
 async def test_request_size_limit_returns_413() -> None:
     settings = Settings(
         app_env="test",
@@ -74,7 +76,8 @@ async def test_request_size_limit_returns_413() -> None:
         await app.state.db.close()
 
 
-# test_rate_limit_is_actually_enforced_with_429: função assíncrona; não recebe argumentos externos; retorna None.
+# test_rate_limit_is_actually_enforced_with_429: função assíncrona; não recebe argumentos
+# externos; retorna None.
 async def test_rate_limit_is_actually_enforced_with_429() -> None:
     settings = Settings(
         app_env="test",
@@ -97,7 +100,8 @@ async def test_rate_limit_is_actually_enforced_with_429() -> None:
         await app.state.db.close()
 
 
-# test_hsts_header_present_in_production_and_errors_sanitized: função assíncrona; não recebe argumentos externos;
+# test_hsts_header_present_in_production_and_errors_sanitized: função assíncrona; não recebe
+# argumentos externos;
 # retorna None.
 async def test_hsts_header_present_in_production_and_errors_sanitized() -> None:
     settings = Settings(

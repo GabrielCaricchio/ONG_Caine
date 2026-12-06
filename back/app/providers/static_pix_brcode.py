@@ -48,7 +48,8 @@ class StaticPixBrCodeProvider:
         self._merchant_city = _ascii_upper(merchant_city or "RECIFE", 15) or "RECIFE"
 
 # Monta o payload Pix EMV com valor, chave, referência idempotente e validade de 24 horas.
-# create_pix_charge: função; recebe a própria instância (`self`), request (PixChargeRequest); retorna
+# create_pix_charge: função; recebe a própria instância (`self`), request (PixChargeRequest);
+# retorna
 # PixChargeResult.
     def create_pix_charge(self, request: PixChargeRequest) -> PixChargeResult:
         if not self._pix_key:
@@ -82,7 +83,8 @@ class StaticPixBrCodeProvider:
         )
 
 # Rejeita webhooks porque cobranças Pix estáticas não possuem integração remota de eventos.
-# verify_webhook: função; recebe a própria instância (`self`), payload (bytes), signature (str); retorna
+# verify_webhook: função; recebe a própria instância (`self`), payload (bytes), signature (str);
+# retorna
 # VerifiedWebhookEvent.
     def verify_webhook(self, payload: bytes, signature: str) -> VerifiedWebhookEvent:
         raise ValueError("Static Pix BR Code nao utiliza webhooks.")

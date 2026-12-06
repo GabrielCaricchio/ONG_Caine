@@ -13,7 +13,8 @@ from app.main import create_app
 _ADMIN_HEADERS = {"X-Admin-Key": "super-secret-admin-key-2026"}
 
 
-# full_admin_client: função assíncrona; não recebe argumentos externos; retorna o cliente ou valor preparado pelo fixture do teste.
+# full_admin_client: função assíncrona; não recebe argumentos externos; retorna o cliente ou
+# valor preparado pelo fixture do teste.
 @pytest.fixture
 async def full_admin_client():
     settings = Settings(
@@ -139,7 +140,8 @@ async def test_public_projects_seeded_and_admin_projects_crud(full_admin_client)
     assert deleted.json() == {"deleted": True, "id": archived_id}
 
 
-# test_public_publications_and_admin_publications_crud: função assíncrona; recebe full_admin_client
+# test_public_publications_and_admin_publications_crud: função assíncrona; recebe
+# full_admin_client
 # não recebe argumentos externos; retorna None.
 async def test_public_publications_and_admin_publications_crud(full_admin_client) -> None:
     bad_img = await full_admin_client.post(
@@ -253,9 +255,11 @@ async def test_admin_system_status_messages_sync_and_reject(full_admin_client) -
     )
     assert sync_static.status_code == 409
 
-# Classe FakeSyncGateway: implementa uma implementação simulada usada pelo teste para controlar o comportamento da dependência real.
+# Classe FakeSyncGateway: implementa uma implementação simulada usada pelo teste para controlar
+# o comportamento da dependência real.
     class FakeSyncGateway:
-# get_payment_status: função; recebe a própria instância (`self`), provider_payment_id (str); retorna str.
+# get_payment_status: função; recebe a própria instância (`self`), provider_payment_id (str);
+# retorna str.
         def get_payment_status(self, provider_payment_id: str) -> str:
             assert provider_payment_id == "pay_sync_1"
             return "succeeded"

@@ -9,7 +9,8 @@ from app.db.models import DonationRecord
 from app.main import create_app
 
 
-# phase4_client: função assíncrona; não recebe argumentos externos; retorna o cliente ou valor preparado pelo fixture do teste.
+# phase4_client: função assíncrona; não recebe argumentos externos; retorna o cliente ou valor
+# preparado pelo fixture do teste.
 @pytest.fixture
 async def phase4_client():
     settings = Settings(

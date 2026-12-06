@@ -46,7 +46,8 @@ class DatabaseRepository(Protocol):
     async def get_donation(self, donation_id: str) -> DonationRecord | None: ...
 
 # Evita cobranças duplicadas localizando a doação associada à chave idempotente.
-# get_donation_by_idempotency_key: função assíncrona; recebe a própria instância (`self`), idempotency_key
+# get_donation_by_idempotency_key: função assíncrona; recebe a própria instância (`self`),
+# idempotency_key
 # (str); retorna DonationRecord | None.
     async def get_donation_by_idempotency_key(
         self, idempotency_key: str
@@ -60,12 +61,14 @@ class DatabaseRepository(Protocol):
     ) -> DonationRecord | None: ...
 
 # Persiste uma nova doação e devolve o registro armazenado.
-# create_donation: função assíncrona; recebe a própria instância (`self`), record (DonationRecord); retorna
+# create_donation: função assíncrona; recebe a própria instância (`self`), record
+# (DonationRecord); retorna
 # DonationRecord.
     async def create_donation(self, record: DonationRecord) -> DonationRecord: ...
 
 # Atualiza o estado de pagamento da doação; retorna None se o identificador não for encontrado.
-# update_donation_status: função assíncrona; recebe a própria instância (`self`), donation_id (str),
+# update_donation_status: função assíncrona; recebe a própria instância (`self`), donation_id
+# (str),
 # new_status (str); retorna DonationRecord | None.
     async def update_donation_status(
         self, donation_id: str, new_status: str
@@ -80,7 +83,8 @@ class DatabaseRepository(Protocol):
     async def get_transparency_summary(self) -> tuple[int, int]: ...
 
 # Registra evento uma única vez para tornar o processamento de webhook idempotente.
-# record_webhook_event_if_new: função assíncrona; recebe a própria instância (`self`), event_id (str),
+# record_webhook_event_if_new: função assíncrona; recebe a própria instância (`self`), event_id
+# (str),
 # event_type (str); retorna bool.
     async def record_webhook_event_if_new(self, event_id: str, event_type: str) -> bool: ...
 
@@ -92,7 +96,8 @@ class DatabaseRepository(Protocol):
     ) -> ContactMessageRecord: ...
 
 # Lista mensagens recentes para leitura no painel administrativo.
-# list_contact_messages: função assíncrona; recebe a própria instância (`self`), limit (int); retorna
+# list_contact_messages: função assíncrona; recebe a própria instância (`self`), limit (int);
+# retorna
 # list[ContactMessageRecord].
     async def list_contact_messages(self, limit: int = 50) -> list[ContactMessageRecord]: ...
 
@@ -105,12 +110,14 @@ class DatabaseRepository(Protocol):
     async def get_project(self, project_id: str) -> ProjectRecord | None: ...
 
 # Cria e devolve um registro de projeto persistido.
-# create_project: função assíncrona; recebe a própria instância (`self`), record (ProjectRecord); retorna
+# create_project: função assíncrona; recebe a própria instância (`self`), record
+# (ProjectRecord); retorna
 # ProjectRecord.
     async def create_project(self, record: ProjectRecord) -> ProjectRecord: ...
 
 # Aplica atualização parcial ao projeto e retorna None se o ID não existir.
-# update_project: função assíncrona; recebe a própria instância (`self`), project_id (str), updates
+# update_project: função assíncrona; recebe a própria instância (`self`), project_id (str),
+# updates
 # (dict[str, Any]); retorna ProjectRecord | None.
     async def update_project(
         self, project_id: str, updates: dict[str, Any]
@@ -125,24 +132,28 @@ class DatabaseRepository(Protocol):
     async def list_publications(self, *, only_published: bool) -> list[PublicationRecord]: ...
 
 # Busca publicação pelo ID e retorna None quando ela não existe.
-# get_publication: função assíncrona; recebe a própria instância (`self`), publication_id (str); retorna
+# get_publication: função assíncrona; recebe a própria instância (`self`), publication_id (str);
+# retorna
 # PublicationRecord | None.
     async def get_publication(self, publication_id: str) -> PublicationRecord | None: ...
 
 # Persiste uma publicação e retorna o registro criado.
-# create_publication: função assíncrona; recebe a própria instância (`self`), record (PublicationRecord);
+# create_publication: função assíncrona; recebe a própria instância (`self`), record
+# (PublicationRecord);
 # retorna PublicationRecord.
     async def create_publication(self, record: PublicationRecord) -> PublicationRecord: ...
 
 # Atualiza campos editoriais e retorna None se a publicação não existir.
-# update_publication: função assíncrona; recebe a própria instância (`self`), publication_id (str), updates
+# update_publication: função assíncrona; recebe a própria instância (`self`), publication_id
+# (str), updates
 # (dict[str, Any]); retorna PublicationRecord | None.
     async def update_publication(
         self, publication_id: str, updates: dict[str, Any]
     ) -> PublicationRecord | None: ...
 
 # Remove publicação pelo ID e informa se ela foi encontrada.
-# delete_publication: função assíncrona; recebe a própria instância (`self`), publication_id (str); retorna
+# delete_publication: função assíncrona; recebe a própria instância (`self`), publication_id
+# (str); retorna
 # bool.
     async def delete_publication(self, publication_id: str) -> bool: ...
 
@@ -249,7 +260,8 @@ class FirestoreRepository:
         return DonationRecord.from_dict(snap.id, data)
 
 # Consulta pela chave idempotente para reutilizar cobranças já criadas.
-# get_donation_by_idempotency_key: função assíncrona; recebe a própria instância (`self`), idempotency_key
+# get_donation_by_idempotency_key: função assíncrona; recebe a própria instância (`self`),
+# idempotency_key
 # (str); retorna DonationRecord | None.
     async def get_donation_by_idempotency_key(
         self, idempotency_key: str
@@ -283,7 +295,8 @@ class FirestoreRepository:
         return DonationRecord.from_dict(docs[0].id, docs[0].to_dict() or {})
 
 # Grava os campos da doação no documento cujo ID pertence ao registro.
-# create_donation: função assíncrona; recebe a própria instância (`self`), record (DonationRecord); retorna
+# create_donation: função assíncrona; recebe a própria instância (`self`), record
+# (DonationRecord); retorna
 # DonationRecord.
     async def create_donation(self, record: DonationRecord) -> DonationRecord:
         await (
@@ -295,7 +308,8 @@ class FirestoreRepository:
         return record
 
 # Atualiza status e timestamp da doação e devolve o modelo atualizado ou None.
-# update_donation_status: função assíncrona; recebe a própria instância (`self`), donation_id (str),
+# update_donation_status: função assíncrona; recebe a própria instância (`self`), donation_id
+# (str),
 # new_status (str); retorna DonationRecord | None.
     async def update_donation_status(
         self, donation_id: str, new_status: str
@@ -340,7 +354,8 @@ class FirestoreRepository:
         return (values.get("total_count", 0), values.get("total_cents", 0))
 
 # Cria marcador de evento atomicamente e retorna False se o identificador já foi processado.
-# record_webhook_event_if_new: função assíncrona; recebe a própria instância (`self`), event_id (str),
+# record_webhook_event_if_new: função assíncrona; recebe a própria instância (`self`), event_id
+# (str),
 # event_type (str); retorna bool.
     async def record_webhook_event_if_new(self, event_id: str, event_type: str) -> bool:
         event = WebhookEventRecord(event_id=event_id, event_type=event_type)
@@ -366,7 +381,8 @@ class FirestoreRepository:
         return record
 
 # Lista mensagens recentes para consumo pelo painel administrativo.
-# list_contact_messages: função assíncrona; recebe a própria instância (`self`), limit (int); retorna
+# list_contact_messages: função assíncrona; recebe a própria instância (`self`), limit (int);
+# retorna
 # list[ContactMessageRecord].
     async def list_contact_messages(self, limit: int = 50) -> list[ContactMessageRecord]:
         query = (
@@ -403,7 +419,8 @@ class FirestoreRepository:
         return ProjectRecord.from_dict(snap.id, snap.to_dict() or {})
 
 # Persiste um projeto com o ID definido pelo registro e o devolve ao chamador.
-# create_project: função assíncrona; recebe a própria instância (`self`), record (ProjectRecord); retorna
+# create_project: função assíncrona; recebe a própria instância (`self`), record
+# (ProjectRecord); retorna
 # ProjectRecord.
     async def create_project(self, record: ProjectRecord) -> ProjectRecord:
         await (
@@ -415,7 +432,8 @@ class FirestoreRepository:
         return record
 
 # Atualiza os campos enviados e timestamp, devolvendo o documento combinado ou None.
-# update_project: função assíncrona; recebe a própria instância (`self`), project_id (str), updates
+# update_project: função assíncrona; recebe a própria instância (`self`), project_id (str),
+# updates
 # (dict[str, Any]); retorna ProjectRecord | None.
     async def update_project(
         self, project_id: str, updates: dict[str, Any]
@@ -457,7 +475,8 @@ class FirestoreRepository:
         ]
 
 # Recupera uma publicação específica e retorna None se o documento estiver ausente.
-# get_publication: função assíncrona; recebe a própria instância (`self`), publication_id (str); retorna
+# get_publication: função assíncrona; recebe a própria instância (`self`), publication_id (str);
+# retorna
 # PublicationRecord | None.
     async def get_publication(self, publication_id: str) -> PublicationRecord | None:
         snap = (
@@ -471,7 +490,8 @@ class FirestoreRepository:
         return PublicationRecord.from_dict(snap.id, snap.to_dict() or {})
 
 # Persiste o conteúdo editorial e devolve o registro criado.
-# create_publication: função assíncrona; recebe a própria instância (`self`), record (PublicationRecord);
+# create_publication: função assíncrona; recebe a própria instância (`self`), record
+# (PublicationRecord);
 # retorna PublicationRecord.
     async def create_publication(self, record: PublicationRecord) -> PublicationRecord:
         await (
@@ -483,7 +503,8 @@ class FirestoreRepository:
         return record
 
 # Atualiza conteúdo/visibilidade e registra published_at na primeira publicação.
-# update_publication: função assíncrona; recebe a própria instância (`self`), publication_id (str), updates
+# update_publication: função assíncrona; recebe a própria instância (`self`), publication_id
+# (str), updates
 # (dict[str, Any]); retorna PublicationRecord | None.
     async def update_publication(
         self, publication_id: str, updates: dict[str, Any]
@@ -502,7 +523,8 @@ class FirestoreRepository:
         return PublicationRecord.from_dict(snap.id, merged)
 
 # Exclui documento de publicação e informa se ele existia.
-# delete_publication: função assíncrona; recebe a própria instância (`self`), publication_id (str); retorna
+# delete_publication: função assíncrona; recebe a própria instância (`self`), publication_id
+# (str); retorna
 # bool.
     async def delete_publication(self, publication_id: str) -> bool:
         doc_ref = self._get_client().collection(COLLECTION_PUBLICATIONS).document(publication_id)

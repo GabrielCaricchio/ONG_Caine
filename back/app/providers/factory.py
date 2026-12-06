@@ -1,5 +1,6 @@
 # Responsabilidade da pasta: implementa integrações externas de pagamento e notificação.
-# Responsabilidade deste arquivo: escolhe e instancia provedores Pix a partir da configuração atual.
+# Responsabilidade deste arquivo: escolhe e instancia provedores Pix a partir da configuração
+# atual.
 from __future__ import annotations
 
 from app.core.config import Settings
@@ -18,7 +19,8 @@ def build_static_pix_gateway(settings: Settings) -> StaticPixBrCodeProvider:
     )
 
 
-# Retorna o gateway de pagamento selecionado, validando a disponibilidade da integração configurada.
+# Retorna o gateway de pagamento selecionado, validando a disponibilidade da integração
+# configurada.
 def build_payment_gateway(settings: Settings) -> PaymentGateway:
     """Instantiate the configured Pix payment provider, falling back to PIX_KEY if set."""
     if settings.payment_provider == "static_pix":

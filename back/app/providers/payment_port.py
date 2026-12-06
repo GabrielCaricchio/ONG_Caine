@@ -1,5 +1,6 @@
 # Responsabilidade da pasta: implementa integrações externas de pagamento e notificação.
-# Responsabilidade deste arquivo: define os dados e operações comuns aos provedores de cobrança Pix.
+# Responsabilidade deste arquivo: define os dados e operações comuns aos provedores de cobrança
+# Pix.
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -47,12 +48,14 @@ class PaymentGateway(Protocol):
     """Port implemented by Pix payment providers."""
 
 # Solicita uma cobrança Pix com os dados do pedido e retorna o resultado normalizado do provedor.
-# create_pix_charge: função; recebe a própria instância (`self`), request (PixChargeRequest); retorna
+# create_pix_charge: função; recebe a própria instância (`self`), request (PixChargeRequest);
+# retorna
 # PixChargeResult.
     def create_pix_charge(self, request: PixChargeRequest) -> PixChargeResult: ...
 
 # Valida a autenticidade do webhook e retorna os campos necessários para processá-lo.
-# verify_webhook: função; recebe a própria instância (`self`), payload (bytes), signature (str); retorna
+# verify_webhook: função; recebe a própria instância (`self`), payload (bytes), signature (str);
+# retorna
 # VerifiedWebhookEvent.
     def verify_webhook(self, payload: bytes, signature: str) -> VerifiedWebhookEvent: ...
 

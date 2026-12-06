@@ -8,7 +8,8 @@ from app.db.models import ContactMessageRecord, DonationRecord
 from app.main import create_app
 
 
-# admin_client: função assíncrona; não recebe argumentos externos; retorna o cliente ou valor preparado pelo fixture do teste.
+# admin_client: função assíncrona; não recebe argumentos externos; retorna o cliente ou valor
+# preparado pelo fixture do teste.
 @pytest.fixture
 async def admin_client():
     settings = Settings(

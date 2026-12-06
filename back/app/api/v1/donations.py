@@ -1,4 +1,5 @@
-# Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe respostas.
+# Responsabilidade da pasta: define os endpoints HTTP da API, valida parâmetros e escolhe
+# respostas.
 # Responsabilidade: valida doações Pix, cria cobranças e consulta status.
 from __future__ import annotations
 
@@ -229,7 +230,8 @@ async def create_pix_donation(
     )
 
 
-# Consulta a doação e reconcilia status pendente com Asaas quando disponível; retorna status atual.
+# Consulta a doação e reconcilia status pendente com Asaas quando disponível; retorna status
+# atual.
 # get_donation_status: função assíncrona; recebe donation_id (str), request (Request), repo
 # (Annotated[DatabaseRepository, Depends(get_db_repo)]); retorna DonationStatusResponse.
 @router.get("/{donation_id}/status", response_model=DonationStatusResponse)

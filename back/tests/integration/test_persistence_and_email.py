@@ -15,7 +15,8 @@ from app.providers.payment_port import PixChargeRequest
 from app.providers.static_pix_brcode import StaticPixBrCodeProvider
 
 
-# test_settings_email_config_and_firebase_defaults: função; não recebe argumentos externos; retorna None.
+# test_settings_email_config_and_firebase_defaults: função; não recebe argumentos externos;
+# retorna None.
 def test_settings_email_config_and_firebase_defaults() -> None:
     cfg = Settings(
         firebase_project_id="ong-caine-prod",
@@ -38,7 +39,8 @@ def test_settings_email_config_and_firebase_defaults() -> None:
     assert cfg.firebase_database_id == "(default)"
 
 
-# test_ensure_ready_seeds_projects_once: função assíncrona; não recebe argumentos externos; retorna None.
+# test_ensure_ready_seeds_projects_once: função assíncrona; não recebe argumentos externos;
+# retorna None.
 async def test_ensure_ready_seeds_projects_once() -> None:
     repo = InMemoryRepository()
     await repo.ensure_ready()
@@ -56,7 +58,8 @@ async def test_ensure_ready_seeds_projects_once() -> None:
     assert len(await repo.list_projects(only_active=False)) == 0
 
 
-# test_asaas_pix_includes_external_reference_and_retrieves_status: função; não recebe argumentos externos; retorna
+# test_asaas_pix_includes_external_reference_and_retrieves_status: função; não recebe argumentos
+# externos; retorna
 # None.
 def test_asaas_pix_includes_external_reference_and_retrieves_status() -> None:
     req = httpx.Request("GET", "https://api.asaas.com/v3/mock")
@@ -96,7 +99,8 @@ def test_asaas_pix_includes_external_reference_and_retrieves_status() -> None:
     assert static_provider.get_payment_status("static_1") == "pending"
 
 
-# test_health_reports_firestore_database_and_payment_provider: função assíncrona; não recebe argumentos externos;
+# test_health_reports_firestore_database_and_payment_provider: função assíncrona; não recebe
+# argumentos externos;
 # retorna None.
 async def test_health_reports_firestore_database_and_payment_provider() -> None:
     settings = Settings(
@@ -119,7 +123,8 @@ async def test_health_reports_firestore_database_and_payment_provider() -> None:
         await app.state.db.close()
 
 
-# test_donation_fallback_flags_and_status_reconciliation: função assíncrona; não recebe argumentos externos; retorna
+# test_donation_fallback_flags_and_status_reconciliation: função assíncrona; não recebe
+# argumentos externos; retorna
 # None.
 async def test_donation_fallback_flags_and_status_reconciliation() -> None:
     settings = Settings(
@@ -133,23 +138,29 @@ async def test_donation_fallback_flags_and_status_reconciliation() -> None:
     app = create_app(settings=settings)
     await app.state.db.ensure_ready()
 
-# Classe FailingAsaasGateway: implementa uma implementação simulada usada pelo teste para controlar o comportamento da dependência real.
+# Classe FailingAsaasGateway: implementa uma implementação simulada usada pelo teste para
+# controlar o comportamento da dependência real.
     class FailingAsaasGateway:
-# create_pix_charge: simula uma falha do provedor Asaas e lança AsaasApiError antes de gerar uma cobrança.
+# create_pix_charge: simula uma falha do provedor Asaas e lança AsaasApiError antes de gerar uma
+# cobrança.
         def create_pix_charge(self, req):
             raise AsaasApiError("Asaas timeout")
 
-# verify_webhook: sinaliza que este gateway não processa webhooks nesse cenário e lança ValueError.
+# verify_webhook: sinaliza que este gateway não processa webhooks nesse cenário e lança
+# ValueError.
         def verify_webhook(self, payload, signature):
             raise ValueError("not used")
 
-# get_payment_status: função; recebe a própria instância (`self`), provider_payment_id (str); retorna str.
+# get_payment_status: função; recebe a própria instância (`self`), provider_payment_id (str);
+# retorna str.
         def get_payment_status(self, provider_payment_id: str) -> str:
             return "pending"
 
-# Classe ReconcilingGateway: implementa uma implementação simulada usada pelo teste para controlar o comportamento da dependência real.
+# Classe ReconcilingGateway: implementa uma implementação simulada usada pelo teste para
+# controlar o comportamento da dependência real.
     class ReconcilingGateway:
-# create_pix_charge: representa o caminho ainda não implementado desse gateway e lança NotImplementedError.
+# create_pix_charge: representa o caminho ainda não implementado desse gateway e lança
+# NotImplementedError.
         def create_pix_charge(self, req):
             raise NotImplementedError
 
@@ -157,7 +168,8 @@ async def test_donation_fallback_flags_and_status_reconciliation() -> None:
         def verify_webhook(self, payload, signature):
             raise NotImplementedError
 
-# get_payment_status: função; recebe a própria instância (`self`), provider_payment_id (str); retorna str.
+# get_payment_status: função; recebe a própria instância (`self`), provider_payment_id (str);
+# retorna str.
         def get_payment_status(self, provider_payment_id: str) -> str:
             return "succeeded"
 
@@ -241,17 +253,21 @@ async def test_email_notifier_resend_escapes_html_and_contact_handles_failure() 
     )
     app = create_app(settings=app_settings)
 
-# Classe BrokenNotifier: implementa uma implementação simulada usada pelo teste para controlar o comportamento da dependência real.
+# Classe BrokenNotifier: implementa uma implementação simulada usada pelo teste para controlar o
+# comportamento da dependência real.
     class BrokenNotifier:
-# send_food_donation_notification: função assíncrona; recebe a própria instância (`self`); retorna bool.
+# send_food_donation_notification: função assíncrona; recebe a própria instância (`self`);
+# retorna bool.
         async def send_food_donation_notification(
             self, *, sender_name: str, sender_contact: str, message: str
         ) -> bool:
             raise httpx.ConnectError("SMTP/Resend unreachable")
 
-# Classe WorkingNotifier: implementa uma implementação simulada usada pelo teste para controlar o comportamento da dependência real.
+# Classe WorkingNotifier: implementa uma implementação simulada usada pelo teste para controlar
+# o comportamento da dependência real.
     class WorkingNotifier:
-# send_food_donation_notification: função assíncrona; recebe a própria instância (`self`); retorna bool.
+# send_food_donation_notification: função assíncrona; recebe a própria instância (`self`);
+# retorna bool.
         async def send_food_donation_notification(
             self, *, sender_name: str, sender_contact: str, message: str
         ) -> bool:
@@ -296,7 +312,8 @@ async def test_email_notifier_resend_escapes_html_and_contact_handles_failure() 
         await app.state.db.close()
 
 
-# test_email_notifier_smtp_and_unconfigured_paths: função assíncrona; não recebe argumentos externos; retorna None.
+# test_email_notifier_smtp_and_unconfigured_paths: função assíncrona; não recebe argumentos
+# externos; retorna None.
 async def test_email_notifier_smtp_and_unconfigured_paths() -> None:
     unconfigured = ConfiguredEmailNotifier(Settings(email_provider="none"))
     assert unconfigured.is_configured is False

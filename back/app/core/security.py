@@ -18,6 +18,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.types import ASGIApp
 
 _NON_DIGITS_RE = re.compile(r"\D+")
+_ADMIN_AUTH_LIMIT: RateLimitItem = parse_rate_limit("5/minute")
 
 
 # Normaliza o CPF para onze dígitos, valida os verificadores e rejeita identificadores inválidos.
@@ -114,6 +115,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self._storage = MemoryStorage()
         self._limiter = FixedWindowRateLimiter(self._storage)
         self._default_rule: RateLimitItem = parse_rate_limit(default_limit)
+        self._admin_auth_rule = _ADMIN_AUTH_LIMIT
 
 # Retorna 429 quando o cliente excede a cota; senão encaminha a requisição à aplicação.
 # dispatch: função assíncrona; recebe a própria instância (`self`), request (Request), call_next
@@ -131,7 +133,24 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 content={"detail": "Muitas requisicoes. Tente novamente em instantes."},
                 headers={"Retry-After": "60"},
             )
-        return await call_next(request)
+        is_admin_request = request.url.path == "/api/v1/admin" or request.url.path.startswith(
+            "/api/v1/admin/"
+        )
+        admin_bucket_key = f"{client_ip}:admin-auth"
+        if is_admin_request and not self._limiter.test(
+            self._admin_auth_rule,
+            admin_bucket_key,
+        ):
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Muitas tentativas de acesso. Tente novamente em instantes."},
+                headers={"Retry-After": "60"},
+            )
+
+        response = await call_next(request)
+        if is_admin_request and response.status_code == 401:
+            self._limiter.hit(self._admin_auth_rule, admin_bucket_key)
+        return response
 
 
 # Adiciona cabeçalhos de defesa a cada resposta, incluindo HSTS quando executado em produção.

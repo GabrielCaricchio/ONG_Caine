@@ -18,3 +18,4 @@ Itens identificados automaticamente durante desenvolvimento, revisão e auditori
 | IMP-012 | Qualidade/Documentação | Adicionar checagem estática para impedir comentários placeholder genéricos em arquivos de produção | Baixa | Pendente |
 | IMP-013 | DevOps/Docker | Iniciar Firestore Emulator local e permitir portas de host configuráveis para execução multiplataforma | Média | Concluído |
 | IMP-014 | Qualidade/Documentação | Validar periodicamente rotas, funcionalidades e comandos do README contra o código e os manifests | Média | Concluído nesta atualização |
+| IMP-015 | Segurança/Back-end | Usar armazenamento compartilhado para contadores de rate limit e manter a proteção contra força bruta entre processos/instâncias serverless | Alta | Pendente |

@@ -1,8 +1,8 @@
 # Status do Workflow — ONG CAINE
 
-- **Fase Atual:** Atualização documental baseada no estado atual do código e das funcionalidades públicas/administrativas
-- **Branch Ativa:** `gabrielcaricchio-docs-update-readme`
-- **Último Commit Base:** `93d5943` (merge da revisão anterior de comentários)
+- **Fase Atual:** Proteção contra força bruta no acesso da equipe
+- **Branch Ativa:** `gabrielcaricchio-protecao-forca-bruta-login`
+- **Último Commit Base:** `93d5943`
 - **Planos Concluídos:** `implementation_plan.md` (migração Cloud Firestore), `0001-asaas-pix-architecture.md`
 
 ## Progresso das Fases
@@ -23,9 +23,11 @@
 - [x] Implementação TDD do `AsaasPixProvider` (`POST /v3/payments` para `>= R$ 5,00` e `POST /v3/pix/qrCodes/static` para `R$ 1,00–R$ 4,99`), webhook `/api/v1/webhooks/asaas` (`asaas-access-token` com match por `payment.id` e `pixQrCodeId`), flag `asaas-pix-enabled`, cadastro de `ASAAS_API_KEY` + `ASAAS_WEBHOOK_TOKEN` na Vercel e validação live
 - [x] Remoção da exibição e cópia da chave Pix direta na tela de doação; QR Code e código Pix Copia e Cola preservados
 - [x] Docker Compose local multiplataforma: Firestore Emulator sem credenciais, portas de host configuráveis e CORS alinhado à porta do front-end
+- [x] Limite de cinco falhas de autenticação administrativa por IP/minuto, compartilhado entre rotas, com resposta `429` e `Retry-After`
 
 ## Última Verificação Completa (Verde)
-- Verificação desta tarefa documental: back-end `52/52` pytest; front-end `54/54` Vitest; ESLint, Vite build, Ruff, Mypy e Bandit aprovados; `git diff --check` aprovado
+- Proteção contra força bruta: back-end `53/53` pytest, front-end `54/54` Vitest, Ruff e mypy aprovados; Bandit não executou porque o Controle de Aplicativos bloqueou o binário. `npm ci` reportou 2 vulnerabilidades nas dependências (1 baixa, 1 crítica).
+- O rate limiter usa armazenamento em memória por processo; a adoção de armazenamento compartilhado está registrada no backlog.
 - Verificação desta tarefa de comentários: back-end `52/52` pytest; front-end `54/54` Vitest; API flags `3/3` testes e typecheck; Ruff, ESLint e `git diff --check` aprovados. O diff contém somente comentários.
 - Docker: schema e build aprovados; stack com Firestore Emulator iniciou saudável no host Windows usando portas alternativas, com website, API direta e API via proxy retornando `200`.
 - Suítes completas após a correção: back-end `52/52` pytest e front-end `54/54` Vitest.

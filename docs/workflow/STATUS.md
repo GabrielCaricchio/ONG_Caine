@@ -18,9 +18,12 @@
 - [x] Remoção integral da Stripe no código (`back/`, `front/`, `api/`, `vercel.json`, dependências) e na Vercel (`STRIPE_*` env vars e flag `stripe-pix-enabled`)
 - [x] Implementação TDD do `AsaasPixProvider` (`POST /v3/payments` para `>= R$ 5,00` e `POST /v3/pix/qrCodes/static` para `R$ 1,00–R$ 4,99`), webhook `/api/v1/webhooks/asaas` (`asaas-access-token` com match por `payment.id` e `pixQrCodeId`), flag `asaas-pix-enabled`, cadastro de `ASAAS_API_KEY` + `ASAAS_WEBHOOK_TOKEN` na Vercel e validação live
 - [x] Remoção da exibição e cópia da chave Pix direta na tela de doação; QR Code e código Pix Copia e Cola preservados
+- [x] Docker Compose local multiplataforma: Firestore Emulator sem credenciais, portas de host configuráveis e CORS alinhado à porta do front-end
 
 ## Última Verificação Completa (Verde)
 - Verificação desta tarefa de comentários: back-end `52/52` pytest; front-end `54/54` Vitest; API flags `3/3` testes e typecheck; Ruff, ESLint e `git diff --check` aprovados. O diff contém somente comentários.
+- Docker: schema e build aprovados; stack com Firestore Emulator iniciou saudável no host Windows usando portas alternativas, com website, API direta e API via proxy retornando `200`.
+- Suítes completas após a correção: back-end `52/52` pytest e front-end `54/54` Vitest.
 - A verificação abaixo registra o estado de cobertura e deploy da etapa anterior; não foi recalculada nesta tarefa de documentação.
 - Hooks: `8/8` (`unittest`)
 - Vercel Flags (`api/`): `tsc --noEmit` + `3/3` (`node --test flags.test.mjs`)

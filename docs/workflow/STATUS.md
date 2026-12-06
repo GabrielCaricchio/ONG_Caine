@@ -6,6 +6,8 @@
 - **Planos Concluídos:** `implementation_plan.md` (migração Cloud Firestore), `0001-asaas-pix-architecture.md`
 
 ## Progresso das Fases
+- [x] README comparado com rotas, páginas, endpoints administrativos, testes, variáveis, Docker e scripts atuais
+- [x] Rotas públicas de Publicações e APIs administrativas de projetos/publicações documentadas
 - [x] Comentários de funções e módulos revisados para explicar finalidade, dados recebidos e resultados no front-end, back-end e API serverless; nenhuma linha executável foi alterada
 - [x] Comentários genéricos e placeholders substituídos por explicações sobre responsabilidades, entradas, saídas e simulações dos testes
 - [x] Cobertura documental dos testes concluída nos arquivos `ApiCoverage.test.jsx` e `FormsAndFormatters.test.jsx`, antes sem cabeçalho de responsabilidade

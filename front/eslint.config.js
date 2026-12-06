@@ -1,5 +1,5 @@
 // Responsabilidade da pasta: contém uma parte organizada do projeto e seus arquivos relacionados.
-// Responsabilidade deste arquivo: implementa o comportamento relacionado a eslint.config.
+// Responsabilidade deste arquivo: aplica regras de qualidade do JavaScript/React e adapta as verificações aos arquivos da interface.
 
 import js from '@eslint/js'
 import globals from 'globals'

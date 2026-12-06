@@ -7,6 +7,7 @@
 
 ## Progresso das Fases
 - [x] Comentários de funções e módulos revisados para explicar finalidade, dados recebidos e resultados no front-end, back-end e API serverless; nenhuma linha executável foi alterada
+- [x] Comentários genéricos e placeholders substituídos por explicações sobre responsabilidades, entradas, saídas e simulações dos testes
 - [x] Cobertura documental dos testes concluída nos arquivos `ApiCoverage.test.jsx` e `FormsAndFormatters.test.jsx`, antes sem cabeçalho de responsabilidade
 - [x] Fase 0–5: Governança/guardrails IA, Front React 19, Back Python 3.14/FastAPI, Pix + BR Code, Postman e CI/CD Vercel
 - [x] Segurança, Features ONG, Responsividade e WCAG 2.1 AA

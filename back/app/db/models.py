@@ -124,7 +124,7 @@ class DonationRecord:
         }
 
 # Reconstrói uma doação do documento armazenado, aplicando tipos padrão e normalização temporal.
-# from_dict: função; recebe cls (não informado), doc_id (str), data (dict[str, Any]); retorna
+# from_dict: função; recebe a classe que chama o método (`cls`), doc_id (str), data (dict[str, Any]); retorna
 # DonationRecord.
     @classmethod
     def from_dict(cls, doc_id: str, data: dict[str, Any]) -> DonationRecord:
@@ -199,7 +199,7 @@ class ContactMessageRecord:
         }
 
 # Reconstrói a mensagem persistida, convertendo campos e preenchendo valores opcionais ausentes.
-# from_dict: função; recebe cls (não informado), doc_id (str), data (dict[str, Any]); retorna
+# from_dict: função; recebe a classe que chama o método (`cls`), doc_id (str), data (dict[str, Any]); retorna
 # ContactMessageRecord.
     @classmethod
     def from_dict(cls, doc_id: str, data: dict[str, Any]) -> ContactMessageRecord:
@@ -246,7 +246,7 @@ class ProjectRecord:
         }
 
 # Reconstrói um projeto persistido, usando o ID do documento e normalizando datas.
-# from_dict: função; recebe cls (não informado), doc_id (str), data (dict[str, Any]); retorna
+# from_dict: função; recebe a classe que chama o método (`cls`), doc_id (str), data (dict[str, Any]); retorna
 # ProjectRecord.
     @classmethod
     def from_dict(cls, doc_id: str, data: dict[str, Any]) -> ProjectRecord:
@@ -297,7 +297,7 @@ class PublicationRecord:
         }
 
 # Reconstrói uma publicação do documento armazenado e normaliza suas datas.
-# from_dict: função; recebe cls (não informado), doc_id (str), data (dict[str, Any]); retorna
+# from_dict: função; recebe a classe que chama o método (`cls`), doc_id (str), data (dict[str, Any]); retorna
 # PublicationRecord.
     @classmethod
     def from_dict(cls, doc_id: str, data: dict[str, Any]) -> PublicationRecord:

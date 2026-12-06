@@ -12,10 +12,10 @@ from app.main import create_app
 from app.providers.payment_port import PixChargeResult, VerifiedWebhookEvent
 
 
-# Classe FakeAsaasPixGateway: representa dados relacionados.
+# Classe FakeAsaasPixGateway: substitui o provedor Asaas nos testes e devolve cobranças,
+# verificações e estados controlados sem acessar a API externa.
 class FakeAsaasPixGateway:
-# create_pix_charge: função; recebe self (não informado), req (não informado); retorna
-# PixChargeResult.
+# create_pix_charge: recebe os dados da cobrança simulada e retorna um PixChargeResult com código, QR e vencimento controlados pelo teste.
     def create_pix_charge(self, req) -> PixChargeResult:
         return PixChargeResult(
             provider="asaas",
@@ -25,7 +25,7 @@ class FakeAsaasPixGateway:
             expires_at=datetime(2030, 1, 1, tzinfo=UTC),
         )
 
-# verify_webhook: função; recebe self (não informado), payload (bytes), signature (str); retorna
+# verify_webhook: função; recebe a própria instância (`self`), payload (bytes), signature (str); retorna
 # VerifiedWebhookEvent.
     def verify_webhook(self, payload: bytes, signature: str) -> VerifiedWebhookEvent:
         if signature != "valid-asaas-token":
@@ -39,12 +39,12 @@ class FakeAsaasPixGateway:
             alternate_payment_id=payment.get("pixQrCodeId"),
         )
 
-# get_payment_status: função; recebe self (não informado), provider_payment_id (str); retorna str.
+# get_payment_status: função; recebe a própria instância (`self`), provider_payment_id (str); retorna str.
     def get_payment_status(self, provider_payment_id: str) -> str:
         return "pending"
 
 
-# donation_client: função assíncrona; recebe nenhum; retorna não especificado explicitamente.
+# donation_client: função assíncrona; não recebe argumentos externos; retorna o cliente ou valor preparado pelo fixture do teste.
 @pytest.fixture
 async def donation_client():
     settings = Settings(
@@ -95,7 +95,7 @@ async def test_create_pix_donation_validates_amount_and_cpf(donation_client) -> 
 
 
 # test_donation_lifecycle_and_idempotent_asaas_webhook: função assíncrona; recebe donation_client
-# (não informado); retorna None.
+# não recebe argumentos externos; retorna None.
 async def test_donation_lifecycle_and_idempotent_asaas_webhook(donation_client) -> None:
     create_resp = await donation_client.post(
         "/api/v1/donations/pix",
@@ -211,7 +211,7 @@ async def test_asaas_confirmed_and_overdue_webhook_events(donation_client) -> No
 
 
 # test_asaas_webhook_matches_donation_by_pix_qr_code_id: função assíncrona; recebe donation_client
-# (não informado); retorna None.
+# não recebe argumentos externos; retorna None.
 async def test_asaas_webhook_matches_donation_by_pix_qr_code_id(donation_client) -> None:
     create_resp = await donation_client.post(
         "/api/v1/donations/pix",
@@ -246,7 +246,7 @@ async def test_asaas_webhook_matches_donation_by_pix_qr_code_id(donation_client)
     assert status_resp.json()["status"] == "succeeded"
 
 
-# test_pix_donation_returns_503_when_no_provider_configured: função assíncrona; recebe nenhum;
+# test_pix_donation_returns_503_when_no_provider_configured: função assíncrona; não recebe argumentos externos;
 # retorna None.
 async def test_pix_donation_returns_503_when_no_provider_configured() -> None:
     settings = Settings(
@@ -272,7 +272,7 @@ async def test_pix_donation_returns_503_when_no_provider_configured() -> None:
         await app.state.db.close()
 
 
-# test_pix_donation_falls_back_to_static_pix_when_pix_key_set: função assíncrona; recebe nenhum;
+# test_pix_donation_falls_back_to_static_pix_when_pix_key_set: função assíncrona; não recebe argumentos externos;
 # retorna None.
 async def test_pix_donation_falls_back_to_static_pix_when_pix_key_set() -> None:
     settings = Settings(

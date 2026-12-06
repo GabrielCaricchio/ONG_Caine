@@ -13,7 +13,7 @@ async def test_health_endpoint_returns_ok_and_owasp_headers(api_client) -> None:
     assert resp.headers["referrer-policy"] == "strict-origin-when-cross-origin"
 
 
-# test_cors_blocks_untrusted_origin: função assíncrona; recebe api_client (não informado); retorna
+# test_cors_blocks_untrusted_origin: função assíncrona; recebe o cliente HTTP assíncrono api_client; retorna
 # None.
 async def test_cors_blocks_untrusted_origin(api_client) -> None:
     resp = await api_client.options(

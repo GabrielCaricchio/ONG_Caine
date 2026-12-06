@@ -12,7 +12,7 @@ from app.providers.payment_port import PixChargeRequest
 from app.providers.static_pix_brcode import StaticPixBrCodeProvider, crc16_ccitt
 
 
-# test_static_pix_brcode_generates_valid_emv_with_crc16: função; recebe nenhum; retorna None.
+# test_static_pix_brcode_generates_valid_emv_with_crc16: função; não recebe argumentos externos; retorna None.
 def test_static_pix_brcode_generates_valid_emv_with_crc16() -> None:
     provider = StaticPixBrCodeProvider(
         pix_key="00000000000",
@@ -39,7 +39,7 @@ def test_static_pix_brcode_generates_valid_emv_with_crc16() -> None:
     assert payload[-4:] == expected_crc
 
 
-# test_static_pix_brcode_requires_pix_key: função; recebe nenhum; retorna None.
+# test_static_pix_brcode_requires_pix_key: função; não recebe argumentos externos; retorna None.
 def test_static_pix_brcode_requires_pix_key() -> None:
     provider = StaticPixBrCodeProvider(
         pix_key="",
@@ -57,7 +57,7 @@ def _mock_response(status_code: int, json_body: dict[str, object]) -> httpx.Resp
     return httpx.Response(status_code=status_code, json=json_body, request=req)
 
 
-# test_asaas_pix_provider_creates_customer_payment_and_qr_code: função; recebe nenhum; retorna None.
+# test_asaas_pix_provider_creates_customer_payment_and_qr_code: função; não recebe argumentos externos; retorna None.
 def test_asaas_pix_provider_creates_customer_payment_and_qr_code() -> None:
     mock_client = MagicMock(spec=httpx.Client)
     mock_client.get.side_effect = [
@@ -116,7 +116,7 @@ def test_asaas_pix_provider_creates_customer_payment_and_qr_code() -> None:
     assert res.expires_at.tzinfo == UTC
 
 
-# test_asaas_pix_provider_reuses_existing_customer_and_resolves_base_urls: função; recebe nenhum;
+# test_asaas_pix_provider_reuses_existing_customer_and_resolves_base_urls: função; não recebe argumentos externos;
 # retorna None.
 def test_asaas_pix_provider_reuses_existing_customer_and_resolves_base_urls() -> None:
     prod = AsaasPixProvider(api_key="$aact_prod_abc", webhook_token="tok")
@@ -148,7 +148,7 @@ def test_asaas_pix_provider_reuses_existing_customer_and_resolves_base_urls() ->
     assert res.qr_image_url is None
 
 
-# test_asaas_pix_provider_raises_asaas_api_error_on_http_failure: função; recebe nenhum; retorna
+# test_asaas_pix_provider_raises_asaas_api_error_on_http_failure: função; não recebe argumentos externos; retorna
 # None.
 def test_asaas_pix_provider_raises_asaas_api_error_on_http_failure() -> None:
     mock_client = MagicMock(spec=httpx.Client)
@@ -170,7 +170,7 @@ def test_asaas_pix_provider_raises_asaas_api_error_on_http_failure() -> None:
         )
 
 
-# test_asaas_pix_provider_verifies_webhook_token_and_maps_statuses: função; recebe nenhum; retorna
+# test_asaas_pix_provider_verifies_webhook_token_and_maps_statuses: função; não recebe argumentos externos; retorna
 # None.
 def test_asaas_pix_provider_verifies_webhook_token_and_maps_statuses() -> None:
     secret = "asaas-webhook-token-1234567890abcdef"  # noqa: S105
@@ -212,7 +212,7 @@ def test_asaas_pix_provider_verifies_webhook_token_and_maps_statuses() -> None:
     assert datetime(2030, 1, 1, tzinfo=UTC).year == 2030
 
 
-# test_asaas_pix_provider_uses_static_qr_endpoint_for_amounts_under_5_brl: função; recebe nenhum;
+# test_asaas_pix_provider_uses_static_qr_endpoint_for_amounts_under_5_brl: função; não recebe argumentos externos;
 # retorna None.
 def test_asaas_pix_provider_uses_static_qr_endpoint_for_amounts_under_5_brl() -> None:
     mock_client = MagicMock(spec=httpx.Client)

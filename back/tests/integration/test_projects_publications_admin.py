@@ -13,7 +13,7 @@ from app.main import create_app
 _ADMIN_HEADERS = {"X-Admin-Key": "super-secret-admin-key-2026"}
 
 
-# full_admin_client: função assíncrona; recebe nenhum; retorna não especificado explicitamente.
+# full_admin_client: função assíncrona; não recebe argumentos externos; retorna o cliente ou valor preparado pelo fixture do teste.
 @pytest.fixture
 async def full_admin_client():
     settings = Settings(
@@ -75,7 +75,7 @@ async def full_admin_client():
 
 
 # test_public_projects_seeded_and_admin_projects_crud: função assíncrona; recebe full_admin_client
-# (não informado); retorna None.
+# não recebe argumentos externos; retorna None.
 async def test_public_projects_seeded_and_admin_projects_crud(full_admin_client) -> None:
     pub_list = await full_admin_client.get("/api/v1/projects")
     assert pub_list.status_code == 200
@@ -140,7 +140,7 @@ async def test_public_projects_seeded_and_admin_projects_crud(full_admin_client)
 
 
 # test_public_publications_and_admin_publications_crud: função assíncrona; recebe full_admin_client
-# (não informado); retorna None.
+# não recebe argumentos externos; retorna None.
 async def test_public_publications_and_admin_publications_crud(full_admin_client) -> None:
     bad_img = await full_admin_client.post(
         "/api/v1/admin/publications",
@@ -215,7 +215,7 @@ async def test_public_publications_and_admin_publications_crud(full_admin_client
 
 
 # test_admin_system_status_messages_sync_and_reject: função assíncrona; recebe full_admin_client
-# (não informado); retorna None.
+# não recebe argumentos externos; retorna None.
 async def test_admin_system_status_messages_sync_and_reject(full_admin_client) -> None:
     status_resp = await full_admin_client.get(
         "/api/v1/admin/system-status", headers=_ADMIN_HEADERS
@@ -253,9 +253,9 @@ async def test_admin_system_status_messages_sync_and_reject(full_admin_client) -
     )
     assert sync_static.status_code == 409
 
-# Classe FakeSyncGateway: representa dados relacionados.
+# Classe FakeSyncGateway: implementa uma implementação simulada usada pelo teste para controlar o comportamento da dependência real.
     class FakeSyncGateway:
-# get_payment_status: função; recebe self (não informado), provider_payment_id (str); retorna str.
+# get_payment_status: função; recebe a própria instância (`self`), provider_payment_id (str); retorna str.
         def get_payment_status(self, provider_payment_id: str) -> str:
             assert provider_payment_id == "pay_sync_1"
             return "succeeded"

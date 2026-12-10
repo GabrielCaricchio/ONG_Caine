@@ -74,6 +74,17 @@
   --qr-surface: #ffffff;
 }
 
+/* Fonte alternativa para leitura facilitada (dislexia), ativada pelo botão do cabeçalho. */
+:root[data-font='dyslexic'] {
+  --font: 'OpenDyslexic', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica,
+    Arial, sans-serif;
+}
+
+:root[data-font='dyslexic'] body {
+  line-height: 1.65;
+  overflow-wrap: break-word;
+}
+
 *,
 *::before,
 *::after {

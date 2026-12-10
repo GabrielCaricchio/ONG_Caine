@@ -18,6 +18,8 @@ export const PreferencesContext = createContext({
   resetFontScale: () => {},
   canIncreaseFont: true,
   canDecreaseFont: true,
+  dyslexicFont: false,
+  toggleDyslexicFont: () => {},
   t: TRANSLATIONS['pt-BR'],
 });
 

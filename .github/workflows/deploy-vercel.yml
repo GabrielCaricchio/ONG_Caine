@@ -1,44 +1,49 @@
-name: Deploy to Vercel Production
+name: Deploy to Vercel Production # Nome do workflow de deploy na aba Actions
 
-on:
+on: # Gatilhos que iniciam este workflow
   push:
-    branches: [main]
-  workflow_dispatch:
+    branches: [main] # Dispara quando há push na branch main
+  workflow_dispatch: # Permite rodar manualmente pela interface do GitHub Actions
 
 permissions:
-  contents: read
+  contents: read # Permissão apenas de leitura do código do repositório
 
 jobs:
   ci-gate:
-    uses: ./.github/workflows/ci.yml
+    uses: ./.github/workflows/ci.yml # Reutiliza o workflow de CI como pré-requisito ("portão" de qualidade)
 
   deploy-production:
-    needs: ci-gate
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    environment: production
-    env:
+    needs: ci-gate # Só executa se o job 'ci-gate' concluir com sucesso
+    if: github.ref == 'refs/heads/main' # Garantia extra de que o deploy ocorre apenas na branch main
+    runs-on: ubuntu-latest # Runner Linux onde o deploy vai rodar
+    environment: production # Associa ao ambiente 'production' (permite regras de proteção/aprovação no GitHub)
+    env: # Injeta secrets do repositório como variáveis de ambiente neste job
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
       VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v4 # Baixa o código do repositório
+      - uses: actions/setup-node@v4 # Configura o ambiente Node.js
         with:
-          node-version: "24"
+          node-version: "24" # Usa Node.js versão 24
       - name: Deploy to Vercel Production
-        run: |
+        run: | # Script shell com estratégias de deploy em cascata (if / elif / else)
+          # 1ª opção: deploy via Vercel CLI usando credenciais e IDs do projeto
           if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
-            npm install -g vercel@latest
-            vercel pull --yes --environment=production
-            vercel build --prod
-            vercel deploy --prebuilt --prod
+            npm install -g vercel@latest # Instala globalmente a CLI mais recente da Vercel
+            vercel pull --yes --environment=production # Baixa configurações e variáveis de ambiente de produção da Vercel
+            vercel build --prod # Compila/gera o build de produção no runner
+            vercel deploy --prebuilt --prod # Publica o build já pronto em produção sem recompilar na nuvem
+
+          # 2ª opção: aciona um Deploy Hook da Vercel via requisição HTTP POST
           elif [ -n "$VERCEL_DEPLOY_HOOK_URL" ]; then
-            curl -fsS -X POST "$VERCEL_DEPLOY_HOOK_URL"
+            curl -fsS -X POST "$VERCEL_DEPLOY_HOOK_URL" # Envia POST falhando (-f) silenciosamente (-s) se houver erro HTTP, mostrando erros (-S)
             echo ""
             echo "Triggered Vercel production Deploy Hook."
+
+          # 3ª opção: não há secrets configurados no Actions; avisa que a integração Git da Vercel cuida disso
           else
             echo "Vercel Git Integration for GabrielCaricchio/ONG_Caine (project ongcaine) deploys pushes to main automatically."
             echo "Optional: set VERCEL_TOKEN + VERCEL_ORG_ID + VERCEL_PROJECT_ID (or VERCEL_DEPLOY_HOOK_URL) to trigger deploys from GitHub Actions."
-          fi
+          FI

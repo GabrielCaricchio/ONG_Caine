@@ -1,12 +1,23 @@
+# Ambientes virtuais locais do Python (não devem ir para o repositório)
 .venv/
 venv/
+
+# Bytecode compilado pelo Python (.pyc, .pyo, .pyd) e pastas de cache
 __pycache__/
 *.py[cod]
+
+# Caches gerados por ferramentas de teste, lint e tipagem estática
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+
+# Ignora o diretório de testes (ponto de atenção: geralmente testes ficam versionados)
 tests/
+
+# Arquivos de variáveis de ambiente e segredos locais (nunca comitar credenciais reais)
 .env
 .env.*
+
+# Arquivos de banco de dados locais (SQLite / bancos gerados localmente)
 *.db
 *.sqlite3

@@ -1,51 +1,51 @@
 [project]
-name = "ong-caine-api"
-version = "0.1.0"
-description = "Backend FastAPI da ONG CAINE com pagamentos Pix via Asaas, persistencia Firebase Cloud Firestore, seguranca OWASP e conformidade LGPD."
-requires-python = ">=3.14,<3.15"
+name = "ong-caine-api" # Nome do pacote/serviço backend
+version = "0.1.0" # Versão atual do projeto
+description = "Backend FastAPI da ONG CAINE com pagamentos Pix via Asaas, persistencia Firebase Cloud Firestore, seguranca OWASP e conformidade LGPD." # Resumo do domínio e requisitos do backend
+requires-python = ">=3.14,<3.15" # Exige Python 3.14.x (alinhado ao Dockerfile e ao CI)
 dependencies = [
-  "fastapi>=0.115.0",
-  "uvicorn[standard]>=0.32.0",
-  "pydantic>=2.10.0",
-  "pydantic-settings>=2.6.0",
-  "google-cloud-firestore>=2.20.0",
-  "slowapi>=0.1.9",
-  "httpx>=0.28.0",
+  "fastapi>=0.115.0", # Framework web assíncrono para criar a API REST
+  "uvicorn[standard]>=0.32.0", # Servidor ASGI para rodar a aplicação FastAPI
+  "pydantic>=2.10.0", # Validação e serialização de schemas/dados
+  "pydantic-settings>=2.6.0", # Carregamento e validação de variáveis de ambiente/configurações
+  "google-cloud-firestore>=2.20.0", # SDK para persistência no Cloud Firestore
+  "slowapi>=0.1.9", # Middleware de rate limit para mitigar abuso/brute-force (OWASP)
+  "httpx>=0.28.0", # Cliente HTTP para integrar APIs externas (ex.: Asaas) e testes HTTP
 ]
 
 [dependency-groups]
 dev = [
-  "pytest>=8.3.4",
-  "pytest-asyncio>=0.25.0",
-  "pytest-cov>=6.0.0",
-  "ruff>=0.8.0",
-  "mypy>=1.14.0",
-  "bandit>=1.8.0",
+  "pytest>=8.3.4", # Framework de testes automatizados
+  "pytest-asyncio>=0.25.0", # Suporte a funções de teste assíncronas (async/await)
+  "pytest-cov>=6.0.0", # Medição de cobertura de código (usado no --cov-fail-under=85 do CI)
+  "ruff>=0.8.0", # Linter e verificador de código Python rápido
+  "mypy>=1.14.0", # Verificador estático de tipos
+  "bandit>=1.8.0", # Scanner estático de vulnerabilidades comuns em Python
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["."]
-asyncio_mode = "auto"
-asyncio_default_fixture_loop_scope = "function"
-addopts = "-q --tb=short"
+testpaths = ["tests"] # Diretório onde o pytest busca os testes
+pythonpath = ["."] # Garante que a raiz do projeto esteja no import path
+asyncio_mode = "auto" # Executa testes/fixtures async automaticamente sem precisar marcar todos manualmente
+asyncio_default_fixture_loop_scope = "function" # Isola o event loop por função de teste
+addopts = "-q --tb=short" # Saída silenciosa (-q) com rastreamento de erro curto (--tb=short)
 
 [tool.ruff]
-target-version = "py314"
-line-length = 100
+target-version = "py314" # Alvo de sintaxe/recursos do Python 3.14
+line-length = 100 # Limite máximo recomendado de caracteres por linha
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "S"]
-ignore = ["S101"]
+select = ["E", "F", "I", "UP", "B", "S"] # Regras ativas: pycodestyle (E), Pyflakes (F), isort (I), pyupgrade (UP), bugbear (B) e bandit/segurança (S)
+ignore = ["S101"] # Permite 'assert' (comum em testes e validações internas)
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S106"]
+"tests/**" = ["S106"] # Em testes, ignora alerta de possível senha/token hardcoded em dados fictícios
 
 [tool.mypy]
-python_version = "3.14"
-strict = true
-warn_unused_ignores = true
-ignore_missing_imports = true
+python_version = "3.14" # Versão do Python usada na análise de tipos
+strict = true # Ativa o conjunto mais estrito de regras de tipagem do mypy
+warn_unused_ignores = true # Alerta comentários '# type: ignore' que não são mais necessários
+ignore_missing_imports = true # Evita falhas quando bibliotecas externas não têm tipagem completa
 
 [tool.bandit]
-exclude_dirs = ["tests", ".venv"]
+exclude_dirs = ["tests", ".venv"] # Não aplica varredura de segurança do Bandit em testes nem no ambiente virtual

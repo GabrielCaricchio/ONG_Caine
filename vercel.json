@@ -1,47 +1,52 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "vite",
-  "installCommand": "npm --prefix api ci && cd front && npm ci",
-  "buildCommand": "cd front && npm run build",
-  "outputDirectory": "front/dist",
+  "$schema": "https://openapi.vercel.sh/vercel.json", // Esquema oficial para validação e autocomplete do vercel.json
+  "framework": "vite", // Identifica o front-end como aplicação Vite
+  "installCommand": "npm --prefix api ci && cd front && npm ci", // Instala dependências travadas da pasta 'api' e depois da pasta 'front'
+  "buildCommand": "cd front && npm run build", // Compila o front-end gerando os arquivos estáticos de produção
+  "outputDirectory": "front/dist", // Diretório onde ficam os artefatos estáticos finais do build
   "functions": {
-    "api/index.py": {
-      "includeFiles": "back/app/**",
+    "api/index.py": { // Configurações da função serverless em Python
+      "includeFiles": "back/app/**", // Inclui o código-fonte do backend no bundle da função
+      // Exclui pastas/arquivos que não devem ir para o pacote da função (testes, venv, docs, env, git, firebase etc.)
       "excludeFiles": "{back/tests/**,back/.venv/**,front/**,docs/**,.env*,.agents/**,.github/**,scripts/**,Para_Cloves/**,api/node_modules/**,firebase.json,.firebaserc,firestore.rules,firestore.indexes.json}"
     }
   },
   "rewrites": [
-    { "source": "/api/flags", "destination": "/api/flags.ts" },
-    { "source": "/api/(.*)", "destination": "/api/index.py" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/api/flags", "destination": "/api/flags.ts" }, // Encaminha /api/flags para o módulo TypeScript de feature flags
+    { "source": "/api/(.*)", "destination": "/api/index.py" }, // Encaminha as demais rotas da API para o entrypoint Python
+    { "source": "/(.*)", "destination": "/index.html" } // Fallback para SPA: entrega index.html nas rotas de navegação
   ],
   "headers": [
     {
       "source": "/",
       "headers": [
+        // Revalida sempre a raiz para evitar servir HTML desatualizado após deploy
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
       ]
     },
     {
       "source": "/index.html",
       "headers": [
+        // Revalida sempre o index.html pelos mesmos motivos
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
       ]
     },
     {
       "source": "/assets/(.*)",
       "headers": [
+        // Cache longo e imutável para assets estáticos versionados/hasheados do Vite
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]
     },
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" }, // Impede que o navegador adivinhe MIME type diferente do declarado
+        { "key": "X-Frame-Options", "value": "DENY" }, // Bloqueia exibição da página em iframes (mitiga clickjacking)
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }, // Controla envio de Referer entre origens
         {
           "key": "Content-Security-Policy",
+          // Restringe fontes de scripts, estilos (com Google Fonts), fontes, imagens, conexões e bloqueia <object> e frames
           "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
         }
       ]

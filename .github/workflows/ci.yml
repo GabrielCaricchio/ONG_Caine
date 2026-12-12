@@ -1,84 +1,84 @@
-name: CI
+name: CI # Nome do workflow exibido na aba Actions do GitHub
 
-on:
+on: # Eventos que disparam este pipeline
   pull_request:
-    branches: [main]
+    branches: [main] # Roda em Pull Requests direcionados à branch main
   push:
-    branches-ignore: [main]
-  workflow_call:
+    branches-ignore: [main] # Roda em pushes de outras branches, ignorando push direto na main
+  workflow_call: # Permite que outro workflow invoque este como sub-workflow
 
 permissions:
-  contents: read
+  contents: read # Permissão mínima: apenas ler o código do repositório
 
-jobs:
+jobs: # Conjunto de tarefas que rodam em paralelo por padrão
   security-and-guardrails:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-latest # Máquina virtual Linux onde o job executa
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4 # Baixa o código do repositório
         with:
-          fetch-depth: 0
+          fetch-depth: 0 # Baixa todo o histórico Git (necessário para escanear commits antigos)
       - name: Scan for hardcoded secrets (Gitleaks)
-        run: |
-          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz -o /tmp/gitleaks.tar.gz
-          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
-          /tmp/gitleaks detect --source . --verbose --redact
+        run: | # Bloco de comandos shell
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz -o /tmp/gitleaks.tar.gz # Baixa o Gitleaks
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks # Extrai o binário
+          /tmp/gitleaks detect --source . --verbose --redact # Procura senhas/tokens no código e oculta valores nos logs
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.14"
+          python-version: "3.14" # Configura o Python 3.14
       - name: Run AI guardrails tests
-        run: python -m unittest -v scripts/ai_hooks/test_hooks.py
+        run: python -m unittest -v scripts/ai_hooks/test_hooks.py # Executa testes unitários dos scripts de hooks/guardrails
 
   backend-ci:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: back
+        working-directory: back # Todos os comandos 'run' deste job rodam dentro da pasta 'back'
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v5 # Instala o gerenciador de pacotes/ambientes Python 'uv'
         with:
           python-version: "3.14"
       - name: Install locked dependencies
-        run: uv sync --locked
+        run: uv sync --locked # Instala exatamente as versões travadas no lockfile
       - name: Lint (Ruff)
-        run: uv run ruff check .
+        run: uv run ruff check . # Verifica problemas de estilo e qualidade de código Python
       - name: Type-check (Mypy)
-        run: uv run mypy app
+        run: uv run mypy app # Verifica tipagem estática na pasta 'app'
       - name: Security SAST (Bandit)
-        run: uv run bandit -r app -q
+        run: uv run bandit -r app -q # Análise estática de segurança (SAST) no código da aplicação
       - name: Run TDD tests with coverage gate
-        run: uv run pytest --cov=app --cov-fail-under=85
+        run: uv run pytest --cov=app --cov-fail-under=85 # Roda testes e falha se a cobertura for menor que 85%
       - name: Validate OpenAPI and Postman contract
-        run: uv run python scripts/validate_contract.py
+        run: uv run python scripts/validate_contract.py # Valida se a API bate com as especificações/contratos
 
   frontend-ci:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: front
+        working-directory: front # Comandos rodam dentro da pasta 'front'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "24"
-          cache: npm
+          node-version: "24" # Configura Node.js v24
+          cache: npm # Faz cache de pacotes npm entre execuções
           cache-dependency-path: front/package-lock.json
       - name: Install dependencies
-        run: npm ci
+        run: npm ci # Instalação limpa e determinística a partir do package-lock.json
       - name: Lint (ESLint)
-        run: npm run lint
+        run: npm run lint # Verifica regras de lint do front-end
       - name: Run Vitest + Axe A11y suite
-        run: npm test
+        run: npm test # Executa testes unitários/componentes e checagens de acessibilidade (Axe)
       - name: Enforce frontend test coverage
-        run: npm run test:coverage
+        run: npm run test:coverage # Garante metas de cobertura de testes no front-end
       - name: Build production bundle
-        run: npm run build
+        run: npm run build # Gera o bundle final de produção
 
   api-flags-ci:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: api
+        working-directory: api # Comandos rodam dentro da pasta 'api'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -89,26 +89,28 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Type-check flags endpoint
-        run: npm run typecheck
+        run: npm run typecheck # Verifica tipos no serviço/endpoint de feature flags
       - name: Run feature flags unit tests
-        run: npm test
+        run: npm test # Executa testes unitários das feature flags
 
   docker-ci:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Validate Docker Compose schema
-        run: docker compose config -q
+        run: docker compose config -q # Verifica se o docker-compose.yml é válido sem exibir saída
       - name: Validate configurable Docker host ports
         run: |
           BACKEND_PORT=18000 FRONTEND_PORT=18080 docker compose config --format json |
             python -c "import json,sys; c=json.load(sys.stdin); assert c['services']['backend']['ports'][0]['published']=='18000'; assert c['services']['frontend']['ports'][0]['published']=='18080'; assert 'http://localhost:18080' in c['services']['backend']['environment']['ALLOWED_ORIGINS']"
+          # Testa se variáveis BACKEND_PORT e FRONTEND_PORT configuram portas e CORS (ALLOWED_ORIGINS) corretamente
       - name: Build Docker images
-        run: docker compose build
+        run: docker compose build # Constrói as imagens dos serviços definidos no Compose
       - name: Start local Docker stack and check endpoints
         run: |
-          docker compose up -d --wait
+          docker compose up -d --wait # Sobe os containers em segundo plano e aguarda ficarem prontos/saudáveis
           python -c "import urllib.request; [urllib.request.urlopen(url, timeout=10).close() for url in ('http://localhost:8080', 'http://localhost:8000/api/v1/health', 'http://localhost:8080/api/v1/health')]"
+          # Faz requisições HTTP para validar se front e endpoints de health estão respondendo
       - name: Stop local Docker stack
-        if: always()
-        run: docker compose down
+        if: always() # Garante que vai derrubar os containers mesmo se algum teste anterior falhar
+        run: docker compose down # Para e remove containers/rede criados pelo Compose

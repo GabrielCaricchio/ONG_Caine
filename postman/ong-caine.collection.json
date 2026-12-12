@@ -1,50 +1,51 @@
 {
   "info": {
-    "name": "ONG CAINE API v1",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Contrato HTTP oficial da API da ONG CAINE (FastAPI + Asaas Pix + Vercel Flags)."
+    "name": "ONG CAINE API v1", // Nome da coleção no Postman
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json", // Esquema oficial Postman v2.1.0
+    "description": "Contrato HTTP oficial da API da ONG CAINE (FastAPI + Asaas Pix + Vercel Flags)." // Descrição do escopo do contrato
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
-    { "key": "adminApiKey", "value": "" },
-    { "key": "donationId", "value": "1" },
-    { "key": "projectId", "value": "1" },
-    { "key": "publicationId", "value": "1" }
+    // Variáveis reutilizáveis nas URLs e headers via sintaxe {{nome}}
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" }, // Endereço base padrão do backend local na porta 8000
+    { "key": "adminApiKey", "value": "" }, // Chave administrativa enviada no header X-Admin-Key
+    { "key": "donationId", "value": "1" }, // ID padrão de doação para testes de consulta/sincronização
+    { "key": "projectId", "value": "1" }, // ID padrão de projeto para PATCH/DELETE administrativo
+    { "key": "publicationId", "value": "1" } // ID padrão de publicação para PATCH/DELETE administrativo
   ],
-  "item": [
+  "item": [ // Lista ordenada de requisições HTTP do contrato
     {
       "name": "Feature Flags",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/api/flags"
+        "url": "{{baseUrl}}/api/flags" // Consulta feature flags ativas/fallback
       }
     },
     {
       "name": "Health Check",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/api/v1/health"
+        "url": "{{baseUrl}}/api/v1/health" // Endpoint de verificação de disponibilidade da API
       }
     },
     {
       "name": "Org Info",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/api/v1/org/info"
+        "url": "{{baseUrl}}/api/v1/org/info" // Dados institucionais públicos da ONG
       }
     },
     {
       "name": "List Public Projects",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/api/v1/projects"
+        "url": "{{baseUrl}}/api/v1/projects" // Lista projetos públicos cadastrados
       }
     },
     {
       "name": "List Public Publications",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/api/v1/publications"
+        "url": "{{baseUrl}}/api/v1/publications" // Lista publicações/notícias públicas
       }
     },
     {
@@ -52,21 +53,22 @@
       "request": {
         "method": "POST",
         "header": [
-          { "key": "Content-Type", "value": "application/json" },
-          { "key": "Idempotency-Key", "value": "{{$guid}}" }
+          { "key": "Content-Type", "value": "application/json" }, // Payload em JSON
+          { "key": "Idempotency-Key", "value": "{{$guid}}" } // Gera um UUID dinâmico por requisição para garantir idempotência
         ],
         "body": {
           "mode": "raw",
+          // amount_cents em centavos (5000 = R$ 50,00) e dados fictícios de exemplo
           "raw": "{\n  \"amount_cents\": 5000,\n  \"donor_name\": \"Doador Exemplo\",\n  \"donor_email\": \"doador@example.org\",\n  \"donor_cpf\": \"52998224725\"\n}"
         },
-        "url": "{{baseUrl}}/api/v1/donations/pix"
+        "url": "{{baseUrl}}/api/v1/donations/pix" // Inicia cobrança/registro de doação via Pix (Asaas)
       }
     },
     {
       "name": "Get Donation Status",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/api/v1/donations/{{donationId}}/status"
+        "url": "{{baseUrl}}/api/v1/donations/{{donationId}}/status" // Consulta estado atual do pagamento/doação
       }
     },
     {
@@ -78,16 +80,17 @@
         ],
         "body": {
           "mode": "raw",
+          // lgpd_consent registra consentimento explícito para tratamento de dados de contato
           "raw": "{\n  \"category\": \"alimentos\",\n  \"sender_name\": \"Maria Silva\",\n  \"sender_contact\": \"maria@example.org\",\n  \"message\": \"Gostaria de agendar a entrega de cestas basicas.\",\n  \"lgpd_consent\": true\n}"
         },
-        "url": "{{baseUrl}}/api/v1/contact"
+        "url": "{{baseUrl}}/api/v1/contact" // Envia mensagem de contato/doação de itens
       }
     },
     {
       "name": "Transparency Summary",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/api/v1/transparency/summary"
+        "url": "{{baseUrl}}/api/v1/transparency/summary" // Retorna resumo público de transparência
       }
     },
     {
@@ -95,9 +98,9 @@
       "request": {
         "method": "GET",
         "header": [
-          { "key": "X-Admin-Key", "value": "{{adminApiKey}}" }
+          { "key": "X-Admin-Key", "value": "{{adminApiKey}}" } // Autenticação administrativa por chave
         ],
-        "url": "{{baseUrl}}/api/v1/admin/system-status"
+        "url": "{{baseUrl}}/api/v1/admin/system-status" // Estado operacional interno/integrações
       }
     },
     {
@@ -107,7 +110,7 @@
         "header": [
           { "key": "X-Admin-Key", "value": "{{adminApiKey}}" }
         ],
-        "url": "{{baseUrl}}/api/v1/admin/messages"
+        "url": "{{baseUrl}}/api/v1/admin/messages" // Lista mensagens recebidas pelo formulário de contato
       }
     },
     {
@@ -117,7 +120,7 @@
         "header": [
           { "key": "X-Admin-Key", "value": "{{adminApiKey}}" }
         ],
-        "url": "{{baseUrl}}/api/v1/admin/donations"
+        "url": "{{baseUrl}}/api/v1/admin/donations" // Lista doações registradas no sistema
       }
     },
     {
@@ -127,7 +130,7 @@
         "header": [
           { "key": "X-Admin-Key", "value": "{{adminApiKey}}" }
         ],
-        "url": "{{baseUrl}}/api/v1/admin/donations/{{donationId}}/sync"
+        "url": "{{baseUrl}}/api/v1/admin/donations/{{donationId}}/sync" // Sincroniza status da doação diretamente com o Asaas
       }
     },
     {
@@ -137,7 +140,7 @@
         "header": [
           { "key": "X-Admin-Key", "value": "{{adminApiKey}}" }
         ],
-        "url": "{{baseUrl}}/api/v1/admin/projects"
+        "url": "{{baseUrl}}/api/v1/admin/projects" // Lista todos os projetos (incluindo não ativos/rascunhos)
       }
     },
     {
@@ -152,7 +155,7 @@
           "mode": "raw",
           "raw": "{\n  \"title\": \"Horta Comunitaria\",\n  \"tag\": \"Seguranca Alimentar\",\n  \"description\": \"Cultivo comunitario para complementar as cestas entregues pela ONG.\",\n  \"status\": \"active\",\n  \"display_order\": 4\n}"
         },
-        "url": "{{baseUrl}}/api/v1/admin/projects"
+        "url": "{{baseUrl}}/api/v1/admin/projects" // Cria um novo projeto
       }
     },
     {
@@ -165,9 +168,10 @@
         ],
         "body": {
           "mode": "raw",
+          // PATCH permite atualização parcial dos campos do projeto
           "raw": "{\n  \"title\": \"Horta Comunitaria Ampliada\",\n  \"status\": \"active\",\n  \"display_order\": 1\n}"
         },
-        "url": "{{baseUrl}}/api/v1/admin/projects/{{projectId}}"
+        "url": "{{baseUrl}}/api/v1/admin/projects/{{projectId}}" // Atualiza parcialmente um projeto existente
       }
     },
     {
@@ -177,7 +181,7 @@
         "header": [
           { "key": "X-Admin-Key", "value": "{{adminApiKey}}" }
         ],
-        "url": "{{baseUrl}}/api/v1/admin/projects/{{projectId}}"
+        "url": "{{baseUrl}}/api/v1/admin/projects/{{projectId}}" // Remove um projeto pelo ID
       }
     },
     {
@@ -187,7 +191,7 @@
         "header": [
           { "key": "X-Admin-Key", "value": "{{adminApiKey}}" }
         ],
-        "url": "{{baseUrl}}/api/v1/admin/publications"
+        "url": "{{baseUrl}}/api/v1/admin/publications" // Lista todas as publicações (publicadas ou não)
       }
     },
     {
@@ -202,7 +206,7 @@
           "mode": "raw",
           "raw": "{\n  \"title\": \"Mutirao de Cestas Basicas\",\n  \"category\": \"Acao Social\",\n  \"summary\": \"Resumo da acao de entrega de cestas basicas em Jaboatao.\",\n  \"content\": \"Relato completo da acao realizada com voluntarias e parceiros.\",\n  \"cover_image_url\": \"\",\n  \"is_published\": true\n}"
         },
-        "url": "{{baseUrl}}/api/v1/admin/publications"
+        "url": "{{baseUrl}}/api/v1/admin/publications" // Cria uma nova publicação
       }
     },
     {
@@ -217,7 +221,7 @@
           "mode": "raw",
           "raw": "{\n  \"title\": \"Mutirao de Cestas Basicas - Atualizado\",\n  \"is_published\": true\n}"
         },
-        "url": "{{baseUrl}}/api/v1/admin/publications/{{publicationId}}"
+        "url": "{{baseUrl}}/api/v1/admin/publications/{{publicationId}}" // Atualiza parcialmente uma publicação existente
       }
     },
     {
@@ -227,7 +231,7 @@
         "header": [
           { "key": "X-Admin-Key", "value": "{{adminApiKey}}" }
         ],
-        "url": "{{baseUrl}}/api/v1/admin/publications/{{publicationId}}"
+        "url": "{{baseUrl}}/api/v1/admin/publications/{{publicationId}}" // Remove uma publicação pelo ID
       }
     }
   ]

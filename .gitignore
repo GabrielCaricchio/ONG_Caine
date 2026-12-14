@@ -55,3 +55,6 @@ Desktop.ini
 .env*
 .firebase/
 firestore-debug.log*
+
+# Load test reports
+load_tests/reports/

@@ -19,3 +19,4 @@ Itens identificados automaticamente durante desenvolvimento, revisão e auditori
 | IMP-013 | DevOps/Docker | Iniciar Firestore Emulator local e permitir portas de host configuráveis para execução multiplataforma | Média | Concluído |
 | IMP-014 | Qualidade/Documentação | Validar periodicamente rotas, funcionalidades e comandos do README contra o código e os manifests | Média | Concluído nesta atualização |
 | IMP-015 | Segurança/Back-end | Usar armazenamento compartilhado para contadores de rate limit e manter a proteção contra força bruta entre processos/instâncias serverless | Alta | Pendente |
+| IMP-016 | Qualidade/Carga | Adicionar critérios automáticos de SLA (p95/p99, vazão mínima e crescimento máximo de memória), executar spike/soak e incluir testes concorrentes de idempotência, webhook e payload 413 na bateria | Alta | Pendente |

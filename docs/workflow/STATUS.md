@@ -47,3 +47,17 @@
 ## Próximo Passo Exato
 1. Nenhuma pendência bloqueante para pagamentos Pix via Asaas em produção.
 2. Seguir itens opcionais do backlog em `docs/workflow/BACKLOG_MELHORIAS.md` (`IMP-005`, `IMP-006`, `IMP-007`, `IMP-010`) conforme prioridade do projeto.
+
+## Auditoria de Testes de Carga (2026-12-12)
+- [x] Corrigida detecção de porta ocupada no runner de carga.
+- [x] Corrigida propagação da falha do Locust e limpeza da API após cada perfil.
+- [x] Corrigido preflight do provedor Pix estático para impedir resultados contra uma instância incorreta.
+- [x] Corrigidas métricas vazias no resumo quando não há amostra de servidor.
+- [x] Corrigido `--users` para não alterar a taxa de ramp-up configurada no perfil.
+- [x] Corrigidos cenários de CPF/valor inválido para serem isolados por suas validações reais.
+- [x] Smoke corrigido: 114/114 requisições sem falha.
+- [x] Nominal corrigido: 5.069/5.069 requisições sem falha; p99 agregado 9 ms; pico agregado 38 ms.
+- [x] Estresse corrigido: 35.599 requisições no degrau 400 sem falha; RSS cresceu de 153,2 MB para 190,2 MB no degrau.
+- [x] Backend completo aprovado: 56 testes, Ruff aprovado e mypy aprovado.
+- [x] Frontend completo aprovado: 54 testes e ESLint aprovados.
+- [x] Runner de carga também pode ser iniciado da raiz de `Testes_de_Carga_ONG_CAINE_v2`; fluxo documentado e smoke curto validado a partir dessa pasta.

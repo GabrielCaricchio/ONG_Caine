@@ -35,7 +35,7 @@ services:
       ASAAS_API_KEY: ${ASAAS_API_KEY:-}
       ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN:-}
       ASAAS_BASE_URL: ${ASAAS_BASE_URL:-}
-      PIX_KEY: ${PIX_KEY:-}
+      PIX_KEY: ${PIX_KEY:-ongcaine-local-dev@pix.invalid}
       ADMIN_API_KEY: ${ADMIN_API_KEY:-change-me-local-admin-key}
       PII_HASH_SALT: ${PII_HASH_SALT:-change-me-local-hash-salt-1234}
       ORG_WHATSAPP_DIGITS: ${ORG_WHATSAPP_DIGITS:-5581983223220}

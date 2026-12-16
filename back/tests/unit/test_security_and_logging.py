@@ -2,9 +2,26 @@
 # Responsabilidade deste arquivo: verifica validação de CPF, minimização de dados e redação de
 # logs.
 import pytest
+from starlette.requests import Request
 
 from app.core.logging import redact_pii
-from app.core.security import hash_pii, mask_document, validate_cpf
+from app.core.security import hash_pii, mask_document, resolve_client_ip, validate_cpf
+
+
+# _make_request: função auxiliar para montar um Request ASGI mínimo com host e headers.
+def _make_request(
+    *,
+    client_host: str = "198.51.100.10",
+    headers: list[tuple[bytes, bytes]] | None = None,
+) -> Request:
+    scope = {
+        "type": "http",
+        "method": "GET",
+        "path": "/api/v1/health",
+        "headers": headers or [],
+        "client": (client_host, 12345),
+    }
+    return Request(scope)
 
 
 # test_validate_cpf_accepts_valid_and_normalizes_digits: função; não recebe argumentos externos;
@@ -23,11 +40,20 @@ def test_validate_cpf_rejects_invalid_values(bad_cpf: str) -> None:
 # test_redact_pii_masks_cpf_email_and_secrets: função; não recebe argumentos externos; retorna
 # None.
 def test_redact_pii_masks_cpf_email_and_secrets() -> None:
-    raw = "Donor 529.982.247-25 email maria@example.org key sk_" + "test_1234567890abcd"
+    raw = (
+        "Donor 529.982.247-25 email maria@example.org "
+        "key sk_" + "test_1234567890abcd "
+        "asaas $aact_prod_secretToken123456 "
+        "sandbox $aact_hmlg_sandboxToken999 "
+        "auth Bearer myVerySecretBearerToken12345"
+    )
     redacted = redact_pii(raw)
     assert "529.982.247-25" not in redacted
     assert "maria@example.org" not in redacted
     assert "1234567890abcd" not in redacted
+    assert "secretToken123456" not in redacted
+    assert "sandboxToken999" not in redacted
+    assert "myVerySecretBearerToken12345" not in redacted
     assert "[CPF_REDACTED]" in redacted
     assert "[EMAIL_REDACTED]" in redacted
     assert "[SECRET_REDACTED]" in redacted
@@ -40,3 +66,40 @@ def test_hash_pii_and_mask_document_hide_plaintext() -> None:
     assert len(digest) == 64
     assert "52998224725" not in digest
     assert mask_document("52998224725") == "***.***.***-25"
+
+
+# test_resolve_client_ip_ignores_spoofed_headers_without_trusted_proxy: função; não recebe
+# argumentos externos; retorna None.
+def test_resolve_client_ip_ignores_spoofed_headers_without_trusted_proxy() -> None:
+    req = _make_request(
+        client_host="203.0.113.40",
+        headers=[(b"x-forwarded-for", b"1.2.3.4"), (b"x-real-ip", b"5.6.7.8")],
+    )
+    assert resolve_client_ip(req) == "203.0.113.40"
+
+
+# test_resolve_client_ip_uses_rightmost_untrusted_ip_from_trusted_proxy: função; não recebe
+# argumentos externos; retorna None.
+def test_resolve_client_ip_uses_rightmost_untrusted_ip_from_trusted_proxy() -> None:
+    req = _make_request(
+        client_host="172.18.0.5",
+        headers=[(b"x-forwarded-for", b"9.9.9.9, 198.51.100.77, 172.18.0.2")],
+    )
+    resolved = resolve_client_ip(
+        req,
+        trusted_proxy_ips=["172.16.0.0/12", "127.0.0.1/32"],
+    )
+    assert resolved == "198.51.100.77"
+
+
+# test_resolve_client_ip_reads_vercel_edge_headers_when_enabled: função; não recebe argumentos
+# externos; retorna None.
+def test_resolve_client_ip_reads_vercel_edge_headers_when_enabled() -> None:
+    req = _make_request(
+        client_host="127.0.0.1",
+        headers=[
+            (b"x-vercel-forwarded-for", b"198.51.100.88"),
+            (b"x-forwarded-for", b"1.1.1.1"),
+        ],
+    )
+    assert resolve_client_ip(req, trust_vercel_headers=True) == "198.51.100.88"

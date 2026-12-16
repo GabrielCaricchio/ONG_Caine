@@ -14,6 +14,6 @@ if (typeof window !== 'undefined') {
 }
 
 afterEach(() => {
-  clearApiCache();
+  clearApiCache('', { reset: true });
   cleanup();
 });

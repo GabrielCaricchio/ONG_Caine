@@ -12,6 +12,7 @@ import {
 } from '../services/api';
 
 afterEach(() => {
+  clearApiCache('', { reset: true });
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });

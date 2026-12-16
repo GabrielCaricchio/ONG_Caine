@@ -1,8 +1,6 @@
 /* Responsabilidade da pasta: define a aparência, responsividade e estados visuais. */
 /* Responsabilidade deste arquivo: define os estilos relacionados a global. */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
 /* Seletor :root: estiliza os elementos correspondentes, incluindo estados, tamanho, espaçamento ou aparência visual. */
 :root {
   --navy: #0b2a5b;

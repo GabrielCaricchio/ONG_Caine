@@ -7,7 +7,7 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
@@ -73,6 +73,10 @@ def _create_degraded_app(exc: Exception) -> FastAPI:
         return JSONResponse(
             status_code=503,
             content={"status": "degraded", "path": full_path, "detail": detail},
+            headers={
+                "Cache-Control": "no-store, private",
+                "X-Content-Type-Options": "nosniff",
+            },
         )
 
     return fallback
@@ -91,10 +95,9 @@ def create_app(
     configure_logging()
     repo = _resolve_repository(cfg, db)
 
-# Inicializa o repositório antes de servir requisições e o fecha ao encerrar a aplicação.
+# Fecha conexões no encerramento; o seed inicial roda sob demanda na primeira leitura.
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        await repo.ensure_ready()
         try:
             yield
         finally:
@@ -118,7 +121,14 @@ def create_app(
         logger.error("Unhandled API exception: %s", type(exc).__name__)
         return JSONResponse(status_code=500, content={"detail": "Erro interno inesperado."})
 
-    app.add_middleware(RateLimitMiddleware, default_limit=cfg.rate_limit_public)
+    app.add_middleware(
+        RateLimitMiddleware,
+        default_limit=cfg.rate_limit_public,
+        redis_url=cfg.redis_url,
+        rate_limit_backend=cfg.rate_limit_backend,
+        trusted_proxy_ips=cfg.trusted_proxy_list,
+        trust_vercel_headers=cfg.resolved_trust_vercel_headers,
+    )
     app.add_middleware(RequestSizeLimitMiddleware, max_bytes=cfg.max_request_body_bytes)
     app.add_middleware(SecurityHeadersMiddleware, is_production=(cfg.app_env == "production"))
     if cfg.trusted_hosts != ["*"]:
@@ -126,6 +136,7 @@ def create_app(
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cfg.cors_origins,
+        allow_origin_regex=cfg.allowed_origin_regex or None,
         allow_credentials=False,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type", "Idempotency-Key", "X-Admin-Key"],
@@ -140,6 +151,20 @@ def create_app(
     app.include_router(publications_router, prefix="/api/v1")
     app.include_router(transparency_router, prefix="/api/v1")
     app.include_router(admin_router, prefix="/api/v1")
+
+    # Fallback local/container para /api/flags fora da Vercel (Nginx/Hostinger/Azure).
+    @app.get("/api/flags", tags=["flags"], include_in_schema=False)
+    async def get_fallback_feature_flags(response: Response) -> dict[str, object]:
+        response.headers["Cache-Control"] = "no-store"
+        return {
+            "flags": {
+                "publications-page": True,
+                "food-donation-email": True,
+                "asaas-pix-enabled": True,
+            },
+            "source": "fallback",
+        }
+
     return app
 
 

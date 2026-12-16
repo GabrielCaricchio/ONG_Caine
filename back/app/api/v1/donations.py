@@ -11,6 +11,7 @@ from uuid import uuid4
 import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field, field_validator
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import Settings
 from app.core.logging import redact_pii
@@ -41,6 +42,13 @@ def _provider_label(provider: str) -> str:
 # Indica se a doação usou Pix estático como contingência do provedor Asaas.
 def _is_fallback(settings: Settings, provider: str) -> bool:
     return settings.payment_provider == "asaas" and provider == "static_pix"
+
+
+# Indica se a chave Pix direta deve ser incluída na resposta pública da cobrança.
+def _exposed_pix_key(settings: Settings, provider: str) -> str | None:
+    if provider == "static_pix" or settings.expose_pix_key_publicly:
+        return settings.pix_key.strip() or None
+    return None
 
 
 # Formata centavos como reais para compor mensagens de validação exibidas ao cliente.
@@ -146,7 +154,7 @@ async def create_pix_donation(
             fallback_used=_is_fallback(settings, existing.provider),
             provider_label=_provider_label(existing.provider),
             pix_copy_paste=existing.pix_copy_paste,
-            pix_key=settings.pix_key.strip() or None,
+            pix_key=_exposed_pix_key(settings, existing.provider),
             qr_image_url=existing.qr_image_url,
             expires_at=existing.expires_at,
         )
@@ -161,7 +169,7 @@ async def create_pix_donation(
 
     try:
         gateway = get_payment_gateway(settings)
-        charge = gateway.create_pix_charge(charge_req)
+        charge = await run_in_threadpool(gateway.create_pix_charge, charge_req)
     except (AsaasApiError, httpx.HTTPError) as exc:
         err_msg = redact_pii(str(exc))
         if not settings.pix_key.strip():
@@ -179,7 +187,10 @@ async def create_pix_donation(
             type(exc).__name__,
             err_msg,
         )
-        charge = build_static_pix_gateway(settings).create_pix_charge(charge_req)
+        charge = await run_in_threadpool(
+            build_static_pix_gateway(settings).create_pix_charge,
+            charge_req,
+        )
     except ValueError as exc:
         raise HTTPException(
             status_code=503,
@@ -224,7 +235,7 @@ async def create_pix_donation(
         fallback_used=_is_fallback(settings, donation.provider),
         provider_label=_provider_label(donation.provider),
         pix_copy_paste=donation.pix_copy_paste,
-        pix_key=settings.pix_key.strip() or None,
+        pix_key=_exposed_pix_key(settings, donation.provider),
         qr_image_url=donation.qr_image_url,
         expires_at=donation.expires_at,
     )
@@ -252,7 +263,10 @@ async def get_donation_status(
     ):
         try:
             gateway = get_payment_gateway(settings)
-            remote_status = gateway.get_payment_status(donation.provider_payment_id)
+            remote_status = await run_in_threadpool(
+                gateway.get_payment_status,
+                donation.provider_payment_id,
+            )
             if remote_status in _RECONCILABLE_STATUSES and remote_status != donation.status:
                 updated = await repo.update_donation_status(donation.id, remote_status)
                 if updated is not None:

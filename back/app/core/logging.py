@@ -8,7 +8,11 @@ import re
 _CPF_FORMATTED_RE = re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b")
 _CPF_DIGITS_RE = re.compile(r"(?<!\d)\d{11}(?!\d)")
 _EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-_SECRET_RE = re.compile(r"(?:sk|pk|whsec)_(?:live|test)?_?[0-9A-Za-z]{8,}")
+_SECRET_RE = re.compile(
+    r"(?:sk|pk|whsec)_(?:live|test)?_?[0-9A-Za-z]{8,}"
+    r"|\$aact_(?:prod|hmlg|sandbox)_[A-Za-z0-9_=-]{8,}"
+    r"|Bearer\s+[A-Za-z0-9._~+/-]{8,}=*"
+)
 
 
 # Substitui CPFs, e-mails e tokens identificáveis por marcadores antes de emitir uma mensagem.

@@ -16,7 +16,7 @@ describe('NGO Pages: Sobre nos, Projetos, Transparencia & Equipe', () => {
     window.location.hash = '#/sobre-nos';
     const { container, rerender } = render(<App />);
     expect(
-      screen.getByRole('heading', { level: 1, name: /Sobre a ONG CAINE/i })
+      await screen.findByRole('heading', { level: 1, name: /Sobre a ONG CAINE/i })
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sobre nós' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getAllByRole('link', { name: 'Doar' })).toHaveLength(2);
@@ -27,7 +27,7 @@ describe('NGO Pages: Sobre nos, Projetos, Transparencia & Equipe', () => {
     window.location.hash = '#/projetos';
     rerender(<App />);
     expect(
-      screen.getByRole('heading', { level: 1, name: /Projetos e Frentes de Atuação/i })
+      await screen.findByRole('heading', { level: 1, name: /Projetos e Frentes de Atuação/i })
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Projetos' })).toHaveAttribute('aria-current', 'page');
 
@@ -110,7 +110,7 @@ describe('NGO Pages: Sobre nos, Projetos, Transparencia & Equipe', () => {
     window.location.hash = '#/equipe';
     render(<App />);
 
-    await user.type(screen.getByLabelText(/Chave de acesso da equipe/i), 'secret-admin-key');
+    await user.type(await screen.findByLabelText(/Chave de acesso da equipe/i), 'secret-admin-key');
     await user.click(screen.getByRole('button', { name: /Entrar no painel/i }));
 
     expect(await screen.findByText('an***@example.org')).toBeInTheDocument();

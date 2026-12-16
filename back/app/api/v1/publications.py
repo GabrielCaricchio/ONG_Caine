@@ -6,9 +6,10 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel
 
+from app.core.security import respond_with_public_cache
 from app.db.models import PublicationRecord
 from app.db.repository import DatabaseRepository, get_db_repo
 
@@ -57,7 +58,15 @@ def to_publication_item(row: PublicationRecord) -> PublicationItem:
 # Depends(get_db_repo)]); retorna PublicPublicationsResponse.
 @router.get("", response_model=PublicPublicationsResponse)
 async def list_public_publications(
+    request: Request,
+    response: Response,
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
-) -> PublicPublicationsResponse:
+) -> PublicPublicationsResponse | Response:
     rows = await repo.list_publications(only_published=True)
-    return PublicPublicationsResponse(items=[to_publication_item(row) for row in rows])
+    payload = PublicPublicationsResponse(items=[to_publication_item(row) for row in rows])
+    return respond_with_public_cache(
+        request,
+        response,
+        payload,
+        max_age=0,
+    )

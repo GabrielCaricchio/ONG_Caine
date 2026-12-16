@@ -76,12 +76,22 @@ export async function evaluateAppFlags(
 }
 
 // Trata GET /api/flags e responde com os flags avaliados ou erro HTTP apropriado.
-export async function GET(_request?: Request): Promise<Response> {
-  const payload = await evaluateAppFlags(client);
+export async function GET(
+  _request?: Request,
+  flagsClient: FlagsClientLike = client,
+): Promise<Response> {
+  const payload = await evaluateAppFlags(flagsClient);
+  const headers: Record<string, string> =
+    payload.source === "vercel-flags"
+      ? {
+          "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=120",
+          Vary: "Accept-Encoding",
+        }
+      : {
+          "Cache-Control": "no-store",
+        };
   return Response.json(payload, {
     status: 200,
-    headers: {
-      "Cache-Control": "no-store",
-    },
+    headers,
   });
 }

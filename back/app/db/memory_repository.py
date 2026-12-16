@@ -152,6 +152,7 @@ class InMemoryRepository:
 
 # Lista projetos ordenados e, quando solicitado, exclui os que estão arquivados.
     async def list_projects(self, *, only_active: bool) -> list[ProjectRecord]:
+        await self.ensure_ready()
         items = [
             p for p in self._projects.values() if (not only_active or p.status == "active")
         ]

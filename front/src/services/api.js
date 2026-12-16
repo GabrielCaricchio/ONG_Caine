@@ -3,31 +3,182 @@
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 
-const CACHE_TTL_MS = {
-  orgInfo: 5 * 60 * 1000,
-  projects: 60 * 1000,
-  publications: 60 * 1000,
-  transparency: 30 * 1000,
+const CACHE_CONFIG = {
+  orgInfo: { freshMs: 30 * 1000, ttlMs: 60 * 1000 },
+  projects: { freshMs: 30 * 1000, ttlMs: 60 * 1000 },
+  publications: { freshMs: 30 * 1000, ttlMs: 60 * 1000 },
+  transparency: { freshMs: 15 * 1000, ttlMs: 30 * 1000 },
+  flags: { freshMs: 30 * 1000, ttlMs: 60 * 1000 },
 };
+
+const PUBLIC_CACHE_PATHS = [
+  '/api/v1/org/info',
+  '/api/v1/projects',
+  '/api/v1/publications',
+  '/api/v1/transparency/summary',
+  '/api/flags',
+];
+
+const MAX_CACHE_ENTRIES = 100;
+const CACHE_CHANNEL_NAME = 'ong-caine-api-cache';
 
 const responseCache = new Map();
 const inFlightRequests = new Map();
+const cacheEpochs = new Map();
+const revalidationPaths = new Set();
+let globalCacheEpoch = 0;
+let activeBroadcastCtor = null;
+let broadcastChannel = null;
 
-// clearApiCache: Remove entradas em memória do cache público (todas ou por prefixo de rota).
-export function clearApiCache(pathPrefix = '') {
-  if (!pathPrefix) {
-    responseCache.clear();
-    inFlightRequests.clear();
-    return;
+// ensureBroadcastChannel: Inicializa ou atualiza o canal BroadcastChannel para sincronizar invalidações entre abas.
+function ensureBroadcastChannel() {
+  const Ctor = typeof globalThis !== 'undefined' ? globalThis.BroadcastChannel : undefined;
+  if (typeof Ctor !== 'function') {
+    activeBroadcastCtor = null;
+    broadcastChannel = null;
+    return null;
   }
-  for (const key of responseCache.keys()) {
-    if (key.startsWith(pathPrefix)) {
-      responseCache.delete(key);
+  if (broadcastChannel && activeBroadcastCtor === Ctor) {
+    return broadcastChannel;
+  }
+  try {
+    broadcastChannel?.close?.();
+  } catch {
+    // Ignore channel cleanup failures
+  }
+  try {
+    const channel = new Ctor(CACHE_CHANNEL_NAME);
+    channel.addEventListener?.('message', (event) => {
+      if (event?.data?.type === 'invalidate') {
+        clearApiCache(event.data.pathPrefix || '', { broadcast: false });
+      }
+    });
+    activeBroadcastCtor = Ctor;
+    broadcastChannel = channel;
+    return channel;
+  } catch {
+    activeBroadcastCtor = null;
+    broadcastChannel = null;
+    return null;
+  }
+}
+
+// cloneCacheValue: Clona dados em cache para evitar que mutações locais corrompam entradas armazenadas.
+function cloneCacheValue(value) {
+  if (value === null || typeof value !== 'object') {
+    return value;
+  }
+  if (typeof structuredClone === 'function') {
+    try {
+      return structuredClone(value);
+    } catch {
+      // Fallback to JSON deep copy below
     }
   }
-  for (const key of inFlightRequests.keys()) {
-    if (key.startsWith(pathPrefix)) {
-      inFlightRequests.delete(key);
+  return JSON.parse(JSON.stringify(value));
+}
+
+// matchesCachePrefix: Verifica correspondência exata ou por fronteira de segmento/query.
+function matchesCachePrefix(key, pathPrefix) {
+  return (
+    key === pathPrefix ||
+    key.startsWith(`${pathPrefix}/`) ||
+    key.startsWith(`${pathPrefix}?`)
+  );
+}
+
+// needsHttpRevalidation: Indica se a rota precisa enviar cache: 'no-cache' ao navegador.
+function needsHttpRevalidation(path) {
+  for (const prefix of revalidationPaths) {
+    if (matchesCachePrefix(path, prefix)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// markPathRevalidated: Remove a pendência de revalidação HTTP apenas após resposta bem-sucedida.
+function markPathRevalidated(path) {
+  revalidationPaths.delete(path);
+}
+
+// markRevalidationTargets: Registra rotas conhecidas e ativas afetadas para forçar revalidação HTTP após mutação.
+function markRevalidationTargets(pathPrefix = '') {
+  const candidates = new Set([
+    ...PUBLIC_CACHE_PATHS,
+    ...responseCache.keys(),
+    ...inFlightRequests.keys(),
+  ]);
+  if (!pathPrefix) {
+    for (const key of candidates) {
+      revalidationPaths.add(key);
+    }
+    return;
+  }
+  let matchedKnown = false;
+  for (const key of candidates) {
+    if (matchesCachePrefix(key, pathPrefix)) {
+      revalidationPaths.add(key);
+      matchedKnown = true;
+    }
+  }
+  if (!matchedKnown) {
+    revalidationPaths.add(pathPrefix);
+  }
+}
+
+// setCacheEntry: Grava entrada com janela fresh/TTL aplicando limite máximo LRU simples.
+function setCacheEntry(path, data, freshMs, ttlMs) {
+  if (responseCache.has(path)) {
+    responseCache.delete(path);
+  } else if (responseCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = responseCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      responseCache.delete(oldestKey);
+    }
+  }
+  const now = Date.now();
+  responseCache.set(path, {
+    data: cloneCacheValue(data),
+    staleAt: now + freshMs,
+    expiresAt: now + ttlMs,
+  });
+}
+
+// clearApiCache: Remove entradas em memória do cache público (todas ou por prefixo de rota)
+// e invalida leituras em voo para impedir repovoamento com dados obsoletos.
+export function clearApiCache(pathPrefix = '', { broadcast = true, reset = false } = {}) {
+  const channel = ensureBroadcastChannel();
+  if (reset) {
+    revalidationPaths.clear();
+  } else {
+    markRevalidationTargets(pathPrefix);
+  }
+
+  if (!pathPrefix) {
+    globalCacheEpoch += 1;
+    responseCache.clear();
+    inFlightRequests.clear();
+    cacheEpochs.clear();
+  } else {
+    const trackedKeys = new Set([
+      ...responseCache.keys(),
+      ...inFlightRequests.keys(),
+    ]);
+    for (const key of trackedKeys) {
+      if (matchesCachePrefix(key, pathPrefix)) {
+        cacheEpochs.set(key, (cacheEpochs.get(key) || 0) + 1);
+        responseCache.delete(key);
+        inFlightRequests.delete(key);
+      }
+    }
+  }
+
+  if (broadcast && channel) {
+    try {
+      channel.postMessage({ type: 'invalidate', pathPrefix });
+    } catch {
+      // Ignore cross-tab broadcast errors
     }
   }
 }
@@ -158,34 +309,58 @@ async function requestJson(path, options, fallbackMessage) {
   return response.json();
 }
 
-// cachedGet: Reaproveita respostas públicas bem-sucedidas dentro do TTL e deduplica chamadas simultâneas.
-async function cachedGet(path, ttlMs, fallbackMessage) {
-  const cached = responseCache.get(path);
-  if (cached) {
-    if (cached.expiresAt > Date.now()) {
-      return cached.data;
-    }
-    responseCache.delete(path);
-  }
-
+// startCachedFetch: Dispara requisição pública com deduplicação, proteção por época e gravação em cache.
+function startCachedFetch(path, { freshMs, ttlMs }, fallbackMessage) {
   if (inFlightRequests.has(path)) {
     return inFlightRequests.get(path);
   }
 
-  const requestPromise = requestJson(path, undefined, fallbackMessage)
+  const startGlobalEpoch = globalCacheEpoch;
+  const startKeyEpoch = cacheEpochs.get(path) || 0;
+  const fetchOptions = needsHttpRevalidation(path) ? { cache: 'no-cache' } : undefined;
+
+  const requestPromise = requestJson(path, fetchOptions, fallbackMessage)
     .then((data) => {
-      responseCache.set(path, {
-        data,
-        expiresAt: Date.now() + ttlMs,
-      });
+      markPathRevalidated(path);
+      if (
+        startGlobalEpoch === globalCacheEpoch &&
+        startKeyEpoch === (cacheEpochs.get(path) || 0)
+      ) {
+        setCacheEntry(path, data, freshMs, ttlMs);
+      }
       return data;
     })
     .finally(() => {
-      inFlightRequests.delete(path);
+      if (inFlightRequests.get(path) === requestPromise) {
+        inFlightRequests.delete(path);
+      }
     });
 
   inFlightRequests.set(path, requestPromise);
   return requestPromise;
+}
+
+// cachedGet: Reaproveita respostas públicas com janela fresh, revalidação SWR em segundo plano e deduplicação.
+async function cachedGet(path, cachePolicy, fallbackMessage) {
+  ensureBroadcastChannel();
+  const { freshMs, ttlMs } = cachePolicy;
+  const cached = responseCache.get(path);
+  const now = Date.now();
+
+  if (cached) {
+    if (cached.expiresAt > now) {
+      responseCache.delete(path);
+      responseCache.set(path, cached);
+      if (now > cached.staleAt) {
+        void startCachedFetch(path, { freshMs, ttlMs }, fallbackMessage).catch(() => {});
+      }
+      return cloneCacheValue(cached.data);
+    }
+    responseCache.delete(path);
+  }
+
+  const data = await startCachedFetch(path, { freshMs, ttlMs }, fallbackMessage);
+  return cloneCacheValue(data);
 }
 
 // adminRequest: Monta uma requisição administrativa autenticada por X-Admin-Key e envia o payload opcional.
@@ -199,25 +374,67 @@ function adminRequest(path, adminKey, { method = 'GET', payload } = {}, fallback
   return requestJson(path, init, fallbackMessage);
 }
 
-// fetchFeatureFlags: Consulta os feature flags; retorna os flags padrão mais os valores recebidos e a origem.
+// fetchFeatureFlags: Consulta os feature flags com deduplicação, cache apenas quando remoto e fallback seguro.
 export async function fetchFeatureFlags() {
-  try {
-    const response = await fetch(`${API_BASE}/api/flags`);
-    if (!response.ok) {
+  ensureBroadcastChannel();
+  const path = '/api/flags';
+  const { freshMs, ttlMs } = CACHE_CONFIG.flags;
+  const cached = responseCache.get(path);
+  const now = Date.now();
+
+  if (cached) {
+    if (cached.expiresAt > now) {
+      responseCache.delete(path);
+      responseCache.set(path, cached);
+      return cloneCacheValue(cached.data);
+    }
+    responseCache.delete(path);
+  }
+
+  if (inFlightRequests.has(path)) {
+    return inFlightRequests.get(path).then(cloneCacheValue);
+  }
+
+  const startGlobalEpoch = globalCacheEpoch;
+  const startKeyEpoch = cacheEpochs.get(path) || 0;
+  const fetchOptions = needsHttpRevalidation(path) ? { cache: 'no-cache' } : undefined;
+
+  const requestPromise = (async () => {
+    try {
+      const response = await fetch(`${API_BASE}${path}`, fetchOptions);
+      if (!response.ok) {
+        return { flags: { ...DEFAULT_FEATURE_FLAGS }, source: 'fallback' };
+      }
+      const data = await response.json();
+      const rawFlags = data?.flags && typeof data.flags === 'object' ? data.flags : data;
+      const result = {
+        flags: {
+          ...DEFAULT_FEATURE_FLAGS,
+          ...(rawFlags && typeof rawFlags === 'object' ? rawFlags : {}),
+        },
+        source: data?.source || 'vercel-flags',
+      };
+      if (result.source === 'vercel-flags') {
+        markPathRevalidated(path);
+        if (
+          startGlobalEpoch === globalCacheEpoch &&
+          startKeyEpoch === (cacheEpochs.get(path) || 0)
+        ) {
+          setCacheEntry(path, result, freshMs, ttlMs);
+        }
+      }
+      return result;
+    } catch {
       return { flags: { ...DEFAULT_FEATURE_FLAGS }, source: 'fallback' };
     }
-    const data = await response.json();
-    const rawFlags = data?.flags && typeof data.flags === 'object' ? data.flags : data;
-    return {
-      flags: {
-        ...DEFAULT_FEATURE_FLAGS,
-        ...(rawFlags && typeof rawFlags === 'object' ? rawFlags : {}),
-      },
-      source: data?.source || 'vercel-flags',
-    };
-  } catch {
-    return { flags: { ...DEFAULT_FEATURE_FLAGS }, source: 'fallback' };
-  }
+  })().finally(() => {
+    if (inFlightRequests.get(path) === requestPromise) {
+      inFlightRequests.delete(path);
+    }
+  });
+
+  inFlightRequests.set(path, requestPromise);
+  return requestPromise.then(cloneCacheValue);
 }
 
 // createPixDonation: Recebe dados da doação; cria a cobrança Pix e retorna a resposta da API.
@@ -262,7 +479,7 @@ export function submitContactMessage(payload) {
 export function fetchOrgInfo() {
   return cachedGet(
     '/api/v1/org/info',
-    CACHE_TTL_MS.orgInfo,
+    CACHE_CONFIG.orgInfo,
     'Erro ao carregar informações da ONG.'
   );
 }
@@ -271,7 +488,7 @@ export function fetchOrgInfo() {
 export function fetchTransparencySummary() {
   return cachedGet(
     '/api/v1/transparency/summary',
-    CACHE_TTL_MS.transparency,
+    CACHE_CONFIG.transparency,
     'Erro ao carregar resumo de transparência.'
   );
 }
@@ -280,7 +497,7 @@ export function fetchTransparencySummary() {
 export function fetchPublicProjects() {
   return cachedGet(
     '/api/v1/projects',
-    CACHE_TTL_MS.projects,
+    CACHE_CONFIG.projects,
     'Erro ao carregar projetos.'
   );
 }
@@ -289,7 +506,7 @@ export function fetchPublicProjects() {
 export function fetchPublicPublications() {
   return cachedGet(
     '/api/v1/publications',
-    CACHE_TTL_MS.publications,
+    CACHE_CONFIG.publications,
     'Erro ao carregar publicações.'
   );
 }

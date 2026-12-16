@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { DEFAULT_FLAGS, evaluateAppFlags, GET } from "./flags.ts";
 
-test("GET /api/flags returns fallback defaults and no-store when OIDC/FLAGS are absent", async () => {
+test("GET /api/flags returns fallback defaults with no-store when OIDC/FLAGS are absent", async () => {
   const prevFlags = process.env.FLAGS;
   const prevOidc = process.env.VERCEL_OIDC_TOKEN;
   delete process.env.FLAGS;
@@ -27,6 +27,28 @@ test("GET /api/flags returns fallback defaults and no-store when OIDC/FLAGS are 
     if (prevFlags !== undefined) process.env.FLAGS = prevFlags;
     if (prevOidc !== undefined) process.env.VERCEL_OIDC_TOKEN = prevOidc;
   }
+});
+
+test("GET /api/flags returns CDN cache headers when remote evaluation succeeds", async () => {
+  const mockClient = {
+    async bulkEvaluate() {
+      return {
+        "publications-page": { value: true, reason: "static" },
+        "food-donation-email": { value: true, reason: "static" },
+        "asaas-pix-enabled": { value: true, reason: "static" },
+      };
+    },
+  };
+
+  const response = await GET(new Request("http://localhost:3000/api/flags"), mockClient);
+  assert.equal(response.status, 200);
+  assert.equal(
+    response.headers.get("cache-control"),
+    "public, max-age=30, s-maxage=60, stale-while-revalidate=120",
+  );
+  assert.equal(response.headers.get("vary"), "Accept-Encoding");
+  const body = await response.json();
+  assert.equal(body.source, "vercel-flags");
 });
 
 test("evaluateAppFlags returns vercel-flags values when remote evaluation succeeds", async () => {

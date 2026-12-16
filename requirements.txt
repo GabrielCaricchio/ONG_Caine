@@ -67,7 +67,7 @@ idna==3.20
     #   httpx
     #   requests
 limits==5.8.0
-    # via slowapi
+    # via ong-caine-api
 opentelemetry-api==1.45.2
     # via
     #   fastapi
@@ -106,10 +106,10 @@ python-dotenv==1.2.4
     #   uvicorn
 pyyaml==6.0.4
     # via uvicorn
+redis==8.2.1
+    # via ong-caine-api
 requests==2.34.2
     # via google-api-core
-slowapi==0.1.10
-    # via ong-caine-api
 starlette==1.10.0
     # via fastapi
 typing-extensions==4.16.0

@@ -12,6 +12,17 @@ import { SUPPORTED_LANGUAGES, TRANSLATIONS } from '../i18n/translations';
 const THEME_KEY = 'ong-caine-theme';
 const LANG_KEY = 'ong-caine-lang';
 const FONT_SCALE_KEY = 'ong-caine-font-scale';
+const DYSLEXIC_FONT_KEY = 'ong-caine-dyslexic-font';
+
+// Recupera do armazenamento se a fonte OpenDyslexic estava ativada; o padrão é desativada.
+function readStoredDyslexicFont() {
+  try {
+    return localStorage.getItem(DYSLEXIC_FONT_KEY) === 'true';
+  } catch {
+    // Ignore storage access failures
+  }
+  return false;
+}
 
 // Recupera tema válido do armazenamento, preferência do sistema ou tema claro como padrão.
 function readStoredTheme() {
@@ -54,6 +65,7 @@ export function PreferencesProvider({ children }) {
   const [theme, setTheme] = useState(readStoredTheme);
   const [language, setLanguageState] = useState(readStoredLanguage);
   const [fontScale, setFontScale] = useState(readStoredFontScale);
+  const [dyslexicFont, setDyslexicFont] = useState(readStoredDyslexicFont);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -82,6 +94,23 @@ export function PreferencesProvider({ children }) {
       // Ignore storage failures
     }
   }, [fontScale]);
+
+  useEffect(() => {
+    if (dyslexicFont) {
+      document.documentElement.dataset.font = 'dyslexic';
+    } else {
+      delete document.documentElement.dataset.font;
+    }
+    try {
+      localStorage.setItem(DYSLEXIC_FONT_KEY, String(dyslexicFont));
+    } catch {
+      // Ignore storage failures
+    }
+  }, [dyslexicFont]);
+
+  const toggleDyslexicFont = useCallback(() => {
+    setDyslexicFont((prev) => !prev);
+  }, []);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
@@ -126,6 +155,8 @@ export function PreferencesProvider({ children }) {
       resetFontScale,
       canIncreaseFont: idx < FONT_SCALES.length - 1,
       canDecreaseFont: idx > 0,
+      dyslexicFont,
+      toggleDyslexicFont,
       t: TRANSLATIONS[language] || TRANSLATIONS['pt-BR'],
     };
   }, [
@@ -137,6 +168,8 @@ export function PreferencesProvider({ children }) {
     increaseFontScale,
     decreaseFontScale,
     resetFontScale,
+    dyslexicFont,
+    toggleDyslexicFont,
   ]);
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;

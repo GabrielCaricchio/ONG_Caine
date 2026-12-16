@@ -41,6 +41,8 @@ export default function Header({ currentPath }) {
     resetFontScale,
     canIncreaseFont,
     canDecreaseFont,
+    dyslexicFont,
+    toggleDyslexicFont,
     t,
   } = usePreferences();
   const { flags } = useFeatureFlags();
@@ -112,6 +114,15 @@ export default function Header({ currentPath }) {
           >
             <ThemeIcon isDark={isDark} />
             <span>{isDark ? utility.themeLightText : utility.themeDarkText}</span>
+          </button>
+
+          <button
+            type="button"
+            className="header__pref-btn"
+            onClick={toggleDyslexicFont}
+          >
+            <span aria-hidden="true">Aa</span>
+            <span>{dyslexicFont ? utility.dyslexicOffText : utility.dyslexicOnText}</span>
           </button>
 
           <label className="header__lang-label" htmlFor="site-language-select">

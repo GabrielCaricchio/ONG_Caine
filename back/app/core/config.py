@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -13,7 +14,23 @@ from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEFAULT_DEV_SALT = "dev-only-salt-change-in-production"
+_WEAK_PLACEHOLDER_SECRETS = {
+    _DEFAULT_DEV_SALT,
+    "change-me-local-admin-key",
+    "change-me-local-hash-salt-1234",
+}
 _BACK_ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+logger = logging.getLogger(__name__)
+
+
+# Verifica comprimento mínimo, entropia básica e ausência de placeholders conhecidos.
+def _is_weak_secret(value: str) -> bool:
+    cleaned = value.strip()
+    return (
+        len(cleaned) < 16
+        or cleaned in _WEAK_PLACEHOLDER_SECRETS
+        or len(set(cleaned)) < 4
+    )
 
 
 # Remove espaços e aspas externas de valores textuais de ambiente, preservando outros tipos.
@@ -42,6 +59,7 @@ class Settings(BaseSettings):
     app_name: str = "ONG CAINE API"
     service_name: str = "ong-caine-api"
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    allowed_origin_regex: str = ""
     allowed_hosts: str = "*"
 
     firebase_project_id: str = ""
@@ -64,6 +82,11 @@ class Settings(BaseSettings):
     min_donation_cents: int = Field(default=500, ge=500)
     max_request_body_bytes: int = Field(default=65536, ge=256, le=1048576)
     rate_limit_public: str = "60/minute"
+    rate_limit_backend: Literal["auto", "memory", "redis"] = "auto"
+    redis_url: str = ""
+    trusted_proxy_ips: str = ""
+    trust_vercel_headers: bool = False
+    expose_pix_key_publicly: bool = False
 
     org_whatsapp_digits: str = "5581983223220"
     org_facebook_url: str = "https://www.facebook.com/ongcaineoficial"
@@ -81,7 +104,13 @@ class Settings(BaseSettings):
     smtp_use_tls: bool = True
 
 # Normaliza opções textuais case-insensitive antes da validação dos campos enumerados.
-    @field_validator("app_env", "payment_provider", "email_provider", mode="before")
+    @field_validator(
+        "app_env",
+        "payment_provider",
+        "email_provider",
+        "rate_limit_backend",
+        mode="before",
+    )
     @classmethod
     def normalize_enum_env(cls, value: object) -> object:
         cleaned = _clean_env_str(value)
@@ -90,6 +119,7 @@ class Settings(BaseSettings):
 # Limpa aspas e espaços dos campos textuais de configuração antes de validá-los.
     @field_validator(
         "allowed_origins",
+        "allowed_origin_regex",
         "allowed_hosts",
         "firebase_project_id",
         "firebase_database_id",
@@ -101,6 +131,8 @@ class Settings(BaseSettings):
         "pix_key",
         "pii_hash_salt",
         "admin_api_key",
+        "redis_url",
+        "trusted_proxy_ips",
         "org_whatsapp_digits",
         "org_facebook_url",
         "org_public_email",
@@ -126,6 +158,16 @@ class Settings(BaseSettings):
     @property
     def trusted_hosts(self) -> list[str]:
         return [host.strip() for host in self.allowed_hosts.split(",") if host.strip()]
+
+# Divide e normaliza os IPs/CIDRs de proxies confiáveis para resolução de X-Forwarded-For.
+    @property
+    def trusted_proxy_list(self) -> list[str]:
+        return [item.strip() for item in self.trusted_proxy_ips.split(",") if item.strip()]
+
+# Habilita leitura de cabeçalhos gerenciados da Vercel quando explícito ou em runtime Vercel.
+    @property
+    def resolved_trust_vercel_headers(self) -> bool:
+        return self.trust_vercel_headers or os.getenv("VERCEL") == "1"
 
 # Retorna URL-base explícita ou infere sandbox/produção a partir do prefixo da chave Asaas.
     @property
@@ -198,10 +240,19 @@ class Settings(BaseSettings):
             except ValueError as exc:
                 raise RuntimeError(f"FIREBASE_SERVICE_ACCOUNT_JSON invalido: {exc}") from exc
 
-        if self.pii_hash_salt == _DEFAULT_DEV_SALT or len(self.pii_hash_salt.strip()) < 16:
+        if _is_weak_secret(self.pii_hash_salt):
             raise RuntimeError("PII_HASH_SALT inseguro ou ausente em producao.")
-        if len(self.admin_api_key.strip()) < 16:
+        if _is_weak_secret(self.admin_api_key):
             raise RuntimeError("ADMIN_API_KEY insegura ou ausente em producao.")
+        if self.rate_limit_backend == "redis" and not self.redis_url.strip():
+            raise RuntimeError("REDIS_URL obrigatoria quando RATE_LIMIT_BACKEND=redis.")
+        if self.trusted_hosts == ["*"]:
+            logger.warning("ALLOWED_HOSTS='*' em producao; restrinja aos dominios esperados.")
+        if not self.redis_url.strip():
+            logger.warning(
+                "REDIS_URL ausente em producao; rate limit em memoria "
+                "nao e compartilhado entre instancias."
+            )
         if self.payment_provider == "asaas":
             has_asaas = bool(self.asaas_api_key and self.asaas_webhook_token)
             if not has_asaas and not self.pix_key.strip():

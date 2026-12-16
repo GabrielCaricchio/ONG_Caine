@@ -119,3 +119,13 @@ def test_settings_resolved_asaas_base_url() -> None:
         asaas_base_url="https://custom.asaas.local/v3/",
     )
     assert explicit.resolved_asaas_base_url == "https://custom.asaas.local/v3"
+
+
+# test_root_pyproject_contains_redis_matching_requirements_txt: função; não recebe argumentos
+# externos; retorna None.
+def test_root_pyproject_contains_redis_matching_requirements_txt() -> None:
+    repo_root = Path(__file__).resolve().parents[3]
+    root_pyproject = (repo_root / "pyproject.toml").read_text(encoding="utf-8")
+    req_txt = (repo_root / "requirements.txt").read_text(encoding="utf-8")
+    assert "redis==" in req_txt
+    assert "redis==" in root_pyproject

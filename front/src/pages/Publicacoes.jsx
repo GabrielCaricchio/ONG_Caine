@@ -1,7 +1,7 @@
 // Responsabilidade da pasta: define as telas acessadas pelas rotas da aplicação.
 // Responsabilidade: lista publicações e permite gestão administrativa do conteúdo.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import PublicationForm from '../components/PublicationForm';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import { usePreferences } from '../hooks/usePreferences';
@@ -27,6 +27,11 @@ export default function Publicacoes() {
   const [actionError, setActionError] = useState('');
   const [editingPublication, setEditingPublication] = useState(null);
   const [busy, setBusy] = useState(false);
+  const loadErrorFallbackRef = useRef(copy.loadError);
+
+  useEffect(() => {
+    loadErrorFallbackRef.current = copy.loadError;
+  }, [copy.loadError]);
 
   useEffect(() => {
     let active = true;
@@ -39,7 +44,7 @@ export default function Publicacoes() {
       })
       .catch((err) => {
         if (!active) return;
-        setLoadError(err instanceof Error ? err.message : copy.loadError);
+        setLoadError(err instanceof Error ? err.message : loadErrorFallbackRef.current);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -47,7 +52,7 @@ export default function Publicacoes() {
     return () => {
       active = false;
     };
-  }, [isAdmin, adminKey, copy.loadError]);
+  }, [isAdmin, adminKey]);
 
 // Cria uma publicação ou salva as alterações da publicação selecionada e atualiza a lista.
   const handleSave = async (payload) => {

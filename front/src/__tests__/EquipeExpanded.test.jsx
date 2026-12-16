@@ -164,7 +164,7 @@ describe('Expanded Equipe Dashboard & Session Persistence', () => {
     window.location.hash = '#/equipe';
     const { container } = render(<App />);
 
-    await user.type(screen.getByLabelText(/Chave de acesso da equipe/i), 'secret-admin-key');
+    await user.type(await screen.findByLabelText(/Chave de acesso da equipe/i), 'secret-admin-key');
     await user.click(screen.getByRole('button', { name: /Entrar no painel/i }));
 
     expect(await screen.findByText(/Banco efêmero/i)).toBeInTheDocument();
@@ -217,7 +217,7 @@ describe('Expanded Equipe Dashboard & Session Persistence', () => {
     window.location.hash = '#/equipe';
     render(<App />);
 
-    await user.type(screen.getByLabelText(/Chave de acesso da equipe/i), 'secret-admin-key');
+    await user.type(await screen.findByLabelText(/Chave de acesso da equipe/i), 'secret-admin-key');
     await user.click(screen.getByRole('button', { name: /Entrar no painel/i }));
     expect(await screen.findByText(/Banco efêmero/i)).toBeInTheDocument();
 
@@ -309,7 +309,7 @@ describe('Expanded Equipe Dashboard & Session Persistence', () => {
     window.location.hash = '#/equipe';
     const { rerender } = render(<App />);
 
-    await user.type(screen.getByLabelText(/Chave de acesso da equipe/i), 'secret-admin-key');
+    await user.type(await screen.findByLabelText(/Chave de acesso da equipe/i), 'secret-admin-key');
     await user.click(screen.getByRole('button', { name: /Entrar no painel/i }));
     expect(await screen.findByText(/Banco persistente ativo/i)).toBeInTheDocument();
 
@@ -332,5 +332,35 @@ describe('Expanded Equipe Dashboard & Session Persistence', () => {
     await waitFor(() => {
       expect(screen.queryByText(/Gerenciar publicações/i)).not.toBeInTheDocument();
     });
+  });
+
+  it('aborts admin login after a single 401 failure instead of firing parallel requests', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockImplementation(async (url) => {
+      if (String(url).includes('/api/flags')) {
+        return {
+          ok: true,
+          json: async () => ({ flags: { 'publications-page': true }, source: 'fallback' }),
+        };
+      }
+      return {
+        ok: false,
+        status: 401,
+        json: async () => ({ detail: 'Credencial administrativa invalida.' }),
+      };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    window.location.hash = '#/equipe';
+    render(<App />);
+
+    await user.type(await screen.findByLabelText(/Chave de acesso da equipe/i), 'wrong-key');
+    await user.click(screen.getByRole('button', { name: /Entrar no painel/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Credencial administrativa invalida/i);
+    const adminCalls = fetchMock.mock.calls.filter(([url]) =>
+      String(url).includes('/api/v1/admin/')
+    );
+    expect(adminCalls).toHaveLength(1);
   });
 });

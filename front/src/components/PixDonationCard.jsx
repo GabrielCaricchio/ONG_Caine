@@ -4,7 +4,12 @@
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { usePreferences } from '../hooks/usePreferences';
-import { createPixDonation, fetchDonationStatus, getTranslatedApiError } from '../services/api';
+import {
+  clearApiCache,
+  createPixDonation,
+  fetchDonationStatus,
+  getTranslatedApiError,
+} from '../services/api';
 import {
   copyTextToClipboard,
   extractCpfDigits,
@@ -59,6 +64,9 @@ export default function PixDonationCard() {
     const timer = setInterval(async () => {
       try {
         const updated = await fetchDonationStatus(charge.donation_id);
+        if (updated.status === 'succeeded') {
+          clearApiCache('/api/v1/transparency/summary');
+        }
         if (updated.status !== charge.status) {
           setCharge((prev) => (prev ? { ...prev, status: updated.status } : prev));
         }

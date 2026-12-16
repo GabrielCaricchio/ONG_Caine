@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 
@@ -125,6 +127,19 @@ class AsaasPixProvider:
             "Content-Type": "application/json",
         }
 
+# Fornece o cliente HTTP injetado ou abre uma sessão compartilhada reutilizando conexões TLS.
+    @contextmanager
+    def _client_session(self) -> Iterator[httpx.Client]:
+        if self._http_client is not None:
+            yield self._http_client
+            return
+        with httpx.Client(
+            base_url=self._base_url,
+            headers=self._headers(),
+            timeout=self._timeout,
+        ) as client:
+            yield client
+
 # Executa chamada e valida status/formato JSON antes de retornar os dados.
 # _request_json: função; recebe a própria instância (`self`), method (str), path (str); retorna
 # dict[str,
@@ -136,18 +151,15 @@ class AsaasPixProvider:
         *,
         params: dict[str, Any] | None = None,
         json_body: dict[str, Any] | None = None,
+        client: httpx.Client | None = None,
     ) -> dict[str, Any]:
-        if self._http_client is not None:
-            response = self._execute(
-                self._http_client, method, path, params=params, json_body=json_body
-            )
+        if client is not None:
+            response = self._execute(client, method, path, params=params, json_body=json_body)
         else:
-            with httpx.Client(
-                base_url=self._base_url,
-                headers=self._headers(),
-                timeout=self._timeout,
-            ) as client:
-                response = self._execute(client, method, path, params=params, json_body=json_body)
+            with self._client_session() as active_client:
+                response = self._execute(
+                    active_client, method, path, params=params, json_body=json_body
+                )
 
         if response.status_code >= 400:
             raise AsaasApiError(f"Erro na API Asaas ({_extract_asaas_error(response)}).")
@@ -183,7 +195,12 @@ class AsaasPixProvider:
             raise AsaasApiError(f"Falha de comunicacao com Asaas: {type(exc).__name__}") from exc
 
 # Localiza ou cadastra o cliente Asaas pelo CPF e retorna seu identificador para a cobrança.
-    def _ensure_customer(self, request: PixChargeRequest) -> str:
+    def _ensure_customer(
+        self,
+        request: PixChargeRequest,
+        *,
+        client: httpx.Client | None = None,
+    ) -> str:
         if not request.donor_tax_id:
             raise ValueError("CPF obrigatorio para pagamento Pix via Asaas.")
 
@@ -191,6 +208,7 @@ class AsaasPixProvider:
             "GET",
             "/customers",
             params={"cpfCnpj": request.donor_tax_id},
+            client=client,
         )
         items = existing.get("data")
         if isinstance(items, list) and items:
@@ -206,15 +224,15 @@ class AsaasPixProvider:
         if request.donor_email:
             payload["email"] = request.donor_email
 
-        created = self._request_json("POST", "/customers", json_body=payload)
+        created = self._request_json("POST", "/customers", json_body=payload, client=client)
         customer_id = created.get("id")
         if not customer_id:
             raise AsaasApiError("Asaas nao retornou identificador do cliente.")
         return str(customer_id)
 
 # Reutiliza uma chave Pix ativa ou solicita ao Asaas uma chave EVP para gerar QR estático.
-    def _resolve_pix_address_key(self) -> str:
-        listed = self._request_json("GET", "/pix/addressKeys")
+    def _resolve_pix_address_key(self, *, client: httpx.Client | None = None) -> str:
+        listed = self._request_json("GET", "/pix/addressKeys", client=client)
         items = listed.get("data")
         if isinstance(items, list):
             for entry in items:
@@ -225,7 +243,12 @@ class AsaasPixProvider:
                 ):
                     return str(entry["key"])
 
-        created = self._request_json("POST", "/pix/addressKeys", json_body={"type": "EVP"})
+        created = self._request_json(
+            "POST",
+            "/pix/addressKeys",
+            json_body={"type": "EVP"},
+            client=client,
+        )
         key_val = created.get("key")
         if not key_val:
             raise AsaasApiError("Asaas nao retornou chave Pix para cobranca.")
@@ -235,8 +258,13 @@ class AsaasPixProvider:
 # _create_low_value_pix_qr: função; recebe a própria instância (`self`), request
 # (PixChargeRequest); retorna
 # PixChargeResult.
-    def _create_low_value_pix_qr(self, request: PixChargeRequest) -> PixChargeResult:
-        address_key = self._resolve_pix_address_key()
+    def _create_low_value_pix_qr(
+        self,
+        request: PixChargeRequest,
+        *,
+        client: httpx.Client | None = None,
+    ) -> PixChargeResult:
+        address_key = self._resolve_pix_address_key(client=client)
         qr_data = self._request_json(
             "POST",
             "/pix/qrCodes/static",
@@ -248,6 +276,7 @@ class AsaasPixProvider:
                 "externalReference": request.idempotency_key[:100],
                 "allowsMultiplePayments": False,
             },
+            client=client,
         )
         qr_id = str(qr_data.get("id") or "").strip()
         pix_payload = str(qr_data.get("payload") or "").strip()
@@ -270,30 +299,36 @@ class AsaasPixProvider:
         if not self._api_key:
             raise ValueError("ASAAS_API_KEY nao configurada.")
 
-        # Asaas /v3/payments rejects values below R$ 5.00;
-        # use /v3/pix/qrCodes/static for R$ 1.00-4.99.
-        if request.amount_cents < _MIN_DYNAMIC_PAYMENT_CENTS:
-            return self._create_low_value_pix_qr(request)
+        with self._client_session() as client:
+            # Asaas /v3/payments rejects values below R$ 5.00;
+            # use /v3/pix/qrCodes/static for R$ 1.00-4.99.
+            if request.amount_cents < _MIN_DYNAMIC_PAYMENT_CENTS:
+                return self._create_low_value_pix_qr(request, client=client)
 
-        customer_id = self._ensure_customer(request)
-        due_date = datetime.now(_BRT).date().isoformat()
-        payment = self._request_json(
-            "POST",
-            "/payments",
-            json_body={
-                "customer": customer_id,
-                "billingType": "PIX",
-                "value": round(request.amount_cents / 100, 2),
-                "dueDate": due_date,
-                "description": "Doacao ONG CAINE",
-                "externalReference": request.idempotency_key[:100],
-            },
-        )
-        payment_id = payment.get("id")
-        if not payment_id:
-            raise AsaasApiError("Asaas nao retornou identificador da cobranca Pix.")
+            customer_id = self._ensure_customer(request, client=client)
+            due_date = datetime.now(_BRT).date().isoformat()
+            payment = self._request_json(
+                "POST",
+                "/payments",
+                json_body={
+                    "customer": customer_id,
+                    "billingType": "PIX",
+                    "value": round(request.amount_cents / 100, 2),
+                    "dueDate": due_date,
+                    "description": "Doacao ONG CAINE",
+                    "externalReference": request.idempotency_key[:100],
+                },
+                client=client,
+            )
+            payment_id = payment.get("id")
+            if not payment_id:
+                raise AsaasApiError("Asaas nao retornou identificador da cobranca Pix.")
 
-        qr_data = self._request_json("GET", f"/payments/{payment_id}/pixQrCode")
+            qr_data = self._request_json(
+                "GET",
+                f"/payments/{payment_id}/pixQrCode",
+                client=client,
+            )
         pix_payload = str(qr_data.get("payload") or "").strip()
         if not pix_payload:
             raise AsaasApiError("Asaas nao retornou codigo Pix Copia e Cola.")

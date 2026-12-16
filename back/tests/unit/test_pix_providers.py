@@ -279,3 +279,45 @@ def test_asaas_pix_provider_uses_static_qr_endpoint_for_amounts_under_5_brl() ->
     verified = provider.verify_webhook(qr_wh, "dummy-webhook-token")
     assert verified.provider_payment_id == "pay_from_qr"
     assert verified.alternate_payment_id == "ONGCAINE000001ASA"
+
+
+# test_asaas_pix_provider_reuses_single_http_client_per_charge: função; recebe monkeypatch;
+# retorna None.
+def test_asaas_pix_provider_reuses_single_http_client_per_charge(monkeypatch) -> None:
+    client_inits = 0
+    mock_client = MagicMock(spec=httpx.Client)
+    mock_client.__enter__.return_value = mock_client
+    mock_client.__exit__.return_value = False
+    mock_client.get.side_effect = [
+        _mock_response(200, {"data": []}),
+        _mock_response(
+            200,
+            {"encodedImage": "iVBORw0KGgoAAAANSUhEUg==", "payload": "000201POOL"},
+        ),
+    ]
+    mock_client.post.side_effect = [
+        _mock_response(200, {"id": "cus_pool"}),
+        _mock_response(200, {"id": "pay_pool"}),
+    ]
+
+    def _client_factory(**_kwargs):
+        nonlocal client_inits
+        client_inits += 1
+        return mock_client
+
+    monkeypatch.setattr(httpx, "Client", _client_factory)
+
+    provider = AsaasPixProvider(
+        api_key="$aact_prod_dummy",
+        webhook_token="tok",
+    )
+    res = provider.create_pix_charge(
+        PixChargeRequest(
+            amount_cents=5000,
+            donor_name="Ana",
+            donor_tax_id="52998224725",
+            idempotency_key="idem-pool",
+        )
+    )
+    assert res.provider_payment_id == "pay_pool"
+    assert client_inits == 1

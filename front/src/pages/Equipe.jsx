@@ -7,6 +7,7 @@ import PublicationForm from '../components/PublicationForm';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import { usePreferences } from '../hooks/usePreferences';
 import {
+  clearApiCache,
   confirmStaticPixDonation,
   createAdminProject,
   createAdminPublication,
@@ -32,12 +33,10 @@ function formatBrl(cents) {
   }).format((cents || 0) / 100);
 }
 
-// Carrega o painel em paralelo; mensagens/doações são essenciais e outros blocos são opcionais.
+// Valida a credencial primeiro em uma única chamada e só então carrega os demais blocos do painel.
 async function fetchAdminSnapshot(key) {
-  const [msgResp, donResp] = await Promise.all([
-    fetchAdminMessages(key),
-    fetchAdminDonations(key),
-  ]);
+  const msgResp = await fetchAdminMessages(key);
+  const donResp = await fetchAdminDonations(key);
   const [statusRes, projRes, pubRes] = await Promise.allSettled([
     fetchAdminSystemStatus(key),
     fetchAdminProjects(key),
@@ -338,7 +337,12 @@ export default function Equipe() {
                 <button
                   type="button"
                   className="btn btn--navy"
-                  onClick={() => loadData(adminKey)}
+                  onClick={() => {
+                    clearApiCache('/api/v1/projects');
+                    clearApiCache('/api/v1/publications');
+                    clearApiCache('/api/v1/transparency/summary');
+                    loadData(adminKey);
+                  }}
                   disabled={loading}
                 >
                   {copy.refreshBtn}

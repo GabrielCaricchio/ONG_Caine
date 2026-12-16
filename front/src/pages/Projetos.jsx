@@ -1,7 +1,7 @@
 // Responsabilidade da pasta: define as telas acessadas pelas rotas da aplicação.
 // Responsabilidade: lista projetos públicos e oferece edição administrativa.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import ProjectForm from '../components/ProjectForm';
 import { ROUTES } from '../config/siteConfig';
 import { useAdminAuth } from '../context/AdminAuthContext';
@@ -27,6 +27,11 @@ export default function Projetos() {
   const [editingProject, setEditingProject] = useState(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
+  const frontsFallbackRef = useRef(copy.fronts);
+
+  useEffect(() => {
+    frontsFallbackRef.current = copy.fronts;
+  }, [copy.fronts]);
 
   useEffect(() => {
     let active = true;
@@ -41,7 +46,7 @@ export default function Projetos() {
       .catch(() => {
         if (!active) return;
         setProjects(
-          copy.fronts.map((front, index) => ({
+          frontsFallbackRef.current.map((front, index) => ({
             id: `fallback-${index}`,
             title: front.title,
             tag: front.tag,
@@ -58,7 +63,7 @@ export default function Projetos() {
     return () => {
       active = false;
     };
-  }, [isAdmin, adminKey, copy.fronts]);
+  }, [isAdmin, adminKey]);
 
 // Cria ou atualiza o projeto em edição e sincroniza a lista local com a resposta da API.
   const handleSaveProject = async (payload) => {

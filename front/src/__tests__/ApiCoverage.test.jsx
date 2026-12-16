@@ -3,6 +3,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  clearApiCache,
   createPixDonation,
   fetchFeatureFlags,
   fetchOrgInfo,
@@ -150,6 +151,7 @@ describe('API error translation and fallback branches', () => {
       }));
     await expect(fetchOrgInfo()).resolves.toMatchObject({ name: 'ONG CAINE' });
 
+    clearApiCache();
     vi.stubGlobal('fetch', vi.fn()
       .mockResolvedValueOnce({
         ok: false,

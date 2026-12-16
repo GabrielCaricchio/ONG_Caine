@@ -24,8 +24,10 @@
 - [x] Remoção da exibição e cópia da chave Pix direta na tela de doação; QR Code e código Pix Copia e Cola preservados
 - [x] Docker Compose local multiplataforma: Firestore Emulator sem credenciais, portas de host configuráveis e CORS alinhado à porta do front-end
 - [x] Limite de cinco falhas de autenticação administrativa por IP/minuto, compartilhado entre rotas, com resposta `429` e `Retry-After`
+- [x] Cache em memória no front-end (`front/src/services/api.js`) com TTL, deduplicação de requisições concorrentes e invalidação automática após mutações administrativas para leituras públicas (`/org/info`, `/projects`, `/publications`, `/transparency/summary`), mantendo Pix, contato e `/admin/*` sem cache; cabeçalhos de cache de `/assets/` e `/index.html` e resolução dinâmica do upstream `backend` via DNS Docker (`127.0.0.11`) adicionados em `front/nginx.conf`
 
 ## Última Verificação Completa (Verde)
+- Cache em memória no front-end: `61/61` Vitest em 12 arquivos (cobertura `91.69%` stmts, `81.3%` branches, `89.75%` funcs, `93.01%` lines), `eslint .` e `vite build` aprovados. Back-end (`uv`/`pytest`) não foi alterado nem executado nesta máquina por ausência de `uv`/`pytest` no ambiente local.
 - Proteção contra força bruta: back-end `53/53` pytest, front-end `54/54` Vitest, Ruff e mypy aprovados; Bandit não executou porque o Controle de Aplicativos bloqueou o binário. `npm ci` reportou 2 vulnerabilidades nas dependências (1 baixa, 1 crítica).
 - O rate limiter usa armazenamento em memória por processo; a adoção de armazenamento compartilhado está registrada no backlog.
 - Verificação desta tarefa de comentários: back-end `52/52` pytest; front-end `54/54` Vitest; API flags `3/3` testes e typecheck; Ruff, ESLint e `git diff --check` aprovados. O diff contém somente comentários.

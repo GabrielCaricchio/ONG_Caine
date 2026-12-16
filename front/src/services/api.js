@@ -3,6 +3,35 @@
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 
+const CACHE_TTL_MS = {
+  orgInfo: 5 * 60 * 1000,
+  projects: 60 * 1000,
+  publications: 60 * 1000,
+  transparency: 30 * 1000,
+};
+
+const responseCache = new Map();
+const inFlightRequests = new Map();
+
+// clearApiCache: Remove entradas em memória do cache público (todas ou por prefixo de rota).
+export function clearApiCache(pathPrefix = '') {
+  if (!pathPrefix) {
+    responseCache.clear();
+    inFlightRequests.clear();
+    return;
+  }
+  for (const key of responseCache.keys()) {
+    if (key.startsWith(pathPrefix)) {
+      responseCache.delete(key);
+    }
+  }
+  for (const key of inFlightRequests.keys()) {
+    if (key.startsWith(pathPrefix)) {
+      inFlightRequests.delete(key);
+    }
+  }
+}
+
 export const DEFAULT_FEATURE_FLAGS = {
   'publications-page': true,
   'food-donation-email': true,
@@ -129,6 +158,36 @@ async function requestJson(path, options, fallbackMessage) {
   return response.json();
 }
 
+// cachedGet: Reaproveita respostas públicas bem-sucedidas dentro do TTL e deduplica chamadas simultâneas.
+async function cachedGet(path, ttlMs, fallbackMessage) {
+  const cached = responseCache.get(path);
+  if (cached) {
+    if (cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
+    responseCache.delete(path);
+  }
+
+  if (inFlightRequests.has(path)) {
+    return inFlightRequests.get(path);
+  }
+
+  const requestPromise = requestJson(path, undefined, fallbackMessage)
+    .then((data) => {
+      responseCache.set(path, {
+        data,
+        expiresAt: Date.now() + ttlMs,
+      });
+      return data;
+    })
+    .finally(() => {
+      inFlightRequests.delete(path);
+    });
+
+  inFlightRequests.set(path, requestPromise);
+  return requestPromise;
+}
+
 // adminRequest: Monta uma requisição administrativa autenticada por X-Admin-Key e envia o payload opcional.
 function adminRequest(path, adminKey, { method = 'GET', payload } = {}, fallbackMessage) {
   const headers = { 'X-Admin-Key': adminKey };
@@ -199,28 +258,40 @@ export function submitContactMessage(payload) {
   );
 }
 
-// fetchOrgInfo: Busca as informações públicas da ONG; retorna o objeto recebido da API.
+// fetchOrgInfo: Busca as informações públicas da ONG usando cache em memória com TTL.
 export function fetchOrgInfo() {
-  return requestJson('/api/v1/org/info', undefined, 'Erro ao carregar informações da ONG.');
+  return cachedGet(
+    '/api/v1/org/info',
+    CACHE_TTL_MS.orgInfo,
+    'Erro ao carregar informações da ONG.'
+  );
 }
 
-// fetchTransparencySummary: Busca o resumo público de transparência; retorna os dados financeiros divulgados.
+// fetchTransparencySummary: Busca o resumo público de transparência usando cache curto em memória.
 export function fetchTransparencySummary() {
-  return requestJson(
+  return cachedGet(
     '/api/v1/transparency/summary',
-    undefined,
+    CACHE_TTL_MS.transparency,
     'Erro ao carregar resumo de transparência.'
   );
 }
 
-// fetchPublicProjects: Busca os projetos públicos; retorna a lista recebida da API.
+// fetchPublicProjects: Busca os projetos públicos usando cache em memória com invalidação administrativa.
 export function fetchPublicProjects() {
-  return requestJson('/api/v1/projects', undefined, 'Erro ao carregar projetos.');
+  return cachedGet(
+    '/api/v1/projects',
+    CACHE_TTL_MS.projects,
+    'Erro ao carregar projetos.'
+  );
 }
 
-// fetchPublicPublications: Busca as publicações públicas; retorna a lista recebida da API.
+// fetchPublicPublications: Busca as publicações públicas usando cache em memória com invalidação administrativa.
 export function fetchPublicPublications() {
-  return requestJson('/api/v1/publications', undefined, 'Erro ao carregar publicações.');
+  return cachedGet(
+    '/api/v1/publications',
+    CACHE_TTL_MS.publications,
+    'Erro ao carregar publicações.'
+  );
 }
 
 // Consulta o status operacional do sistema usando a chave administrativa.
@@ -243,34 +314,40 @@ export function fetchAdminDonations(adminKey) {
   return adminRequest('/api/v1/admin/donations', adminKey, {}, 'Falha ao carregar doações.');
 }
 
-// Confirma manualmente uma doação Pix estática e retorna o registro atualizado.
-export function confirmStaticPixDonation(donationId, adminKey) {
-  return adminRequest(
+// Confirma manualmente uma doação Pix estática e invalida o cache público de transparência.
+export async function confirmStaticPixDonation(donationId, adminKey) {
+  const result = await adminRequest(
     `/api/v1/admin/donations/${donationId}/confirm`,
     adminKey,
     { method: 'PATCH' },
     'Não foi possível confirmar a doação.'
   );
+  clearApiCache('/api/v1/transparency/summary');
+  return result;
 }
 
-// Rejeita manualmente uma doação Pix estática e retorna o registro atualizado.
-export function rejectStaticPixDonation(donationId, adminKey) {
-  return adminRequest(
+// Rejeita manualmente uma doação Pix estática e invalida o cache público de transparência.
+export async function rejectStaticPixDonation(donationId, adminKey) {
+  const result = await adminRequest(
     `/api/v1/admin/donations/${donationId}/reject`,
     adminKey,
     { method: 'PATCH' },
     'Não foi possível rejeitar a doação.'
   );
+  clearApiCache('/api/v1/transparency/summary');
+  return result;
 }
 
-// Consulta/sincroniza no Asaas o estado do pagamento vinculado à doação informada.
-export function syncAsaasDonation(donationId, adminKey) {
-  return adminRequest(
+// Consulta/sincroniza no Asaas o estado da pagamento vinculado e invalida o cache público de transparência.
+export async function syncAsaasDonation(donationId, adminKey) {
+  const result = await adminRequest(
     `/api/v1/admin/donations/${donationId}/sync`,
     adminKey,
     { method: 'POST' },
     'Não foi possível sincronizar a doação no Asaas.'
   );
+  clearApiCache('/api/v1/transparency/summary');
+  return result;
 }
 
 // Lista todos os projetos disponíveis para gestão administrativa.
@@ -278,34 +355,40 @@ export function fetchAdminProjects(adminKey) {
   return adminRequest('/api/v1/admin/projects', adminKey, {}, 'Falha ao carregar projetos.');
 }
 
-// Envia os dados do novo projeto autenticando a solicitação com a chave administrativa.
-export function createAdminProject(payload, adminKey) {
-  return adminRequest(
+// Envia os dados do novo projeto e invalida o cache público de projetos.
+export async function createAdminProject(payload, adminKey) {
+  const result = await adminRequest(
     '/api/v1/admin/projects',
     adminKey,
     { method: 'POST', payload },
     'Não foi possível criar o projeto.'
   );
+  clearApiCache('/api/v1/projects');
+  return result;
 }
 
-// Atualiza parcialmente o projeto identificado e retorna o registro atualizado.
-export function updateAdminProject(id, payload, adminKey) {
-  return adminRequest(
+// Atualiza parcialmente o projeto identificado e invalida o cache público de projetos.
+export async function updateAdminProject(id, payload, adminKey) {
+  const result = await adminRequest(
     `/api/v1/admin/projects/${id}`,
     adminKey,
     { method: 'PATCH', payload },
     'Não foi possível atualizar o projeto.'
   );
+  clearApiCache('/api/v1/projects');
+  return result;
 }
 
-// Solicita a remoção do projeto identificado no painel administrativo.
-export function deleteAdminProject(id, adminKey) {
-  return adminRequest(
+// Solicita a remoção do projeto identificado e invalida o cache público de projetos.
+export async function deleteAdminProject(id, adminKey) {
+  const result = await adminRequest(
     `/api/v1/admin/projects/${id}`,
     adminKey,
     { method: 'DELETE' },
     'Não foi possível remover o projeto.'
   );
+  clearApiCache('/api/v1/projects');
+  return result;
 }
 
 // Lista todas as publicações, inclusive as ainda não publicadas, para gestão administrativa.
@@ -318,32 +401,38 @@ export function fetchAdminPublications(adminKey) {
   );
 }
 
-// Envia os dados de uma nova publicação usando autenticação administrativa.
-export function createAdminPublication(payload, adminKey) {
-  return adminRequest(
+// Envia os dados de uma nova publicação e invalida o cache público de publicações.
+export async function createAdminPublication(payload, adminKey) {
+  const result = await adminRequest(
     '/api/v1/admin/publications',
     adminKey,
     { method: 'POST', payload },
     'Não foi possível criar a publicação.'
   );
+  clearApiCache('/api/v1/publications');
+  return result;
 }
 
-// Atualiza parcialmente a publicação identificada, inclusive seu estado de publicação.
-export function updateAdminPublication(id, payload, adminKey) {
-  return adminRequest(
+// Atualiza parcialmente a publicação identificada e invalida o cache público de publicações.
+export async function updateAdminPublication(id, payload, adminKey) {
+  const result = await adminRequest(
     `/api/v1/admin/publications/${id}`,
     adminKey,
     { method: 'PATCH', payload },
     'Não foi possível atualizar a publicação.'
   );
+  clearApiCache('/api/v1/publications');
+  return result;
 }
 
-// Solicita a remoção da publicação identificada no painel administrativo.
-export function deleteAdminPublication(id, adminKey) {
-  return adminRequest(
+// Solicita a remoção da publicação identificada e invalida o cache público de publicações.
+export async function deleteAdminPublication(id, adminKey) {
+  const result = await adminRequest(
     `/api/v1/admin/publications/${id}`,
     adminKey,
     { method: 'DELETE' },
     'Não foi possível remover a publicação.'
   );
+  clearApiCache('/api/v1/publications');
+  return result;
 }

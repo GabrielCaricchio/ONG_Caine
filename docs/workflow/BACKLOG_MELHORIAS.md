@@ -19,3 +19,4 @@ Itens identificados automaticamente durante desenvolvimento, revisão e auditori
 | IMP-013 | DevOps/Docker | Iniciar Firestore Emulator local e permitir portas de host configuráveis para execução multiplataforma | Média | Concluído |
 | IMP-014 | Qualidade/Documentação | Validar periodicamente rotas, funcionalidades e comandos do README contra o código e os manifests | Média | Concluído nesta atualização |
 | IMP-015 | Segurança/Back-end | Usar armazenamento compartilhado para contadores de rate limit e manter a proteção contra força bruta entre processos/instâncias serverless | Alta | Pendente |
+| IMP-016 | Performance/Back-end | Configurar `Cache-Control: public, s-maxage=..., stale-while-revalidate=...` apenas nas rotas públicas de leitura (`/org/info`, `/projects`, `/publications`, `/transparency/summary`), mantendo `no-store` em `/admin/*`, `/donations/*`, `POST`s e `/health` | Média | Pendente |

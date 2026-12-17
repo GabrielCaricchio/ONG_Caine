@@ -47,6 +47,7 @@ describe('AdminAuthContext, FeatureFlagsContext, and new API client methods', ()
   });
 
   afterEach(() => {
+    api.clearApiCache('', { reset: true });
     vi.unstubAllGlobals();
     localStorage.clear();
     sessionStorage.clear();
@@ -105,6 +106,7 @@ describe('AdminAuthContext, FeatureFlagsContext, and new API client methods', ()
     expect(screen.getByTestId('flag-asaas')).toHaveTextContent('false');
     unmount();
 
+    api.clearApiCache('', { reset: true });
     vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('network down')));
     render(
       <FeatureFlagsProvider>

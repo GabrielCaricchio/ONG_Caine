@@ -6,10 +6,11 @@ from __future__ import annotations
 
 import re
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel
 
 from app.core.config import Settings
+from app.core.security import respond_with_public_cache
 
 router = APIRouter(prefix="/org", tags=["org"])
 _DIGITS_RE = re.compile(r"\D+")
@@ -35,10 +36,15 @@ class OrgInfoResponse(BaseModel):
 
 # Monta dados institucionais com valores padrão e canais configuráveis vindos das settings.
 @router.get("/info", response_model=OrgInfoResponse)
-async def get_org_info(request: Request) -> OrgInfoResponse:
+async def get_org_info(request: Request, response: Response) -> OrgInfoResponse | Response:
     settings: Settings = request.app.state.settings
     wa_digits = _DIGITS_RE.sub("", settings.org_whatsapp_digits)
-    return OrgInfoResponse(
+    should_expose_pix_key = (
+        settings.expose_pix_key_publicly
+        or settings.payment_provider == "static_pix"
+        or not settings.asaas_api_key.strip()
+    )
+    payload = OrgInfoResponse(
         name="ONG CAINE",
         tagline="ONG CAINE | PCD E TEA",
         slogan="Inclusão, acolhimento e oportunidades.",
@@ -50,5 +56,13 @@ async def get_org_info(request: Request) -> OrgInfoResponse:
         public_phone=settings.org_public_phone.strip(),
         pix_only=True,
         payment_provider=settings.payment_provider,
-        pix_key=settings.pix_key.strip(),
+        pix_key=settings.pix_key.strip() if should_expose_pix_key else "",
+    )
+    return respond_with_public_cache(
+        request,
+        response,
+        payload,
+        max_age=60,
+        s_maxage=300,
+        stale_while_revalidate=600,
     )

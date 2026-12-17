@@ -10,6 +10,7 @@ from typing import Annotated, Literal
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field, field_validator
+from starlette.concurrency import run_in_threadpool
 
 from app.api.v1.projects import ProjectItem, PublicProjectsResponse, to_project_item
 from app.api.v1.publications import (
@@ -303,7 +304,10 @@ async def sync_asaas_donation(
     settings: Settings = request.app.state.settings
     try:
         gateway = get_payment_gateway(settings)
-        remote_status = gateway.get_payment_status(donation.provider_payment_id)
+        remote_status = await run_in_threadpool(
+            gateway.get_payment_status,
+            donation.provider_payment_id,
+        )
     except (AsaasApiError, httpx.HTTPError, ValueError) as exc:
         logger.warning("Admin Asaas sync failed (%s).", type(exc).__name__)
         raise HTTPException(

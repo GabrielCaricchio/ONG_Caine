@@ -6,9 +6,10 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel
 
+from app.core.security import respond_with_public_cache
 from app.db.models import ProjectRecord
 from app.db.repository import DatabaseRepository, get_db_repo
 
@@ -53,7 +54,15 @@ def to_project_item(row: ProjectRecord) -> ProjectItem:
 # Depends(get_db_repo)]); retorna PublicProjectsResponse.
 @router.get("", response_model=PublicProjectsResponse)
 async def list_public_projects(
+    request: Request,
+    response: Response,
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
-) -> PublicProjectsResponse:
+) -> PublicProjectsResponse | Response:
     rows = await repo.list_projects(only_active=True)
-    return PublicProjectsResponse(items=[to_project_item(row) for row in rows])
+    payload = PublicProjectsResponse(items=[to_project_item(row) for row in rows])
+    return respond_with_public_cache(
+        request,
+        response,
+        payload,
+        max_age=0,
+    )

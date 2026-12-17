@@ -5,9 +5,10 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel
 
+from app.core.security import respond_with_public_cache
 from app.db.repository import DatabaseRepository, get_db_repo
 
 router = APIRouter(prefix="/transparency", tags=["transparency"])
@@ -27,11 +28,19 @@ class TransparencySummaryResponse(BaseModel):
 # Depends(get_db_repo)]); retorna TransparencySummaryResponse.
 @router.get("/summary", response_model=TransparencySummaryResponse)
 async def get_transparency_summary(
+    request: Request,
+    response: Response,
     repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
-) -> TransparencySummaryResponse:
+) -> TransparencySummaryResponse | Response:
     total_donations, total_cents = await repo.get_transparency_summary()
-    return TransparencySummaryResponse(
+    payload = TransparencySummaryResponse(
         total_confirmed_donations=total_donations,
         total_confirmed_cents=total_cents,
         currency="brl",
+    )
+    return respond_with_public_cache(
+        request,
+        response,
+        payload,
+        max_age=0,
     )

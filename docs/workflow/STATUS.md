@@ -1,9 +1,9 @@
 # Status do Workflow — ONG CAINE
 
-- **Fase Atual:** Proteção contra força bruta no acesso da equipe
+- **Fase Atual:** Hardening de cache front-end/HTTP e segurança multi-hospedagem (Vercel, Hostinger, Azure)
 - **Branch Ativa:** `gabrielcaricchio-protecao-forca-bruta-login`
-- **Último Commit Base:** `93d5943`
-- **Planos Concluídos:** `implementation_plan.md` (migração Cloud Firestore), `0001-asaas-pix-architecture.md`
+- **Último Commit Base:** `3cfc9da`
+- **Planos Concluídos:** `implementation_plan.md` (migração Cloud Firestore), `0001-asaas-pix-architecture.md`, auditoria e hardening de cache e segurança multi-hospedagem
 
 ## Progresso das Fases
 - [x] README comparado com rotas, páginas, endpoints administrativos, testes, variáveis, Docker e scripts atuais
@@ -24,8 +24,24 @@
 - [x] Remoção da exibição e cópia da chave Pix direta na tela de doação; QR Code e código Pix Copia e Cola preservados
 - [x] Docker Compose local multiplataforma: Firestore Emulator sem credenciais, portas de host configuráveis e CORS alinhado à porta do front-end
 - [x] Limite de cinco falhas de autenticação administrativa por IP/minuto, compartilhado entre rotas, com resposta `429` e `Retry-After`
+- [x] Cache em memória no front-end (`front/src/services/api.js`) com TTL, deduplicação de requisições concorrentes e invalidação automática após mutações administrativas para leituras públicas (`/org/info`, `/projects`, `/publications`, `/transparency/summary`), mantendo Pix, contato e `/admin/*` sem cache; cabeçalhos de cache de `/assets/` e `/index.html` e resolução dinâmica do upstream `backend` via DNS Docker (`127.0.0.11`) adicionados em `front/nginx.conf`
+- [x] Correção de race condition no cache front-end (`cacheEpoch`, LRU de 100 entradas, dedup em `fetchFeatureFlags`, invalidação de transparência no polling Pix confirmado, fonte `Inter` empacotada via `@fontsource/inter`, login sequencial em `Equipe.jsx` evitando múltiplas falhas `401` simultâneas)
+- [x] Hardening de segurança e cache multi-hospedagem no back-end e proxies: `resolve_client_ip` anti-spoofing, `RateLimitMiddleware` com suporte a `REDIS_URL`, `RequestSizeLimitMiddleware` streaming ASGI, redação de chaves Asaas/Bearer nos logs, `run_in_threadpool` para chamadas Asaas, `Cache-Control` + `ETag`/`304` nas 4 rotas públicas de leitura, fallback `GET /api/flags` no FastAPI, CSP/HSTS/Permissions-Policy alinhados em `vercel.json` e `front/nginx.conf`, e suporte a `TRUSTED_PROXY_IPS`/`FORWARDED_ALLOW_IPS` + profile `redis` no `docker-compose.yml`
+
+- [x] Correção de cache HTTP/CDN + `vercel.json` + cold-start/manifestos Python: `Cache-Control: public, max-age=0, must-revalidate` + `ETag`/`304` em `/projects`, `/publications` e `/transparency/summary`, `{ cache: 'no-cache' }` na revalidação pós-mutação no front-end, `useRef` nos efeitos de `Projetos.jsx`/`Publicacoes.jsx` (sem refetch ao trocar idioma), subset `latin` em `@fontsource/inter` + vendor chunks no Vite (`react-vendor`, `qrcode-vendor`), `ensure_ready()` sob demanda (sem consulta Firestore no cold start de rotas não relacionadas), reuso de sessão `httpx.Client` no `AsaasPixProvider`, `ALLOWED_ORIGIN_REGEX` para previews Vercel, sincronização de `pyproject.toml`/`requirements.txt`/`uv.lock` (com `redis` e sem `slowapi`), cache `60s` em `/api/flags`, rewrites/CSP separados para `/api/docs` em `vercel.json` e exclusões de teste em `.vercelignore`
+- [x] Endurecimento de cache front-end + Vercel Edge/CDN: `api.js` com SWR em segundo plano (`freshMs`/`ttlMs`), `orgInfo` alinhado em `60s`, preservação de `revalidationPaths` em `clearApiCache()` e em falhas de retry, clonagem defensiva de entradas cacheadas, cache apenas para flags remotas (`vercel-flags`), sincronização entre abas via `BroadcastChannel`, invalidação ao atualizar `Equipe.jsx`, `React.lazy` + `lazyWithRetry` nas rotas secundárias de `App.jsx`, correção de `manualChunks` (`react-vendor` sem vazamento de `react` para chunk de QR Code), `Cache-Control: no-store` para `source: "fallback"` em `/api/flags` (Vercel + FastAPI) e modo degradado `503`, `Vary: Origin` em `respond_with_public_cache` e exclusão de arquivos com extensão no rewrite SPA de `vercel.json`
 
 ## Última Verificação Completa (Verde)
+- Endurecimento de cache front-end e Vercel (execução atual):
+  - Back-end (`back/`): `67/67` (`pytest`), `ruff check .`, `mypy app ../api/index.py` (28 arquivos), `bandit -r app -q`, `validate_contract.py` (19 rotas OpenAPI / 21 requests Postman)
+  - Front-end (`front/`): `73/73` (`vitest` em 12 arquivos: `92.67%` stmts, `82.49%` branches, `90.73%` funcs, `93.5%` lines), `eslint .`, `vite build` (`dist/index.html` sem `modulepreload` de `qrcode`, chunks isolados por rota)
+  - Vercel Flags (`api/`): `npm run typecheck` (`tsc --noEmit`) + `4/4` (`node --test flags.test.mjs`)
+- Correções de cache front-end e configuração Vercel (execução anterior):
+  - Hooks: `8/8` (`unittest`)
+  - Back-end (`back/`): `66/66` (`pytest`, `92.55%` cobertura), `ruff check .`, `mypy app ../api/index.py` (28 arquivos), `bandit -r app -q`, `validate_contract.py` (19 rotas OpenAPI / 21 requests Postman)
+  - Front-end (`front/`): `67/67` (`vitest` em 12 arquivos: `92.76%` stmts, `82.19%` branches, `90.68%` funcs, `93.79%` lines), `eslint .`, `vite build` (`dist/assets/` com 14 fontes + `react-vendor` e `qrcode-vendor`)
+  - Vercel Flags (`api/`): `tsc --noEmit` + `3/3` (`node --test flags.test.mjs`)
+- Cache em memória no front-end: `61/61` Vitest em 12 arquivos (cobertura `91.69%` stmts, `81.3%` branches, `89.75%` funcs, `93.01%` lines), `eslint .` e `vite build` aprovados. Back-end (`uv`/`pytest`) não foi alterado nem executado nesta máquina por ausência de `uv`/`pytest` no ambiente local.
 - Proteção contra força bruta: back-end `53/53` pytest, front-end `54/54` Vitest, Ruff e mypy aprovados; Bandit não executou porque o Controle de Aplicativos bloqueou o binário. `npm ci` reportou 2 vulnerabilidades nas dependências (1 baixa, 1 crítica).
 - O rate limiter usa armazenamento em memória por processo; a adoção de armazenamento compartilhado está registrada no backlog.
 - Verificação desta tarefa de comentários: back-end `52/52` pytest; front-end `54/54` Vitest; API flags `3/3` testes e typecheck; Ruff, ESLint e `git diff --check` aprovados. O diff contém somente comentários.
@@ -45,19 +61,5 @@
   - Webhook Asaas registrado: `4e272b92-2384-4843-94c1-024581bcf6e7` (`ENABLED: True` → `https://ongcaine.vercel.app/api/v1/webhooks/asaas`)
 
 ## Próximo Passo Exato
-1. Nenhuma pendência bloqueante para pagamentos Pix via Asaas em produção.
-2. Seguir itens opcionais do backlog em `docs/workflow/BACKLOG_MELHORIAS.md` (`IMP-005`, `IMP-006`, `IMP-007`, `IMP-010`) conforme prioridade do projeto.
-
-## Auditoria de Testes de Carga (2026-12-12)
-- [x] Corrigida detecção de porta ocupada no runner de carga.
-- [x] Corrigida propagação da falha do Locust e limpeza da API após cada perfil.
-- [x] Corrigido preflight do provedor Pix estático para impedir resultados contra uma instância incorreta.
-- [x] Corrigidas métricas vazias no resumo quando não há amostra de servidor.
-- [x] Corrigido `--users` para não alterar a taxa de ramp-up configurada no perfil.
-- [x] Corrigidos cenários de CPF/valor inválido para serem isolados por suas validações reais.
-- [x] Smoke corrigido: 114/114 requisições sem falha.
-- [x] Nominal corrigido: 5.069/5.069 requisições sem falha; p99 agregado 9 ms; pico agregado 38 ms.
-- [x] Estresse corrigido: 35.599 requisições no degrau 400 sem falha; RSS cresceu de 153,2 MB para 190,2 MB no degrau.
-- [x] Backend completo aprovado: 56 testes, Ruff aprovado e mypy aprovado.
-- [x] Frontend completo aprovado: 54 testes e ESLint aprovados.
-- [x] Runner de carga também pode ser iniciado da raiz de `Testes_de_Carga_ONG_CAINE_v2`; fluxo documentado e smoke curto validado a partir dessa pasta.
+1. Provisionar `REDIS_URL` (ex.: Upstash Redis na Vercel ou Redis gerenciado na Hostinger/Azure) e restringir `ALLOWED_HOSTS`/`TRUSTED_PROXY_IPS` nas variáveis de ambiente de produção quando desejado (`IMP-015`).
+2. Seguir itens opcionais do backlog em `docs/workflow/BACKLOG_MELHORIAS.md` (`IMP-005`, `IMP-006`, `IMP-007`, `IMP-010`, `IMP-017`) conforme prioridade do projeto.

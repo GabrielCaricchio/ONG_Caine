@@ -1,7 +1,7 @@
 // Responsabilidade da pasta: integra páginas, provedores globais e componentes compartilhados da interface.
 // Responsabilidade deste arquivo: implementa o componente raiz, resolve a rota atual e monta a estrutura da página.
 
-import { useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
 import Footer from './components/Footer';
 import Header from './components/Header';
 import { ROUTES } from './config/siteConfig';
@@ -10,14 +10,45 @@ import { FeatureFlagsProvider } from './context/FeatureFlagsContext';
 import { PreferencesProvider } from './context/PreferencesContext';
 import { useHashRoute } from './hooks/useHashRoute';
 import { usePreferences } from './hooks/usePreferences';
-import ComoAjudar from './pages/ComoAjudar';
-import Contato from './pages/Contato';
-import Equipe from './pages/Equipe';
 import Inicio from './pages/Inicio';
-import Projetos from './pages/Projetos';
-import Publicacoes from './pages/Publicacoes';
-import SobreNos from './pages/SobreNos';
-import Transparencia from './pages/Transparencia';
+
+const CHUNK_RELOAD_STORAGE_KEY = 'ong-caine-chunk-reloaded';
+
+// lazyWithRetry: Carrega módulo de rota sob demanda e recarrega a página uma única vez se o hash do chunk expirar após deploy.
+// eslint-disable-next-line react-refresh/only-export-components
+export async function lazyWithRetry(loader, { reload = () => window.location.reload() } = {}) {
+  try {
+    const mod = await loader();
+    try {
+      sessionStorage.removeItem(CHUNK_RELOAD_STORAGE_KEY);
+    } catch {
+      // Ignore Web Storage access errors
+    }
+    return mod;
+  } catch (err) {
+    let alreadyReloaded = false;
+    try {
+      alreadyReloaded = sessionStorage.getItem(CHUNK_RELOAD_STORAGE_KEY) === '1';
+      if (!alreadyReloaded) {
+        sessionStorage.setItem(CHUNK_RELOAD_STORAGE_KEY, '1');
+      }
+    } catch {
+      // Ignore Web Storage access errors
+    }
+    if (!alreadyReloaded) {
+      reload();
+    }
+    throw err;
+  }
+}
+
+const SobreNos = lazy(() => lazyWithRetry(() => import('./pages/SobreNos')));
+const Projetos = lazy(() => lazyWithRetry(() => import('./pages/Projetos')));
+const Publicacoes = lazy(() => lazyWithRetry(() => import('./pages/Publicacoes')));
+const Transparencia = lazy(() => lazyWithRetry(() => import('./pages/Transparencia')));
+const ComoAjudar = lazy(() => lazyWithRetry(() => import('./pages/ComoAjudar')));
+const Contato = lazy(() => lazyWithRetry(() => import('./pages/Contato')));
+const Equipe = lazy(() => lazyWithRetry(() => import('./pages/Equipe')));
 
 const PAGES = {
   [ROUTES.inicio]: { Component: Inicio, key: 'inicio' },
@@ -60,7 +91,19 @@ function AppShell() {
       </div>
       <Header currentPath={currentPath} />
       <main id="conteudo-principal" tabIndex={-1} ref={mainRef}>
-        <Page />
+        <Suspense
+          fallback={
+            <section className="pg-section">
+              <div className="container">
+                <p className="pg-empty" role="status">
+                  {t.transparencia.loading}
+                </p>
+              </div>
+            </section>
+          }
+        >
+          <Page />
+        </Suspense>
       </main>
       <Footer />
     </>

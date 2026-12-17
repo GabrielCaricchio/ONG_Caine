@@ -398,6 +398,7 @@ class FirestoreRepository:
 
 # Lista projetos em ordem de exibição e filtra arquivados quando solicitado.
     async def list_projects(self, *, only_active: bool) -> list[ProjectRecord]:
+        await self.ensure_ready()
         base = self._get_client().collection(COLLECTION_PROJECTS)
         query: Any = (
             base.where(filter=FieldFilter("status", "==", "active")) if only_active else base
@@ -535,8 +536,7 @@ class FirestoreRepository:
         return True
 
 
-# Obtém o repositório do estado FastAPI e garante sua preparação antes de entregá-lo à rota.
+# Obtém o repositório do estado FastAPI sem consultar projects_seeded em rotas não relacionadas.
 async def get_db_repo(request: Request) -> DatabaseRepository:
     repo: DatabaseRepository = request.app.state.db
-    await repo.ensure_ready()
     return repo

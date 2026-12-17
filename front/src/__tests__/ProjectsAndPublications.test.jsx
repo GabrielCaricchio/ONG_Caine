@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { AdminAuthProvider, useAdminAuth } from '../context/AdminAuthContext';
 import { PreferencesProvider } from '../context/PreferencesContext';
+import { usePreferences } from '../hooks/usePreferences';
 import Projetos from '../pages/Projetos';
 import Publicacoes from '../pages/Publicacoes';
 
@@ -323,5 +324,59 @@ describe('Dynamic Projetos & Publicacoes Pages', () => {
     await waitFor(() => {
       expect(screen.queryByText('Nova Ação CAINE')).not.toBeInTheDocument();
     });
+  });
+
+  it('does not refetch admin projects or publications when switching UI language', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockImplementation(async (url) => {
+      if (String(url).includes('/api/v1/admin/projects')) {
+        return { ok: true, json: async () => ({ items: [] }) };
+      }
+      if (String(url).includes('/api/v1/admin/publications')) {
+        return { ok: true, json: async () => ({ items: [] }) };
+      }
+      return { ok: false, json: async () => ({ detail: 'Not found' }) };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    function LangToggle() {
+      const { setLanguage } = usePreferences();
+      return (
+        <button type="button" onClick={() => setLanguage('en')}>
+          Switch English
+        </button>
+      );
+    }
+
+    render(
+      <WithAdminSession>
+        <LangToggle />
+        <Projetos />
+        <Publicacoes />
+      </WithAdminSession>
+    );
+
+    await waitFor(() => {
+      expect(
+        fetchMock.mock.calls.filter(([u]) => String(u).includes('/api/v1/admin/projects'))
+      ).toHaveLength(1);
+      expect(
+        fetchMock.mock.calls.filter(([u]) => String(u).includes('/api/v1/admin/publications'))
+      ).toHaveLength(1);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Switch English' }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { level: 1, name: /Projects and Initiatives/i })
+      ).toBeInTheDocument();
+    });
+
+    expect(
+      fetchMock.mock.calls.filter(([u]) => String(u).includes('/api/v1/admin/projects'))
+    ).toHaveLength(1);
+    expect(
+      fetchMock.mock.calls.filter(([u]) => String(u).includes('/api/v1/admin/publications'))
+    ).toHaveLength(1);
   });
 });

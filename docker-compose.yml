@@ -27,6 +27,10 @@ services:
       APP_ENV: ${APP_ENV:-development}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:${FRONTEND_PORT:-8080},http://127.0.0.1:${FRONTEND_PORT:-8080},http://localhost:5173}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-*}
+      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-172.16.0.0/12,10.0.0.0/8,127.0.0.1/32}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-172.16.0.0/12,10.0.0.0/8,127.0.0.1}
+      RATE_LIMIT_BACKEND: ${RATE_LIMIT_BACKEND:-auto}
+      REDIS_URL: ${REDIS_URL:-}
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-ongcaine-local}
       FIREBASE_DATABASE_ID: ${FIREBASE_DATABASE_ID:-(default)}
       FIREBASE_SERVICE_ACCOUNT_JSON: ${FIREBASE_SERVICE_ACCOUNT_JSON:-}
@@ -60,3 +64,14 @@ services:
         condition: service_healthy
     ports:
       - "${FRONTEND_PORT:-8080}:80"
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["distributed"]
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5

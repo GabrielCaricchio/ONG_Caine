@@ -68,6 +68,30 @@ def test_hash_pii_and_mask_document_hide_plaintext() -> None:
     assert mask_document("52998224725") == "***.***.***-25"
 
 
+# test_redact_pii_masks_phones_and_ips: garante redação de telefones BR e endereços IPv4.
+def test_redact_pii_masks_phones_and_ips() -> None:
+    raw = (
+        "Contato +55 (81) 98322-3220 ou (11) 99999-0000 "
+        "vindo do host 198.51.100.42 e proxy 10.0.0.5"
+    )
+    redacted = redact_pii(raw)
+    assert "98322-3220" not in redacted
+    assert "99999-0000" not in redacted
+    assert "198.51.100.42" not in redacted
+    assert "10.0.0.5" not in redacted
+    assert "[PHONE_REDACTED]" in redacted
+    assert "[IP_REDACTED]" in redacted
+
+
+# test_hash_pii_separates_domains_when_purpose_is_set: garante separação por finalidade.
+def test_hash_pii_separates_domains_when_purpose_is_set() -> None:
+    h_default = hash_pii("maria@example.org", salt="test-salt")
+    h_contact = hash_pii("maria@example.org", salt="test-salt", purpose="contact")
+    h_donor = hash_pii("maria@example.org", salt="test-salt", purpose="donation_email")
+    assert h_default != h_contact
+    assert h_contact != h_donor
+
+
 # test_resolve_client_ip_ignores_spoofed_headers_without_trusted_proxy: função; não recebe
 # argumentos externos; retorna None.
 def test_resolve_client_ip_ignores_spoofed_headers_without_trusted_proxy() -> None:

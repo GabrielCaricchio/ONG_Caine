@@ -96,6 +96,7 @@ class DonationRecord:
     provider_payment_id: str | None = None
     status: str = "pending"
     donor_name: str | None = None
+    is_anonymous: bool = False
     donor_doc_hash: str | None = None
     donor_doc_masked: str | None = None
     donor_email_hash: str | None = None
@@ -115,6 +116,7 @@ class DonationRecord:
             "idempotency_key": self.idempotency_key,
             "status": self.status,
             "donor_name": self.donor_name,
+            "is_anonymous": self.is_anonymous,
             "donor_doc_hash": self.donor_doc_hash,
             "donor_doc_masked": self.donor_doc_masked,
             "donor_email_hash": self.donor_email_hash,
@@ -141,6 +143,7 @@ class DonationRecord:
             idempotency_key=str(data["idempotency_key"]),
             status=str(data.get("status", "pending")),
             donor_name=data.get("donor_name"),
+            is_anonymous=bool(data.get("is_anonymous", False)),
             donor_doc_hash=data.get("donor_doc_hash"),
             donor_doc_masked=data.get("donor_doc_masked"),
             donor_email_hash=data.get("donor_email_hash"),

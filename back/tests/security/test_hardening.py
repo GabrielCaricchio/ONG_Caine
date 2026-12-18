@@ -538,7 +538,11 @@ async def test_pix_donation_runs_gateway_off_event_loop() -> None:
             ) as client:
                 resp = await client.post(
                     "/api/v1/donations/pix",
-                    json={"amount_cents": 2000, "donor_cpf": "52998224725"},
+                    json={
+                        "amount_cents": 2000,
+                        "donor_name": "Doador Teste",
+                        "donor_cpf": "52998224725",
+                    },
                 )
                 assert resp.status_code == 201
                 assert resp.json()["pix_key"] is None

@@ -129,3 +129,65 @@ async def test_org_info_exposes_configured_public_channels(admin_client) -> None
     assert data["whatsapp_url"] == "https://wa.me/5581999990000"
     assert data["facebook_url"] == "https://facebook.com/ongcaine"
     assert data["public_email"] == "contato@ongcaine.org"
+
+
+# test_admin_donations_omits_donor_name_when_anonymous: garante que doações anônimas nunca
+# retornem o nome real no painel administrativo, preservando apenas a flag is_anonymous.
+async def test_admin_donations_omits_donor_name_when_anonymous() -> None:
+    settings = Settings(
+        app_env="test",
+        admin_api_key="super-secret-admin-key-2026",
+        pii_hash_salt="admin-test-salt-123456",
+    )
+    app = create_app(settings=settings)
+    await app.state.db.ensure_ready()
+    await app.state.db.create_donation(
+        DonationRecord(
+            id="don-anon-1",
+            amount_cents=5000,
+            currency="brl",
+            provider="asaas",
+            provider_payment_id="pay_anon_1",
+            idempotency_key="idem-anon-1",
+            status="succeeded",
+            donor_name="Nome Confidencial",
+            donor_doc_masked="***.123.456-**",
+            is_anonymous=True,
+            pix_copy_paste="000201ANON",
+        )
+    )
+    await app.state.db.create_donation(
+        DonationRecord(
+            id="don-public-1",
+            amount_cents=2500,
+            currency="brl",
+            provider="asaas",
+            provider_payment_id="pay_pub_1",
+            idempotency_key="idem-pub-1",
+            status="pending",
+            donor_name="Joao Publico",
+            donor_doc_masked="***.654.321-**",
+            is_anonymous=False,
+            pix_copy_paste="000201PUBLIC",
+        )
+    )
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app),
+            base_url="http://testserver",
+        ) as client:
+            resp = await client.get(
+                "/api/v1/admin/donations",
+                headers={"X-Admin-Key": "super-secret-admin-key-2026"},
+            )
+            assert resp.status_code == 200
+            raw_text = resp.text
+            assert "Nome Confidencial" not in raw_text
+            items_by_id = {item["id"]: item for item in resp.json()["items"]}
+            assert items_by_id["don-anon-1"]["donor_name"] is None
+            assert items_by_id["don-anon-1"]["is_anonymous"] is True
+            assert items_by_id["don-anon-1"]["donor_doc_masked"] == "***.123.456-**"
+            assert items_by_id["don-public-1"]["donor_name"] == "Joao Publico"
+            assert items_by_id["don-public-1"]["is_anonymous"] is False
+    finally:
+        await app.state.db.close()

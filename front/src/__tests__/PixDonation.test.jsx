@@ -48,6 +48,7 @@ describe('Pix Donation Flow on ComoAjudar', () => {
 
     render(<ComoAjudar />);
     await user.type(screen.getByLabelText(/CPF do doador/i), '52998224725');
+    await user.type(screen.getByLabelText(/^Nome completo/i), 'Maria Silva');
     await user.click(screen.getByRole('button', { name: /Gerar QR Code Pix/i }));
 
     expect(await screen.findByText(/PIX Direto|Pix Direto/i)).toBeInTheDocument();
@@ -90,6 +91,7 @@ describe('Pix Donation Flow on ComoAjudar', () => {
     render(<ComoAjudar />);
     const cpf = screen.getByLabelText(/CPF do doador/i);
     await user.type(cpf, '52998224725');
+    await user.type(screen.getByLabelText(/^Nome completo/i), 'Maria Silva');
 
     const amount = screen.getByLabelText(/Outro valor \(R\$\)/i);
     fireEvent.change(amount, { target: { value: '' } });
@@ -144,7 +146,7 @@ describe('Pix Donation Flow on ComoAjudar', () => {
 
     await user.click(screen.getByRole('button', { name: /R\$\s*50/i }));
     await user.type(screen.getByLabelText(/CPF do doador/i), '52998224725');
-    await user.type(screen.getByLabelText(/Nome/i), 'Maria Silva');
+    await user.type(screen.getByLabelText(/^Nome completo/i), 'Maria Silva');
     await user.type(screen.getByLabelText(/E-mail/i), 'maria@example.org');
     await user.click(screen.getByRole('button', { name: /Gerar QR Code Pix/i }));
 
@@ -227,6 +229,7 @@ describe('Pix Donation Flow on ComoAjudar', () => {
     await user.clear(cpfInput);
     await user.type(cpfInput, '52998224725');
     expect(cpfInput).toHaveValue('529.982.247-25');
+    await user.type(screen.getByLabelText(/^Nome completo/i), 'Maria Silva');
 
     await user.click(screen.getByRole('button', { name: /Gerar QR Code Pix/i }));
     const donationCalls = fetchMock.mock.calls.filter(([u]) =>
@@ -270,6 +273,7 @@ describe('Pix Donation Flow on ComoAjudar', () => {
 
     const { container } = render(<ComoAjudar />);
     await user.type(screen.getByLabelText(/CPF do doador/i), '52998224725');
+    await user.type(screen.getByLabelText(/^Nome completo/i), 'Maria Silva');
     await user.click(screen.getByRole('button', { name: /Gerar QR Code Pix/i }));
 
     const img = await screen.findByRole('img', { name: /QR Code Pix/i });
@@ -300,6 +304,7 @@ describe('Pix Donation Flow on ComoAjudar', () => {
 
     render(<ComoAjudar />);
     await user.type(screen.getByLabelText(/CPF do doador/i), '52998224725');
+    await user.type(screen.getByLabelText(/^Nome completo/i), 'Maria Silva');
     await user.click(screen.getByRole('button', { name: /Gerar QR Code Pix/i }));
 
     expect(await screen.findByText(/Asaas Pix/i)).toBeInTheDocument();
@@ -340,6 +345,7 @@ describe('Pix Donation Flow on ComoAjudar', () => {
 
     const { container } = render(<ComoAjudar />);
     await user.type(screen.getByLabelText(/CPF do doador/i), '52998224725');
+    await user.type(screen.getByLabelText(/^Nome completo/i), 'Maria Silva');
     await user.click(screen.getByRole('button', { name: /Gerar QR Code Pix/i }));
 
     expect(await screen.findByText(/Pix Direto — Chave da ONG/i)).toBeInTheDocument();
@@ -374,6 +380,7 @@ describe('Pix Donation Flow on ComoAjudar', () => {
     await user.clear(amountInput);
     await user.type(amountInput, '4');
     await user.type(screen.getByLabelText(/CPF do doador/i), '52998224725');
+    await user.type(screen.getByLabelText(/^Nome completo/i), 'Maria Silva');
     await user.click(screen.getByRole('button', { name: /Gerar QR Code Pix/i }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/R\$\s*5,00/i);
@@ -422,6 +429,10 @@ describe('Pix Donation Flow on ComoAjudar', () => {
       );
 
       await user.type(screen.getByPlaceholderText('000.000.000-00'), '52998224725');
+      await user.type(
+        screen.getByLabelText(/^(Nome completo|Full name|Nombre completo)/i),
+        'Maria Silva'
+      );
       await user.click(
         screen.getByRole('button', {
           name: /(Gerar QR Code Pix|Generate Pix QR Code|Generar QR Code Pix)/i,
@@ -434,5 +445,63 @@ describe('Pix Donation Flow on ComoAjudar', () => {
       vi.unstubAllGlobals();
       localStorage.clear();
     }
+  });
+
+  it('requires donor name and sends is_anonymous flag when anonymous checkbox is checked', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockImplementation(async (url) => {
+      if (String(url).includes('/api/v1/org/info')) {
+        return { ok: true, json: async () => ({ pix_key: '' }) };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          donation_id: 'don-anon-ui',
+          status: 'pending',
+          amount_cents: 5000,
+          currency: 'brl',
+          provider: 'asaas',
+          pix_copy_paste: '000201ANONCODE',
+          qr_image_url: null,
+        }),
+      };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { container } = render(<ComoAjudar />);
+
+    await user.type(screen.getByLabelText(/CPF do doador/i), '52998224725');
+    await user.click(screen.getByRole('button', { name: /Gerar QR Code Pix/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Informe seu nome/i);
+    expect(
+      fetchMock.mock.calls.filter(([u]) => String(u).includes('/api/v1/donations/pix'))
+    ).toHaveLength(0);
+
+    const anonCheckbox = screen.getByRole('checkbox', { name: /anônimo/i });
+    expect(anonCheckbox).not.toBeChecked();
+    await user.click(anonCheckbox);
+    expect(anonCheckbox).toBeChecked();
+
+    const nameInput = screen.getByLabelText(/^Nome completo/i);
+    expect(nameInput).toBeEnabled();
+    await user.type(nameInput, 'Maria Secreta');
+    await user.click(screen.getByRole('button', { name: /Gerar QR Code Pix/i }));
+
+    const donationCalls = fetchMock.mock.calls.filter(([u]) =>
+      String(u).includes('/api/v1/donations/pix')
+    );
+    expect(donationCalls).toHaveLength(1);
+    const [, init] = donationCalls[0];
+    expect(JSON.parse(init.body)).toMatchObject({
+      donor_cpf: '52998224725',
+      donor_name: 'Maria Secreta',
+      is_anonymous: true,
+    });
+
+    const results = await axe.run(container, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(results.violations).toEqual([]);
   });
 });

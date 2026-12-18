@@ -72,9 +72,9 @@ class AdminMessagesResponse(BaseModel):
     items: list[AdminMessageItem]
 
 
-# Esquema de doação administrativa, incluindo status e documento mascarado do doador.
+# Esquema de doação administrativa, incluindo status, flag de anonimato e documento mascarado.
 # Contém id, amount_cents, currency, provider, status, donor_name,
-# donor_doc_masked, created_at.
+# is_anonymous, donor_doc_masked, created_at.
 class AdminDonationItem(BaseModel):
     id: str
     amount_cents: int
@@ -82,6 +82,7 @@ class AdminDonationItem(BaseModel):
     provider: str
     status: str
     donor_name: str | None
+    is_anonymous: bool = False
     donor_doc_masked: str | None
     created_at: datetime
 
@@ -228,7 +229,8 @@ async def list_donations(
                 currency=row.currency,
                 provider=row.provider,
                 status=row.status,
-                donor_name=row.donor_name,
+                donor_name=None if row.is_anonymous else row.donor_name,
+                is_anonymous=bool(row.is_anonymous),
                 donor_doc_masked=row.donor_doc_masked,
                 created_at=row.created_at,
             )

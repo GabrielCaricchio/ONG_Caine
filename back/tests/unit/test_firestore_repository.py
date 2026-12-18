@@ -68,7 +68,7 @@ class _FakeQuery:
     def where(self, *, filter) -> _FakeQuery:  # noqa: A002
         return _FakeQuery(
             self._store,
-            filters=[*self._filters, (filter.field_path, filter.value)],
+            filters=[*self._filters, (filter.field_path, filter.op_string, filter.value)],
             orders=self._orders,
             limit_val=self._limit,
         )
@@ -96,7 +96,17 @@ class _FakeQuery:
     def _matching_docs(self) -> list[_FakeSnapshot]:
         items = []
         for doc_id, data in self._store.items():
-            if all(data.get(field) == val for field, val in self._filters):
+            matched = True
+            for field, op, val in self._filters:
+                current = data.get(field)
+                if op == "<=":
+                    if current is None or current > val:
+                        matched = False
+                        break
+                elif current != val:
+                    matched = False
+                    break
+            if matched:
                 items.append(_FakeSnapshot(doc_id, data))
         for field_path, direction in reversed(self._orders):
             reverse = direction == "DESCENDING"
@@ -554,3 +564,146 @@ async def test_firestore_repository_full_crud_seed_and_emulator_paths(monkeypatc
     broken_repo = FirestoreRepository(Settings(app_env="development"))
     with pytest.raises(RuntimeError, match="Configuracao Firebase Firestore ausente"):
         await broken_repo.get_donation("any")
+
+
+# test_donation_record_is_anonymous_roundtrip_and_default: garante serialização de is_anonymous
+# e fallback False para documentos antigos no Firestore sem esse campo.
+def test_donation_record_is_anonymous_roundtrip_and_default() -> None:
+    anon = DonationRecord(
+        id="don-anon-rt",
+        amount_cents=1500,
+        provider="asaas",
+        idempotency_key="idem-anon-rt",
+        pix_copy_paste="000201ANON",
+        donor_name="Doador Oculto",
+        is_anonymous=True,
+    )
+    payload = anon.to_dict()
+    assert payload["is_anonymous"] is True
+
+    rehydrated = DonationRecord.from_dict("don-anon-rt", payload)
+    assert rehydrated.is_anonymous is True
+
+    legacy_payload = dict(payload)
+    legacy_payload.pop("is_anonymous")
+    legacy = DonationRecord.from_dict("don-legacy", legacy_payload)
+    assert legacy.is_anonymous is False
+
+
+# test_repository_lgpd_delete_anonymize_and_purge_expired: valida eliminação de contato,
+# anonimização de doação preservando valores agregados e expurgo automático por retenção.
+async def test_repository_lgpd_delete_anonymize_and_purge_expired() -> None:
+    from datetime import timedelta
+
+    from app.db.models import utcnow
+
+    now = utcnow()
+    expired_at = now - timedelta(days=1)
+    future_at = now + timedelta(days=30)
+
+    mem = InMemoryRepository()
+    await mem.ensure_ready()
+
+    msg_exp = await mem.create_contact_message(
+        ContactMessageRecord(
+            id="msg-exp",
+            category="duvidas",
+            sender_name="Ana Expirada",
+            sender_contact_masked="an***@example.org",
+            sender_contact_hash="h1",
+            message="Mensagem expirada.",
+            lgpd_consent=True,
+            lgpd_consent_at=expired_at,
+            lgpd_consent_version="2026-12",
+            retention_expires_at=expired_at,
+        )
+    )
+    msg_keep = await mem.create_contact_message(
+        ContactMessageRecord(
+            id="msg-keep",
+            category="duvidas",
+            sender_name="Bruno Ativo",
+            sender_contact_masked="br***@example.org",
+            sender_contact_hash="h2",
+            message="Mensagem ativa.",
+            lgpd_consent=True,
+            lgpd_consent_at=now,
+            lgpd_consent_version="2026-12",
+            retention_expires_at=future_at,
+        )
+    )
+    don_exp = await mem.create_donation(
+        DonationRecord(
+            id="don-exp",
+            amount_cents=5000,
+            provider="asaas",
+            idempotency_key="idem-exp",
+            pix_copy_paste="000201",
+            status="succeeded",
+            donor_name="Carlos Antigo",
+            donor_doc_hash="dh1",
+            donor_doc_masked="***.***.***-25",
+            donor_email_hash="eh1",
+            privacy_notice_version="2026-12",
+            retention_expires_at=expired_at,
+        )
+    )
+    don_manual = await mem.create_donation(
+        DonationRecord(
+            id="don-manual",
+            amount_cents=3000,
+            provider="asaas",
+            idempotency_key="idem-man",
+            pix_copy_paste="000201",
+            status="succeeded",
+            donor_name="Daniela",
+            donor_doc_hash="dh2",
+            donor_doc_masked="***.***.***-11",
+            donor_email_hash="eh2",
+            retention_expires_at=future_at,
+        )
+    )
+
+    assert await mem.delete_contact_message("missing") is False
+    assert await mem.anonymize_donation("missing") is None
+
+    anonymized = await mem.anonymize_donation(don_manual.id)
+    assert anonymized is not None
+    assert anonymized.donor_name is None
+    assert anonymized.donor_doc_hash is None
+    assert anonymized.donor_doc_masked is None
+    assert anonymized.donor_email_hash is None
+    assert anonymized.is_anonymous is True
+    assert anonymized.anonymized_at is not None
+
+    deleted_msgs, anon_donations = await mem.purge_expired_pii(now=now)
+    assert deleted_msgs == 1
+    assert anon_donations == 1
+    assert len(await mem.list_contact_messages()) == 1
+    assert (await mem.list_contact_messages())[0].id == msg_keep.id
+    assert await mem.delete_contact_message(msg_keep.id) is True
+
+    count, total_cents = await mem.get_transparency_summary()
+    assert count == 2
+    assert total_cents == 8000
+
+    purged_don = await mem.get_donation(don_exp.id)
+    assert purged_don is not None
+    assert purged_don.donor_name is None
+    assert purged_don.is_anonymous is True
+    assert purged_don.anonymized_at is not None
+
+    fake_client = _FakeFirestoreClient()
+    fs_repo = FirestoreRepository(Settings(app_env="development"))
+    with patch.object(fs_repo, "_get_client", return_value=fake_client):
+        await fs_repo.create_contact_message(msg_exp)
+        await fs_repo.create_contact_message(msg_keep)
+        await fs_repo.create_donation(don_exp)
+        await fs_repo.create_donation(don_manual)
+
+        assert await fs_repo.anonymize_donation(don_manual.id) is not None
+        fs_del, fs_anon = await fs_repo.purge_expired_pii(now=now)
+        assert fs_del == 1
+        assert fs_anon == 1
+        assert await fs_repo.delete_contact_message(msg_keep.id) is True
+        assert await fs_repo.delete_contact_message("missing") is False

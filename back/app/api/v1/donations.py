@@ -56,12 +56,22 @@ def _format_brl(cents: int) -> str:
     return f"{cents / 100:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-# Modelo de entrada da criação Pix; valida limites monetários e normaliza o CPF opcional.
+# Modelo de entrada da criação Pix; valida limites monetários, nome obrigatório e CPF.
 class CreatePixDonationRequest(BaseModel):
     amount_cents: int
-    donor_name: str = Field(default="", max_length=120)
+    donor_name: str = Field(..., min_length=1, max_length=120)
     donor_email: str = Field(default="", max_length=160)
     donor_cpf: str = Field(default="", max_length=18)
+    is_anonymous: bool = False
+
+# Rejeita nome vazio ou composto apenas por espaços e retorna o texto normalizado.
+    @field_validator("donor_name")
+    @classmethod
+    def check_donor_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Informe o nome do doador.")
+        return cleaned
 
 # Rejeita valores abaixo/acima dos limites aceitos e retorna o valor validado.
     @field_validator("amount_cents")
@@ -209,6 +219,7 @@ async def create_pix_donation(
             idempotency_key=idem,
             status="pending",
             donor_name=payload.donor_name.strip() or None,
+            is_anonymous=payload.is_anonymous,
             donor_doc_hash=(
                 hash_pii(payload.donor_cpf, salt=settings.pii_hash_salt)
                 if payload.donor_cpf

@@ -57,7 +57,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"amount_cents\": 5000,\n  \"donor_name\": \"Doador Exemplo\",\n  \"donor_email\": \"doador@example.org\",\n  \"donor_cpf\": \"52998224725\"\n}"
+          "raw": "{\n  \"amount_cents\": 5000,\n  \"donor_name\": \"Doador Exemplo\",\n  \"donor_email\": \"doador@example.org\",\n  \"donor_cpf\": \"52998224725\",\n  \"is_anonymous\": false\n}"
         },
         "url": "{{baseUrl}}/api/v1/donations/pix"
       }

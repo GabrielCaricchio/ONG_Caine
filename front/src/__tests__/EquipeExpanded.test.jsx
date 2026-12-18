@@ -363,4 +363,61 @@ describe('Expanded Equipe Dashboard & Session Persistence', () => {
     );
     expect(adminCalls).toHaveLength(1);
   });
+
+  it('renders blurred placeholder with accessible anonymous badge when donation is_anonymous is true', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      createAdminFetchMock({
+        donations: [
+          {
+            id: 'don-anon',
+            amount_cents: 7500,
+            currency: 'brl',
+            provider: 'asaas',
+            provider_label: 'Asaas Pix',
+            status: 'succeeded',
+            donor_name: null,
+            is_anonymous: true,
+            donor_doc_masked: '***.111.222-**',
+          },
+          {
+            id: 'don-named',
+            amount_cents: 5000,
+            currency: 'brl',
+            provider: 'asaas',
+            provider_label: 'Asaas Pix',
+            status: 'pending',
+            donor_name: 'Carlos',
+            is_anonymous: false,
+            donor_doc_masked: '***.333.444-**',
+          },
+        ],
+      })
+    );
+
+    window.location.hash = '#/equipe';
+    const { container } = render(<App />);
+
+    await user.type(await screen.findByLabelText(/Chave de acesso da equipe/i), 'secret-admin-key');
+    await user.click(screen.getByRole('button', { name: /Entrar no painel/i }));
+
+    expect(await screen.findByText('Carlos')).toBeInTheDocument();
+    expect(screen.getByText('***.111.222-**')).toBeInTheDocument();
+
+    const blurredEl = container.querySelector('.pg-donor-blurred');
+    expect(blurredEl).toBeInTheDocument();
+    expect(blurredEl).toHaveAttribute('aria-hidden', 'true');
+    expect(blurredEl).toHaveTextContent(/Nome oculto/i);
+
+    const anonBadge = screen.getByLabelText(/Doador anônimo/i);
+    expect(anonBadge).toHaveTextContent(/Anônimo/i);
+    expect(blurredEl.closest('[title]')).toHaveAttribute(
+      'title',
+      expect.stringMatching(/anonimato/i)
+    );
+
+    const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
+    expect(results.violations).toEqual([]);
+  });
 });

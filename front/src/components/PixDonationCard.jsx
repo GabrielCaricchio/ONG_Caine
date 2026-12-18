@@ -51,6 +51,7 @@ export default function PixDonationCard() {
   const [donorCpf, setDonorCpf] = useState('');
   const [donorName, setDonorName] = useState('');
   const [donorEmail, setDonorEmail] = useState('');
+  const [isAnonymous, setIsAnonymous] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
@@ -116,6 +117,10 @@ export default function PixDonationCard() {
       setError(t.pix.errInvalidCpf);
       return;
     }
+    if (!donorName.trim()) {
+      setError(t.pix.errName);
+      return;
+    }
     if (amountCents < 500) {
       setError(t.pix.errMinAmount);
       return;
@@ -133,6 +138,7 @@ export default function PixDonationCard() {
         donor_cpf: digits,
         donor_name: donorName.trim(),
         donor_email: donorEmail.trim(),
+        is_anonymous: isAnonymous,
       });
       setCharge(result);
     } catch (err) {
@@ -254,7 +260,13 @@ export default function PixDonationCard() {
                   type="text"
                   autoComplete="name"
                   value={donorName}
-                  onChange={(e) => setDonorName(e.target.value)}
+                  onChange={(e) => {
+                    setDonorName(e.target.value);
+                    if (error) setError('');
+                  }}
+                  aria-invalid={hasError && !donorName.trim() ? 'true' : undefined}
+                  aria-describedby={hasError ? 'pix-form-error' : undefined}
+                  required
                 />
               </label>
 
@@ -269,6 +281,16 @@ export default function PixDonationCard() {
                 />
               </label>
             </div>
+
+            <label className="ca-pix__checkbox" htmlFor="pix-donor-anonymous">
+              <input
+                id="pix-donor-anonymous"
+                type="checkbox"
+                checked={isAnonymous}
+                onChange={(e) => setIsAnonymous(e.target.checked)}
+              />
+              <span>{t.pix.anonymousLabel}</span>
+            </label>
 
             {hasError && (
               <p id="pix-form-error" className="ca-pix__error" role="alert">

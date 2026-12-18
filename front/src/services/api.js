@@ -231,6 +231,9 @@ function classifyErrorCode(status, rawMessage = '', firstDetail = null) {
   if (loc.includes('donor_cpf') || /cpf/i.test(msg)) {
     return /obrigat[oó]rio/i.test(msg) ? 'CPF_REQUIRED' : 'INVALID_CPF';
   }
+  if (loc.includes('donor_name') || /nome do doador/i.test(msg)) {
+    return 'DONOR_NAME_REQUIRED';
+  }
   if (loc.includes('lgpd_consent') || /consentimento|lgpd/i.test(msg)) {
     return 'LGPD_CONSENT_REQUIRED';
   }
@@ -253,6 +256,7 @@ export function getTranslatedApiError(err, t, scope = 'pix') {
     MAX_DONATION_AMOUNT: t?.pix?.errMaxAmount,
     CPF_REQUIRED: t?.pix?.errCpf,
     INVALID_CPF: t?.pix?.errInvalidCpf,
+    DONOR_NAME_REQUIRED: t?.pix?.errName,
     LGPD_CONSENT_REQUIRED: t?.contato?.errConsent,
     INVALID_CONTACT_FIELDS: t?.contato?.errFields,
     RATE_LIMIT: t?.apiErrors?.rateLimit,

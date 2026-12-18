@@ -457,6 +457,26 @@
   color: var(--success-text);
 }
 
+/* Seletor .ca-pix__checkbox: estiliza a opção de doação anônima com alvo tátil acessível. */
+.ca-pix__checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--heading);
+  cursor: pointer;
+}
+
+/* Seletor .ca-pix__checkbox input: define dimensões e cor de destaque do checkbox de anonimato. */
+.ca-pix__checkbox input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--btn-navy-bg);
+}
+
 /* Seletor .ca-pix__error: estiliza os elementos correspondentes, incluindo estados, tamanho, espaçamento ou aparência visual. */
 .ca-pix__error {
   color: var(--alert-text);

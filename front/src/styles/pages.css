@@ -227,6 +227,21 @@
   color: var(--text-muted);
 }
 
+/* Seletor .pg-donor-anonymous: agrupa o texto borrado e o rótulo de anonimato na tabela da equipe. */
+.pg-donor-anonymous {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Seletor .pg-donor-blurred: aplica desfoque visual e impede seleção sobre o texto substituto anônimo. */
+.pg-donor-blurred {
+  display: inline-block;
+  filter: blur(5px);
+  user-select: none;
+}
+
 /* Seletor .pg-inline-actions: estiliza os elementos correspondentes, incluindo estados, tamanho, espaçamento ou aparência visual. */
 .pg-inline-actions {
   margin-top: 12px;

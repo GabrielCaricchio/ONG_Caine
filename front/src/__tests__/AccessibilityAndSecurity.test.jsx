@@ -81,6 +81,7 @@ describe('Accessibility, Focus Management & Frontend Security', () => {
 
     render(<PixDonationCard />);
     await user.type(screen.getByLabelText(/CPF do doador/i), '52998224725');
+    await user.type(screen.getByLabelText(/^Nome completo/i), 'Maria Silva');
     await user.click(screen.getByRole('button', { name: /Gerar QR Code Pix/i }));
 
     await screen.findByLabelText(/Código Pix Copia e Cola/i);

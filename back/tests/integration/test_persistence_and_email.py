@@ -195,7 +195,11 @@ async def test_donation_fallback_flags_and_status_reconciliation() -> None:
                 fallback_resp = await client.post(
                     "/api/v1/donations/pix",
                     headers={"Idempotency-Key": "fallback-key-1"},
-                    json={"amount_cents": 2000, "donor_cpf": "52998224725"},
+                    json={
+                        "amount_cents": 2000,
+                        "donor_name": "Doador Teste",
+                        "donor_cpf": "52998224725",
+                    },
                 )
                 assert fallback_resp.status_code == 201
                 fb_data = fallback_resp.json()

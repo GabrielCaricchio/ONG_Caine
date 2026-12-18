@@ -443,7 +443,26 @@ export default function Equipe() {
                             <td>{formatBrl(don.amount_cents)}</td>
                             <td>{don.provider_label || don.provider}</td>
                             <td>{don.status}</td>
-                            <td>{don.donor_name || copy.anonymous}</td>
+                            <td>
+                              {don.is_anonymous ? (
+                                <span
+                                  className="pg-donor-anonymous"
+                                  title={copy.anonymousTooltip}
+                                >
+                                  <span className="pg-donor-blurred" aria-hidden="true">
+                                    {copy.anonymousHiddenText}
+                                  </span>
+                                  <span
+                                    className="pg-badge pg-badge--muted"
+                                    aria-label={copy.anonymousAria}
+                                  >
+                                    {copy.anonymous}
+                                  </span>
+                                </span>
+                              ) : (
+                                don.donor_name || copy.anonymous
+                              )}
+                            </td>
                             <td>{don.donor_doc_masked || '—'}</td>
                             <td>
                               {don.provider === 'static_pix' && don.status === 'pending' ? (

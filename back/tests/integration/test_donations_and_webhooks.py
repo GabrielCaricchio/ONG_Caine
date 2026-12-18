@@ -99,6 +99,65 @@ async def test_create_pix_donation_validates_amount_and_cpf(donation_client) -> 
     assert bad_cpf.status_code == 422
 
 
+# test_create_pix_donation_requires_donor_name_and_supports_anonymous: exige nome obrigatório e
+# persiste is_anonymous preservando donor_name para o provedor sem expor em rotas públicas.
+async def test_create_pix_donation_requires_donor_name_and_supports_anonymous() -> None:
+    captured_names: list[str] = []
+
+    class CapturingGateway(FakeAsaasPixGateway):
+        def create_pix_charge(self, req) -> PixChargeResult:
+            captured_names.append(req.donor_name)
+            return super().create_pix_charge(req)
+
+    settings = Settings(
+        app_env="test",
+        payment_provider="asaas",
+        asaas_api_key="$aact_prod_dummy_for_test",
+        asaas_webhook_token="valid-asaas-token",
+        pii_hash_salt="unit-test-salt",
+    )
+    app = create_app(settings=settings)
+    try:
+        with patch("app.api.v1.donations.get_payment_gateway", return_value=CapturingGateway()):
+            async with AsyncClient(
+                transport=ASGITransport(app=app),
+                base_url="http://testserver",
+            ) as client:
+                missing_name = await client.post(
+                    "/api/v1/donations/pix",
+                    json={
+                        "amount_cents": 2000,
+                        "donor_name": "   ",
+                        "donor_cpf": "52998224725",
+                        "is_anonymous": True,
+                    },
+                )
+                assert missing_name.status_code == 422
+
+                ok_resp = await client.post(
+                    "/api/v1/donations/pix",
+                    headers={"Idempotency-Key": "anon-donation-1"},
+                    json={
+                        "amount_cents": 2000,
+                        "donor_name": "Maria Secreta",
+                        "donor_email": "maria@example.org",
+                        "donor_cpf": "52998224725",
+                        "is_anonymous": True,
+                    },
+                )
+                assert ok_resp.status_code == 201
+                body = ok_resp.json()
+                assert "Maria Secreta" not in json.dumps(body)
+
+        assert captured_names == ["Maria Secreta"]
+        stored = await app.state.db.get_donation(body["donation_id"])
+        assert stored is not None
+        assert stored.donor_name == "Maria Secreta"
+        assert stored.is_anonymous is True
+    finally:
+        await app.state.db.close()
+
+
 # test_donation_lifecycle_and_idempotent_asaas_webhook: função assíncrona; recebe donation_client
 # não recebe argumentos externos; retorna None.
 async def test_donation_lifecycle_and_idempotent_asaas_webhook(donation_client) -> None:
@@ -270,7 +329,11 @@ async def test_pix_donation_returns_503_when_no_provider_configured() -> None:
         ) as client:
             resp = await client.post(
                 "/api/v1/donations/pix",
-                json={"amount_cents": 2000, "donor_cpf": "52998224725"},
+                json={
+                    "amount_cents": 2000,
+                    "donor_name": "Doador Teste",
+                    "donor_cpf": "52998224725",
+                },
             )
             assert resp.status_code == 503
             assert "PIX_KEY" in resp.json()["detail"]
@@ -301,7 +364,11 @@ async def test_pix_donation_falls_back_to_static_pix_when_pix_key_set() -> None:
 
             resp = await client.post(
                 "/api/v1/donations/pix",
-                json={"amount_cents": 2000, "donor_cpf": "52998224725"},
+                json={
+                    "amount_cents": 2000,
+                    "donor_name": "Doador Teste",
+                    "donor_cpf": "52998224725",
+                },
             )
             assert resp.status_code == 201
             body = resp.json()

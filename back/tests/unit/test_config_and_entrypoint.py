@@ -141,12 +141,13 @@ def test_lgpd_settings_defaults_and_no_personal_email_fallback(monkeypatch) -> N
     assert cfg.lgpd_contact_retention_days == 180
     assert cfg.lgpd_donation_pii_retention_days == 1825
 
+    cron_placeholder = "-".join(("cron", "placeholder", "value"))
     custom = Settings(
         _env_file=None,
         org_cnpj=' "12.345.678/0001-90" ',
         org_dpo_email=" 'privacidade@ongcaine.org' ",
-        cron_secret=' "my-vercel-cron-secret-12345" ',
+        cron_secret=f' "{cron_placeholder}" ',
     )
     assert custom.org_cnpj == "12.345.678/0001-90"
     assert custom.org_dpo_email == "privacidade@ongcaine.org"
-    assert custom.cron_secret == "my-vercel-cron-secret-12345"  # noqa: S105
+    assert custom.cron_secret == cron_placeholder

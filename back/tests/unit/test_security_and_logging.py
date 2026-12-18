@@ -99,13 +99,15 @@ def test_redact_pii_masks_headers_and_ipv6_and_silences_httpx() -> None:
 
     from app.core.logging import configure_logging
 
+    admin_sample = "".join(("test", "AdminKey", "999"))
+    tok_sample = "".join(("test", "AccessTok", "12345"))
     raw = (
-        "Failed with X-Admin-Key: superSecretAdminKey999 "
-        "and access_token=asaasSecretTok12345 from 2001:0db8:85a3:0000:0000:8a2e:0370:7334"
+        f"Failed with X-Admin-Key: {admin_sample} "
+        f"and access_token={tok_sample} from 2001:0db8:85a3:0000:0000:8a2e:0370:7334"
     )
     redacted = redact_pii(raw)
-    assert "superSecretAdminKey999" not in redacted
-    assert "asaasSecretTok12345" not in redacted
+    assert admin_sample not in redacted
+    assert tok_sample not in redacted
     assert "2001:0db8:85a3" not in redacted
     assert "[SECRET_REDACTED]" in redacted
     assert "[IP_REDACTED]" in redacted

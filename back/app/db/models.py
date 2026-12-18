@@ -94,6 +94,7 @@ class DonationRecord:
     id: str = field(default_factory=lambda: str(uuid4()))
     currency: str = "brl"
     provider_payment_id: str | None = None
+    idempotency_payload_hash: str | None = None
     status: str = "pending"
     donor_name: str | None = None
     is_anonymous: bool = False
@@ -102,6 +103,9 @@ class DonationRecord:
     donor_email_hash: str | None = None
     qr_image_url: str | None = None
     expires_at: datetime | None = None
+    privacy_notice_version: str | None = None
+    retention_expires_at: datetime | None = None
+    anonymized_at: datetime | None = None
     created_at: datetime = field(default_factory=utcnow)
     updated_at: datetime = field(default_factory=utcnow)
 
@@ -114,6 +118,7 @@ class DonationRecord:
             "provider": self.provider,
             "provider_payment_id": self.provider_payment_id,
             "idempotency_key": self.idempotency_key,
+            "idempotency_payload_hash": self.idempotency_payload_hash,
             "status": self.status,
             "donor_name": self.donor_name,
             "is_anonymous": self.is_anonymous,
@@ -123,6 +128,9 @@ class DonationRecord:
             "pix_copy_paste": self.pix_copy_paste,
             "qr_image_url": self.qr_image_url,
             "expires_at": self.expires_at,
+            "privacy_notice_version": self.privacy_notice_version,
+            "retention_expires_at": self.retention_expires_at,
+            "anonymized_at": self.anonymized_at,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
         }
@@ -141,6 +149,7 @@ class DonationRecord:
             provider=str(data["provider"]),
             provider_payment_id=data.get("provider_payment_id"),
             idempotency_key=str(data["idempotency_key"]),
+            idempotency_payload_hash=data.get("idempotency_payload_hash"),
             status=str(data.get("status", "pending")),
             donor_name=data.get("donor_name"),
             is_anonymous=bool(data.get("is_anonymous", False)),
@@ -150,6 +159,9 @@ class DonationRecord:
             pix_copy_paste=str(data["pix_copy_paste"]),
             qr_image_url=data.get("qr_image_url"),
             expires_at=coerce_utc(data.get("expires_at")),
+            privacy_notice_version=data.get("privacy_notice_version"),
+            retention_expires_at=coerce_utc(data.get("retention_expires_at")),
+            anonymized_at=coerce_utc(data.get("anonymized_at")),
             created_at=created,
             updated_at=_require_utc(data.get("updated_at"), default=created),
         )
@@ -187,6 +199,9 @@ class ContactMessageRecord:
     sender_contact_hash: str
     message: str
     lgpd_consent: bool = False
+    lgpd_consent_at: datetime | None = None
+    lgpd_consent_version: str | None = None
+    retention_expires_at: datetime | None = None
     email_notified: bool = False
     id: str = field(default_factory=lambda: str(uuid4()))
     created_at: datetime = field(default_factory=utcnow)
@@ -201,6 +216,9 @@ class ContactMessageRecord:
             "sender_contact_hash": self.sender_contact_hash,
             "message": self.message,
             "lgpd_consent": self.lgpd_consent,
+            "lgpd_consent_at": self.lgpd_consent_at,
+            "lgpd_consent_version": self.lgpd_consent_version,
+            "retention_expires_at": self.retention_expires_at,
             "email_notified": self.email_notified,
             "created_at": self.created_at,
         }
@@ -219,6 +237,9 @@ class ContactMessageRecord:
             sender_contact_hash=str(data["sender_contact_hash"]),
             message=str(data["message"]),
             lgpd_consent=bool(data.get("lgpd_consent", False)),
+            lgpd_consent_at=coerce_utc(data.get("lgpd_consent_at")),
+            lgpd_consent_version=data.get("lgpd_consent_version"),
+            retention_expires_at=coerce_utc(data.get("retention_expires_at")),
             email_notified=bool(data.get("email_notified", False)),
             created_at=_require_utc(data.get("created_at")),
         )

@@ -50,7 +50,8 @@ function ensureBroadcastChannel() {
     const channel = new Ctor(CACHE_CHANNEL_NAME);
     channel.addEventListener?.('message', (event) => {
       if (event?.data?.type === 'invalidate') {
-        clearApiCache(event.data.pathPrefix || '', { broadcast: false });
+        const prefix = typeof event.data.pathPrefix === 'string' ? event.data.pathPrefix : '';
+        clearApiCache(prefix, { broadcast: false });
       }
     });
     activeBroadcastCtor = Ctor;
@@ -206,12 +207,24 @@ export class ApiError extends Error {
   }
 }
 
+const ADMIN_VALIDATION_FIELDS = new Set([
+  'title',
+  'tag',
+  'category',
+  'summary',
+  'description',
+  'content',
+  'cover_image_url',
+  'display_order',
+]);
+
 // classifyErrorCode: Classifica o status HTTP e a mensagem da API em um código de erro traduzível.
 function classifyErrorCode(status, rawMessage = '', firstDetail = null) {
   const loc = Array.isArray(firstDetail?.loc) ? firstDetail.loc.map(String) : [];
   const type = String(firstDetail?.type || '');
   const msg = String(rawMessage || '');
 
+  if (status === 409 && /idempotency/i.test(msg)) return 'IDEMPOTENCY_CONFLICT';
   if (status === 429 || /muitas requisi/i.test(msg)) return 'RATE_LIMIT';
   if (status === 401 || /credencial administrativa|autentica/i.test(msg)) return 'UNAUTHORIZED';
 
@@ -234,11 +247,23 @@ function classifyErrorCode(status, rawMessage = '', firstDetail = null) {
   if (loc.includes('donor_name') || /nome do doador/i.test(msg)) {
     return 'DONOR_NAME_REQUIRED';
   }
+  if (loc.includes('donor_email') || /e-mail valido/i.test(msg)) {
+    return 'INVALID_EMAIL';
+  }
+  if (loc.includes('privacy_acknowledged') || /politica de privacidade/i.test(msg)) {
+    return 'PRIVACY_NOTICE_REQUIRED';
+  }
   if (loc.includes('lgpd_consent') || /consentimento|lgpd/i.test(msg)) {
     return 'LGPD_CONSENT_REQUIRED';
   }
   if (loc.some((part) => ['sender_name', 'sender_contact', 'message'].includes(part))) {
     return 'INVALID_CONTACT_FIELDS';
+  }
+  if (
+    status === 422 &&
+    (loc.some((part) => ADMIN_VALIDATION_FIELDS.has(part)) || /cover_image_url/i.test(msg))
+  ) {
+    return 'ADMIN_VALIDATION_ERROR';
   }
   if (status === 502 || status === 503 || /indispon[ií]vel|n[aã]o foi poss[ií]vel gerar/i.test(msg)) {
     return 'SERVICE_UNAVAILABLE';
@@ -247,7 +272,7 @@ function classifyErrorCode(status, rawMessage = '', firstDetail = null) {
 }
 
 // getTranslatedApiError: Recebe um erro da API e as traduções atuais; retorna a mensagem correta ao usuário.
-export function getTranslatedApiError(err, t, scope = 'pix') {
+export function getTranslatedApiError(err, t, scope = 'pix', fallbackMessage = '') {
   const rawMessage = err instanceof Error ? err.message : '';
   const code = err?.code || classifyErrorCode(err?.status || 0, rawMessage);
 
@@ -257,8 +282,12 @@ export function getTranslatedApiError(err, t, scope = 'pix') {
     CPF_REQUIRED: t?.pix?.errCpf,
     INVALID_CPF: t?.pix?.errInvalidCpf,
     DONOR_NAME_REQUIRED: t?.pix?.errName,
+    INVALID_EMAIL: t?.pix?.errEmail,
+    IDEMPOTENCY_CONFLICT: t?.pix?.errIdempotencyConflict,
+    PRIVACY_NOTICE_REQUIRED: t?.pix?.errPrivacyNotice,
     LGPD_CONSENT_REQUIRED: t?.contato?.errConsent,
     INVALID_CONTACT_FIELDS: t?.contato?.errFields,
+    ADMIN_VALIDATION_ERROR: t?.[scope]?.errMinLengths || t?.apiErrors?.adminValidation,
     RATE_LIMIT: t?.apiErrors?.rateLimit,
     SERVICE_UNAVAILABLE: t?.apiErrors?.unavailable,
     UNAUTHORIZED: t?.apiErrors?.unauthorized,
@@ -270,7 +299,7 @@ export function getTranslatedApiError(err, t, scope = 'pix') {
   if (rawMessage && !isRawPydanticMsg) {
     return rawMessage;
   }
-  return t?.[scope]?.errGeneric || t?.apiErrors?.generic || 'Erro inesperado.';
+  return fallbackMessage || t?.[scope]?.errAction || t?.[scope]?.errGeneric || t?.apiErrors?.generic || 'Erro inesperado.';
 }
 
 // parseError: Lê o JSON ou texto de uma resposta HTTP com falha; retorna uma instância ApiError.
@@ -460,7 +489,7 @@ export function createPixDonation(payload) {
 // fetchDonationStatus: Recebe o ID da doação; consulta e retorna seu status atual.
 export function fetchDonationStatus(donationId) {
   return requestJson(
-    `/api/v1/donations/${donationId}/status`,
+    `/api/v1/donations/${encodeURIComponent(donationId)}/status`,
     undefined,
     'Erro ao consultar status da doação.'
   );
@@ -538,7 +567,7 @@ export function fetchAdminDonations(adminKey) {
 // Confirma manualmente uma doação Pix estática e invalida o cache público de transparência.
 export async function confirmStaticPixDonation(donationId, adminKey) {
   const result = await adminRequest(
-    `/api/v1/admin/donations/${donationId}/confirm`,
+    `/api/v1/admin/donations/${encodeURIComponent(donationId)}/confirm`,
     adminKey,
     { method: 'PATCH' },
     'Não foi possível confirmar a doação.'
@@ -550,7 +579,7 @@ export async function confirmStaticPixDonation(donationId, adminKey) {
 // Rejeita manualmente uma doação Pix estática e invalida o cache público de transparência.
 export async function rejectStaticPixDonation(donationId, adminKey) {
   const result = await adminRequest(
-    `/api/v1/admin/donations/${donationId}/reject`,
+    `/api/v1/admin/donations/${encodeURIComponent(donationId)}/reject`,
     adminKey,
     { method: 'PATCH' },
     'Não foi possível rejeitar a doação.'
@@ -562,7 +591,7 @@ export async function rejectStaticPixDonation(donationId, adminKey) {
 // Consulta/sincroniza no Asaas o estado da pagamento vinculado e invalida o cache público de transparência.
 export async function syncAsaasDonation(donationId, adminKey) {
   const result = await adminRequest(
-    `/api/v1/admin/donations/${donationId}/sync`,
+    `/api/v1/admin/donations/${encodeURIComponent(donationId)}/sync`,
     adminKey,
     { method: 'POST' },
     'Não foi possível sincronizar a doação no Asaas.'
@@ -591,7 +620,7 @@ export async function createAdminProject(payload, adminKey) {
 // Atualiza parcialmente o projeto identificado e invalida o cache público de projetos.
 export async function updateAdminProject(id, payload, adminKey) {
   const result = await adminRequest(
-    `/api/v1/admin/projects/${id}`,
+    `/api/v1/admin/projects/${encodeURIComponent(id)}`,
     adminKey,
     { method: 'PATCH', payload },
     'Não foi possível atualizar o projeto.'
@@ -603,7 +632,7 @@ export async function updateAdminProject(id, payload, adminKey) {
 // Solicita a remoção do projeto identificado e invalida o cache público de projetos.
 export async function deleteAdminProject(id, adminKey) {
   const result = await adminRequest(
-    `/api/v1/admin/projects/${id}`,
+    `/api/v1/admin/projects/${encodeURIComponent(id)}`,
     adminKey,
     { method: 'DELETE' },
     'Não foi possível remover o projeto.'
@@ -637,7 +666,7 @@ export async function createAdminPublication(payload, adminKey) {
 // Atualiza parcialmente a publicação identificada e invalida o cache público de publicações.
 export async function updateAdminPublication(id, payload, adminKey) {
   const result = await adminRequest(
-    `/api/v1/admin/publications/${id}`,
+    `/api/v1/admin/publications/${encodeURIComponent(id)}`,
     adminKey,
     { method: 'PATCH', payload },
     'Não foi possível atualizar a publicação.'
@@ -649,11 +678,41 @@ export async function updateAdminPublication(id, payload, adminKey) {
 // Solicita a remoção da publicação identificada e invalida o cache público de publicações.
 export async function deleteAdminPublication(id, adminKey) {
   const result = await adminRequest(
-    `/api/v1/admin/publications/${id}`,
+    `/api/v1/admin/publications/${encodeURIComponent(id)}`,
     adminKey,
     { method: 'DELETE' },
     'Não foi possível remover a publicação.'
   );
   clearApiCache('/api/v1/publications');
   return result;
+}
+
+// Exclui uma mensagem de contato a pedido do titular para cumprimento do Art. 18 da LGPD.
+export function deleteAdminMessage(messageId, adminKey) {
+  return adminRequest(
+    `/api/v1/admin/messages/${encodeURIComponent(messageId)}`,
+    adminKey,
+    { method: 'DELETE' },
+    'Não foi possível remover a mensagem.'
+  );
+}
+
+// Anonimiza dados pessoais de uma doação preservando valores financeiros agregados de transparência.
+export function anonymizeAdminDonation(donationId, adminKey) {
+  return adminRequest(
+    `/api/v1/admin/donations/${encodeURIComponent(donationId)}/anonymize`,
+    adminKey,
+    { method: 'PATCH' },
+    'Não foi possível anonimizar a doação.'
+  );
+}
+
+// Executa o expurgo de mensagens expiradas e anonimização de PII de doações com retenção vencida.
+export function purgeExpiredLgpdData(adminKey) {
+  return adminRequest(
+    '/api/v1/admin/lgpd/purge',
+    adminKey,
+    { method: 'POST' },
+    'Não foi possível executar o expurgo LGPD.'
+  );
 }

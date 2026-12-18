@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime
 from typing import Any, Protocol
 
 from fastapi import Request
@@ -82,6 +83,9 @@ class DatabaseRepository(Protocol):
 # Agrega quantidade e valor confirmado para divulgar o resumo de transparência.
     async def get_transparency_summary(self) -> tuple[int, int]: ...
 
+# Verifica se o evento de webhook já foi persistido sem marcar novo processamento.
+    async def has_webhook_event(self, event_id: str) -> bool: ...
+
 # Registra evento uma única vez para tornar o processamento de webhook idempotente.
 # record_webhook_event_if_new: função assíncrona; recebe a própria instância (`self`), event_id
 # (str),
@@ -100,6 +104,15 @@ class DatabaseRepository(Protocol):
 # retorna
 # list[ContactMessageRecord].
     async def list_contact_messages(self, limit: int = 50) -> list[ContactMessageRecord]: ...
+
+# Exclui mensagem de contato pelo ID para atender direitos LGPD (eliminação/retenção).
+    async def delete_contact_message(self, message_id: str) -> bool: ...
+
+# Anonimiza dados pessoais de uma doação preservando valores financeiros agregados.
+    async def anonymize_donation(self, donation_id: str) -> DonationRecord | None: ...
+
+# Elimina mensagens expiradas e anonimiza PII de doações cujo prazo de retenção venceu.
+    async def purge_expired_pii(self, *, now: datetime | None = None) -> tuple[int, int]: ...
 
 # Lista projetos ordenados e permite filtrar os arquivados.
     async def list_projects(self, *, only_active: bool) -> list[ProjectRecord]: ...
@@ -353,6 +366,16 @@ class FirestoreRepository:
         values = {entry.alias: int(entry.value or 0) for entry in rows[0]}
         return (values.get("total_count", 0), values.get("total_cents", 0))
 
+# Verifica se o evento de webhook já foi registrado no Firestore.
+    async def has_webhook_event(self, event_id: str) -> bool:
+        snap = (
+            await self._get_client()
+            .collection(COLLECTION_WEBHOOK_EVENTS)
+            .document(event_id)
+            .get()
+        )
+        return bool(snap.exists)
+
 # Cria marcador de evento atomicamente e retorna False se o identificador já foi processado.
 # record_webhook_event_if_new: função assíncrona; recebe a própria instância (`self`), event_id
 # (str),
@@ -395,6 +418,80 @@ class FirestoreRepository:
             ContactMessageRecord.from_dict(doc.id, doc.to_dict() or {})
             async for doc in query.stream()
         ]
+
+# Exclui mensagem de contato pelo ID e informa se o documento existia no Firestore.
+    async def delete_contact_message(self, message_id: str) -> bool:
+        doc_ref = self._get_client().collection(COLLECTION_CONTACT_MESSAGES).document(message_id)
+        snap = await doc_ref.get()
+        if not snap.exists:
+            return False
+        await doc_ref.delete()
+        return True
+
+# Anonimiza dados pessoais de uma doação no Firestore preservando valores e status contábil.
+    async def anonymize_donation(self, donation_id: str) -> DonationRecord | None:
+        doc_ref = self._get_client().collection(COLLECTION_DONATIONS).document(donation_id)
+        snap = await doc_ref.get()
+        if not snap.exists:
+            return None
+        now = utcnow()
+        updates = {
+            "donor_name": None,
+            "donor_doc_hash": None,
+            "donor_doc_masked": None,
+            "donor_email_hash": None,
+            "is_anonymous": True,
+            "anonymized_at": now,
+            "retention_expires_at": None,
+            "updated_at": now,
+        }
+        await doc_ref.update(updates)
+        merged = {**(snap.to_dict() or {}), **updates}
+        return DonationRecord.from_dict(snap.id, merged)
+
+# Executa expurgo de mensagens vencidas e anonimização de PII de doações com prazo expirado.
+    async def purge_expired_pii(self, *, now: datetime | None = None) -> tuple[int, int]:
+        cutoff = now or utcnow()
+        client = self._get_client()
+
+        msg_query = client.collection(COLLECTION_CONTACT_MESSAGES).where(
+            filter=FieldFilter("retention_expires_at", "<=", cutoff)
+        )
+        deleted_messages = 0
+        async for doc in msg_query.stream():
+            await client.collection(COLLECTION_CONTACT_MESSAGES).document(doc.id).delete()
+            deleted_messages += 1
+
+        don_query = client.collection(COLLECTION_DONATIONS).where(
+            filter=FieldFilter("retention_expires_at", "<=", cutoff)
+        )
+        anonymized_donations = 0
+        async for doc in don_query.stream():
+            data = doc.to_dict() or {}
+            pii_fields = (
+                "donor_name",
+                "donor_doc_hash",
+                "donor_doc_masked",
+                "donor_email_hash",
+            )
+            has_pii = any(data.get(field) is not None for field in pii_fields)
+            if not has_pii and data.get("anonymized_at") is not None:
+                continue
+            await client.collection(COLLECTION_DONATIONS).document(doc.id).update(
+                {
+                    "donor_name": None,
+                    "donor_doc_hash": None,
+                    "donor_doc_masked": None,
+                    "donor_email_hash": None,
+                    "is_anonymous": True,
+                    "anonymized_at": cutoff,
+                    "retention_expires_at": None,
+                    "updated_at": cutoff,
+                }
+            )
+            anonymized_donations += 1
+
+        return (deleted_messages, anonymized_donations)
 
 # Lista projetos em ordem de exibição e filtra arquivados quando solicitado.
     async def list_projects(self, *, only_active: bool) -> list[ProjectRecord]:

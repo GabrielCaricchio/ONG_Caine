@@ -3,8 +3,10 @@
 # Responsabilidade: valida doações Pix, cria cobranças e consulta status.
 from __future__ import annotations
 
+import json
 import logging
-from datetime import datetime
+import re
+from datetime import datetime, timedelta
 from typing import Annotated
 from uuid import uuid4
 
@@ -16,7 +18,7 @@ from starlette.concurrency import run_in_threadpool
 from app.core.config import Settings
 from app.core.logging import redact_pii
 from app.core.security import hash_pii, mask_document, validate_cpf
-from app.db.models import DonationRecord
+from app.db.models import DonationRecord, utcnow
 from app.db.repository import DatabaseRepository, get_db_repo
 from app.providers.asaas_pix import AsaasApiError
 from app.providers.factory import build_payment_gateway, build_static_pix_gateway
@@ -26,6 +28,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/donations", tags=["donations"])
 
 _RECONCILABLE_STATUSES = {"succeeded", "failed", "expired"}
+_EMAIL_FORMAT_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 # Constrói o gateway Pix configurado para que a rota use o provedor selecionado.
@@ -63,6 +66,15 @@ class CreatePixDonationRequest(BaseModel):
     donor_email: str = Field(default="", max_length=160)
     donor_cpf: str = Field(default="", max_length=18)
     is_anonymous: bool = False
+    privacy_acknowledged: bool = True
+
+# Exige ciência da política de privacidade quando enviada explicitamente pelo cliente.
+    @field_validator("privacy_acknowledged")
+    @classmethod
+    def check_privacy_acknowledged(cls, value: bool) -> bool:
+        if not value:
+            raise ValueError("Ciencia da politica de privacidade obrigatoria.")
+        return value
 
 # Rejeita nome vazio ou composto apenas por espaços e retorna o texto normalizado.
     @field_validator("donor_name")
@@ -71,6 +83,17 @@ class CreatePixDonationRequest(BaseModel):
         cleaned = value.strip()
         if not cleaned:
             raise ValueError("Informe o nome do doador.")
+        return cleaned
+
+# Permite e-mail vazio; quando preenchido, valida formato básico sem espaços.
+    @field_validator("donor_email")
+    @classmethod
+    def check_donor_email(cls, value: str) -> str:
+        cleaned = value.strip().lower()
+        if not cleaned:
+            return ""
+        if not _EMAIL_FORMAT_RE.match(cleaned):
+            raise ValueError("Informe um e-mail valido.")
         return cleaned
 
 # Rejeita valores abaixo/acima dos limites aceitos e retorna o valor validado.
@@ -153,8 +176,31 @@ async def create_pix_donation(
         )
 
     idem = (idempotency_key or str(uuid4()))[:128]
+    canonical_payload = json.dumps(
+        {
+            "amount_cents": payload.amount_cents,
+            "donor_cpf": payload.donor_cpf,
+            "donor_name": payload.donor_name.strip(),
+            "donor_email": payload.donor_email.strip().lower(),
+            "is_anonymous": payload.is_anonymous,
+        },
+        sort_keys=True,
+    )
+    payload_hash = hash_pii(
+        canonical_payload,
+        salt=settings.pii_hash_salt,
+        purpose="idempotency_payload",
+    )
     existing = await repo.get_donation_by_idempotency_key(idem)
     if existing is not None:
+        if (
+            existing.idempotency_payload_hash is not None
+            and existing.idempotency_payload_hash != payload_hash
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail="Idempotency-Key ja utilizada com parametros diferentes.",
+            )
         return PixDonationResponse(
             donation_id=existing.id,
             status=existing.status,
@@ -180,7 +226,33 @@ async def create_pix_donation(
     try:
         gateway = get_payment_gateway(settings)
         charge = await run_in_threadpool(gateway.create_pix_charge, charge_req)
-    except (AsaasApiError, httpx.HTTPError) as exc:
+    except AsaasApiError as exc:
+        if exc.status_code in {400, 422}:
+            raise HTTPException(
+                status_code=422,
+                detail="Dados invalidos para gerar cobranca Pix no provedor.",
+            ) from exc
+        err_msg = redact_pii(str(exc))
+        if not settings.pix_key.strip():
+            logger.warning(
+                "Asaas Pix unavailable (%s: %s) and no PIX_KEY configured.",
+                type(exc).__name__,
+                err_msg,
+            )
+            raise HTTPException(
+                status_code=502,
+                detail="Nao foi possivel gerar a cobranca Pix via Asaas no momento.",
+            ) from exc
+        logger.warning(
+            "Asaas Pix failed (%s: %s); falling back to static_pix.",
+            type(exc).__name__,
+            err_msg,
+        )
+        charge = await run_in_threadpool(
+            build_static_pix_gateway(settings).create_pix_charge,
+            charge_req,
+        )
+    except httpx.HTTPError as exc:
         err_msg = redact_pii(str(exc))
         if not settings.pix_key.strip():
             logger.warning(
@@ -210,6 +282,9 @@ async def create_pix_donation(
             ),
         ) from exc
 
+    now = utcnow()
+    retention_until = now + timedelta(days=settings.lgpd_donation_pii_retention_days)
+    persisted_name = None if payload.is_anonymous else (payload.donor_name.strip() or None)
     donation = await repo.create_donation(
         DonationRecord(
             amount_cents=payload.amount_cents,
@@ -217,23 +292,30 @@ async def create_pix_donation(
             provider=charge.provider,
             provider_payment_id=charge.provider_payment_id,
             idempotency_key=idem,
+            idempotency_payload_hash=payload_hash,
             status="pending",
-            donor_name=payload.donor_name.strip() or None,
+            donor_name=persisted_name,
             is_anonymous=payload.is_anonymous,
             donor_doc_hash=(
-                hash_pii(payload.donor_cpf, salt=settings.pii_hash_salt)
+                hash_pii(payload.donor_cpf, salt=settings.pii_hash_salt, purpose="cpf")
                 if payload.donor_cpf
                 else None
             ),
             donor_doc_masked=mask_document(payload.donor_cpf) if payload.donor_cpf else None,
             donor_email_hash=(
-                hash_pii(payload.donor_email.strip().lower(), salt=settings.pii_hash_salt)
+                hash_pii(
+                    payload.donor_email.strip().lower(),
+                    salt=settings.pii_hash_salt,
+                    purpose="donation_email",
+                )
                 if payload.donor_email.strip()
                 else None
             ),
             pix_copy_paste=charge.pix_copy_paste,
             qr_image_url=charge.qr_image_url,
             expires_at=charge.expires_at,
+            privacy_notice_version=settings.lgpd_policy_version,
+            retention_expires_at=retention_until,
         )
     )
 

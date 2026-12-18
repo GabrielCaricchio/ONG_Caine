@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 
 afterEach(() => {
+  localStorage.clear();
   vi.unstubAllGlobals();
   window.location.hash = '#/';
 });
@@ -94,6 +95,8 @@ function createAdminFetchMock(overrides = {}) {
               sender_name: 'Joana',
               sender_contact_masked: 'jo***@example.org',
               message: 'Doação de 2 cestas básicas',
+              lgpd_consent_version: '2026-12',
+              lgpd_consent_at: '2026-12-01T10:00:00Z',
               email_notified: true,
               created_at: '2026-12-01T10:00:00Z',
             },
@@ -248,6 +251,7 @@ describe('Expanded Equipe Dashboard & Session Persistence', () => {
       expect(screen.getByRole('button', { name: /^Ativar$/i })).toBeInTheDocument();
     });
     await user.click(screen.getAllByRole('button', { name: /^Remover$/i })[0]);
+    await user.click(screen.getByRole('button', { name: /^Confirmar$/i }));
     await waitFor(() => {
       expect(screen.queryByText('Projeto Editado')).not.toBeInTheDocument();
     });
@@ -273,6 +277,7 @@ describe('Expanded Equipe Dashboard & Session Persistence', () => {
       expect(screen.getByRole('button', { name: /^Publicar$/i })).toBeInTheDocument();
     });
     await user.click(screen.getAllByRole('button', { name: /^Remover$/i }).at(-1));
+    await user.click(screen.getByRole('button', { name: /^Confirmar$/i }));
     await waitFor(() => {
       expect(
         fetchMock.mock.calls.some(([url, init]) =>
@@ -357,7 +362,7 @@ describe('Expanded Equipe Dashboard & Session Persistence', () => {
     await user.type(await screen.findByLabelText(/Chave de acesso da equipe/i), 'wrong-key');
     await user.click(screen.getByRole('button', { name: /Entrar no painel/i }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Credencial administrativa invalida/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Chave de acesso da equipe inválida/i);
     const adminCalls = fetchMock.mock.calls.filter(([url]) =>
       String(url).includes('/api/v1/admin/')
     );
@@ -379,7 +384,7 @@ describe('Expanded Equipe Dashboard & Session Persistence', () => {
             status: 'succeeded',
             donor_name: null,
             is_anonymous: true,
-            donor_doc_masked: '***.111.222-**',
+            donor_doc_masked: null,
           },
           {
             id: 'don-named',
@@ -403,7 +408,7 @@ describe('Expanded Equipe Dashboard & Session Persistence', () => {
     await user.click(screen.getByRole('button', { name: /Entrar no painel/i }));
 
     expect(await screen.findByText('Carlos')).toBeInTheDocument();
-    expect(screen.getByText('***.111.222-**')).toBeInTheDocument();
+    expect(screen.getByText('***.333.444-**')).toBeInTheDocument();
 
     const blurredEl = container.querySelector('.pg-donor-blurred');
     expect(blurredEl).toBeInTheDocument();
@@ -419,5 +424,133 @@ describe('Expanded Equipe Dashboard & Session Persistence', () => {
 
     const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
     expect(results.violations).toEqual([]);
+  });
+
+  it('supports LGPD message deletion, donation anonymization, and expired PII purge', async () => {
+    const user = userEvent.setup();
+    const baseMock = createAdminFetchMock();
+    const fetchMock = vi.fn().mockImplementation(async (url, init) => {
+      const target = String(url);
+      const method = init?.method || 'GET';
+      if (target.endsWith('/api/v1/admin/donations/don-static/anonymize') && method === 'PATCH') {
+        return {
+          ok: true,
+          json: async () => ({
+            donation_id: 'don-static',
+            is_anonymous: true,
+            anonymized_at: '2026-12-17T21:20:00Z',
+          }),
+        };
+      }
+      if (target.endsWith('/api/v1/admin/messages/m1') && method === 'DELETE') {
+        return { ok: true, json: async () => ({ deleted: true, id: 'm1' }) };
+      }
+      if (target.endsWith('/api/v1/admin/lgpd/purge') && method === 'POST') {
+        return {
+          ok: true,
+          json: async () => ({ messages_deleted: 2, donations_anonymized: 1 }),
+        };
+      }
+      return baseMock(url, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    window.location.hash = '#/equipe';
+    const { container } = render(<App />);
+
+    await user.type(await screen.findByLabelText(/Chave de acesso da equipe/i), 'secret-admin-key');
+    await user.click(screen.getByRole('button', { name: /Entrar no painel/i }));
+
+    expect(await screen.findByText('Carlos')).toBeInTheDocument();
+    const anonButtons = screen.getAllByRole('button', { name: /Anonimizar \(LGPD\)/i });
+    await user.click(anonButtons[0]);
+    await user.click(screen.getByRole('button', { name: /^Cancelar$/i }));
+    expect(screen.getByText('Carlos')).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('button', { name: /Anonimizar \(LGPD\)/i })[0]);
+    await user.click(screen.getByRole('button', { name: /^Confirmar$/i }));
+    await waitFor(() => {
+      expect(screen.queryByText('Carlos')).not.toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Executar expurgo LGPD/i }));
+    expect(await screen.findByText(/Expurgo LGPD concluído: 2/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /Mensagens e Alimentos/i }));
+    expect(screen.getByText('Joana')).toBeInTheDocument();
+    expect(screen.getByText(/v2026-12.*2026/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Excluir \(LGPD\)/i }));
+    await user.click(screen.getByRole('button', { name: /^Confirmar$/i }));
+    await waitFor(() => {
+      expect(screen.queryByText('Joana')).not.toBeInTheDocument();
+    });
+
+    const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
+    expect(results.violations).toEqual([]);
+  });
+
+  it('does not refetch admin snapshot when switching language on #/equipe', async () => {
+    const user = userEvent.setup();
+    const fetchMock = createAdminFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    window.location.hash = '#/equipe';
+    render(<App />);
+
+    await user.type(await screen.findByLabelText(/Chave de acesso da equipe/i), 'secret-admin-key');
+    await user.click(screen.getByRole('button', { name: /Entrar no painel/i }));
+    expect(await screen.findByText('Carlos')).toBeInTheDocument();
+
+    const callsBeforeLangChange = fetchMock.mock.calls.filter(([u]) =>
+      String(u).includes('/api/v1/admin/')
+    ).length;
+
+    await user.selectOptions(screen.getByLabelText(/Idioma/i), 'en');
+    expect(await screen.findByRole('heading', { level: 1, name: /Team Dashboard/i })).toBeInTheDocument();
+
+    const callsAfterLangChange = fetchMock.mock.calls.filter(([u]) =>
+      String(u).includes('/api/v1/admin/')
+    ).length;
+    expect(callsAfterLangChange).toBe(callsBeforeLangChange);
+  });
+
+  it('displays translated error message when an admin action fails with 422 Pydantic detail', async () => {
+    const user = userEvent.setup();
+    const baseMock = createAdminFetchMock();
+    const fetchMock = vi.fn().mockImplementation(async (url, init) => {
+      if (String(url).endsWith('/api/v1/admin/projects') && init?.method === 'POST') {
+        return {
+          ok: false,
+          status: 422,
+          json: async () => ({
+            detail: [
+              {
+                loc: ['body', 'title'],
+                type: 'string_too_short',
+                msg: 'String should have at least 2 characters',
+              },
+            ],
+          }),
+        };
+      }
+      return baseMock(url, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    window.location.hash = '#/equipe';
+    render(<App />);
+
+    await user.type(await screen.findByLabelText(/Chave de acesso da equipe/i), 'secret-admin-key');
+    await user.click(screen.getByRole('button', { name: /Entrar no painel/i }));
+    await user.click(await screen.findByRole('tab', { name: /Projetos/i }));
+
+    await user.type(screen.getByLabelText(/Título do projeto/i), 'AB');
+    await user.type(screen.getByLabelText(/Categoria \/ Rótulo/i), 'CD');
+    await user.type(screen.getByLabelText(/^Descrição$/i), 'Descricao valida');
+    await user.click(screen.getByRole('button', { name: /Adicionar projeto/i }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).not.toMatch(/String should have/i);
+    expect(alert).toHaveTextContent(/caracteres|inválid/i);
   });
 });

@@ -321,6 +321,13 @@
   flex-shrink: 0;
 }
 
+/* Seletor .ct-privacy-note: orienta o titular a não enviar dados médicos sensíveis pelo formulário. */
+.ct-privacy-note {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
 /* Seletor .ct-feedback: estiliza os elementos correspondentes, incluindo estados, tamanho, espaçamento ou aparência visual. */
 .ct-feedback {
   font-weight: 700;

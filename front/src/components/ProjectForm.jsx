@@ -39,12 +39,19 @@ export default function ProjectForm({
   const [form, setForm] = useState(() => buildInitialState(initialProject));
   const [formError, setFormError] = useState('');
 
-// handleSubmit: Recebe o envio do formulário, valida CPF/valor e cria a cobrança Pix.
+// handleSubmit: Recebe o envio do formulário, valida campos obrigatórios/comprimentos e salva o projeto.
   const handleSubmit = async (event) => {
     event.preventDefault();
     setFormError('');
-    if (!form.title.trim() || !form.tag.trim() || !form.description.trim()) {
+    const title = form.title.trim();
+    const tag = form.tag.trim();
+    const description = form.description.trim();
+    if (!title || !tag || !description) {
       setFormError(copy.errRequired);
+      return;
+    }
+    if (title.length < 2 || tag.length < 2 || description.length < 5) {
+      setFormError(copy.errMinLengths || copy.errRequired);
       return;
     }
     const orderNum = Number.parseInt(String(form.display_order), 10);

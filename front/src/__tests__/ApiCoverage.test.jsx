@@ -161,4 +161,81 @@ describe('API error translation and fallback branches', () => {
       }));
     await expect(fetchOrgInfo()).rejects.toBeInstanceOf(Error);
   });
+
+  it('encodes path parameters and translates email and idempotency conflict errors', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { fetchDonationStatus, deleteAdminMessage, anonymizeAdminDonation, getTranslatedApiError } =
+      await import('../services/api');
+    const { TRANSLATIONS } = await import('../i18n/translations');
+
+    await fetchDonationStatus('don/1?x=2');
+    await deleteAdminMessage('msg/1', 'k');
+    await anonymizeAdminDonation('don/2', 'k');
+
+    expect(fetchMock.mock.calls[0][0]).toContain('/api/v1/donations/don%2F1%3Fx%3D2/status');
+    expect(fetchMock.mock.calls[1][0]).toContain('/api/v1/admin/messages/msg%2F1');
+    expect(fetchMock.mock.calls[2][0]).toContain('/api/v1/admin/donations/don%2F2/anonymize');
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn()
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 422,
+          json: async () => ({
+            detail: [{ loc: ['body', 'donor_email'], type: 'value_error', msg: 'Value error, email invalido' }],
+          }),
+        })
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 409,
+          json: async () => ({ detail: 'Idempotency-Key ja utilizada com parametros diferentes.' }),
+        })
+    );
+
+    try {
+      await createPixDonation({ amount_cents: 5000 });
+    } catch (err) {
+      expect(getTranslatedApiError(err, TRANSLATIONS['pt-BR'], 'pix')).toMatch(/e-mail válido/i);
+    }
+
+    try {
+      await createPixDonation({ amount_cents: 5000 });
+    } catch (err) {
+      expect(getTranslatedApiError(err, TRANSLATIONS['pt-BR'], 'pix')).toMatch(/tentativa/i);
+    }
+  });
+
+  it('classifies ADMIN_VALIDATION_ERROR and translates admin 422 Pydantic validation errors', async () => {
+    const { updateAdminProject } = await import('../services/api');
+    const { TRANSLATIONS } = await import('../i18n/translations');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce({
+        ok: false,
+        status: 422,
+        json: async () => ({
+          detail: [
+            {
+              loc: ['body', 'title'],
+              type: 'string_too_short',
+              msg: 'String should have at least 2 characters',
+            },
+          ],
+        }),
+      })
+    );
+
+    try {
+      await updateAdminProject('p1', { title: 'A' }, 'secret');
+      throw new Error('should have thrown');
+    } catch (err) {
+      expect(err.code).toBe('ADMIN_VALIDATION_ERROR');
+      const translated = getTranslatedApiError(err, TRANSLATIONS['pt-BR'], 'projetos');
+      expect(translated).not.toMatch(/String should have/i);
+      expect(translated).toMatch(/caracteres|inválid/i);
+    }
+  });
 });

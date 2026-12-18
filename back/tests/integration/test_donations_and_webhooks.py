@@ -152,8 +152,10 @@ async def test_create_pix_donation_requires_donor_name_and_supports_anonymous() 
         assert captured_names == ["Maria Secreta"]
         stored = await app.state.db.get_donation(body["donation_id"])
         assert stored is not None
-        assert stored.donor_name == "Maria Secreta"
+        assert stored.donor_name is None
         assert stored.is_anonymous is True
+        assert stored.privacy_notice_version == "2026-12"
+        assert stored.retention_expires_at is not None
     finally:
         await app.state.db.close()
 
@@ -375,5 +377,218 @@ async def test_pix_donation_falls_back_to_static_pix_when_pix_key_set() -> None:
             assert body["provider"] == "static_pix"
             assert body["pix_copy_paste"].startswith("000201")
             assert body["pix_key"] == "chave-teste@ongcaine.org"
+    finally:
+        await app.state.db.close()
+
+
+# test_pix_validates_email_and_handles_asaas_400_and_idempotency_conflict: valida e-mail
+# opcional, impede fallback indevido em erro 400 do Asaas e rejeita colisão de Idempotency-Key.
+async def test_pix_validates_email_and_handles_asaas_400_and_idempotency_conflict() -> None:
+    from app.providers.asaas_pix import AsaasApiError
+
+    class Rejecting400Gateway(FakeAsaasPixGateway):
+        def create_pix_charge(self, req) -> PixChargeResult:
+            raise AsaasApiError("E-mail invalido no Asaas", status_code=400)
+
+    settings = Settings(
+        app_env="test",
+        payment_provider="asaas",
+        asaas_api_key="$aact_prod_dummy_for_test",
+        asaas_webhook_token="valid-asaas-token-12345",
+        pix_key="fallback@ongcaine.org",
+        pii_hash_salt="unit-test-salt-12345",
+    )
+    app = create_app(settings=settings)
+    try:
+        with patch("app.api.v1.donations.get_payment_gateway", return_value=FakeAsaasPixGateway()):
+            async with AsyncClient(
+                transport=ASGITransport(app=app),
+                base_url="http://testserver",
+            ) as client:
+                bad_email = await client.post(
+                    "/api/v1/donations/pix",
+                    json={
+                        "amount_cents": 2500,
+                        "donor_name": "Ana",
+                        "donor_email": "email-invalido",
+                        "donor_cpf": "52998224725",
+                    },
+                )
+                assert bad_email.status_code == 422
+
+                first = await client.post(
+                    "/api/v1/donations/pix",
+                    headers={"Idempotency-Key": "shared-idem-key"},
+                    json={
+                        "amount_cents": 2500,
+                        "donor_name": "Ana",
+                        "donor_email": "ana@example.org",
+                        "donor_cpf": "52998224725",
+                    },
+                )
+                assert first.status_code == 201
+
+                conflict = await client.post(
+                    "/api/v1/donations/pix",
+                    headers={"Idempotency-Key": "shared-idem-key"},
+                    json={
+                        "amount_cents": 9000,
+                        "donor_name": "Ana",
+                        "donor_email": "ana@example.org",
+                        "donor_cpf": "52998224725",
+                    },
+                )
+                assert conflict.status_code == 409
+
+        with patch("app.api.v1.donations.get_payment_gateway", return_value=Rejecting400Gateway()):
+            async with AsyncClient(
+                transport=ASGITransport(app=app),
+                base_url="http://testserver",
+            ) as client:
+                client_err = await client.post(
+                    "/api/v1/donations/pix",
+                    headers={"Idempotency-Key": "asaas-400-key"},
+                    json={
+                        "amount_cents": 2500,
+                        "donor_name": "Ana",
+                        "donor_email": "ana@example.org",
+                        "donor_cpf": "52998224725",
+                    },
+                )
+                assert client_err.status_code == 422
+    finally:
+        await app.state.db.close()
+
+
+# test_webhook_prevents_succeeded_downgrade_and_preserves_retry_on_failure: impede rebaixar
+# doação confirmada para expired e garante que erro transitório não queime o event_id.
+async def test_webhook_prevents_succeeded_downgrade_and_preserves_retry_on_failure() -> None:
+    settings = Settings(
+        app_env="test",
+        payment_provider="asaas",
+        asaas_api_key="$aact_prod_dummy_for_test",
+        asaas_webhook_token="valid-asaas-token",
+        pii_hash_salt="unit-test-salt-12345",
+    )
+    app = create_app(settings=settings)
+    try:
+        with (
+            patch("app.api.v1.donations.get_payment_gateway", return_value=FakeAsaasPixGateway()),
+            patch("app.api.v1.webhooks.get_payment_gateway", return_value=FakeAsaasPixGateway()),
+        ):
+            async with AsyncClient(
+                transport=ASGITransport(app=app, raise_app_exceptions=False),
+                base_url="http://testserver",
+            ) as client:
+                created = await client.post(
+                    "/api/v1/donations/pix",
+                    headers={"Idempotency-Key": "wh-guard-1"},
+                    json={
+                        "amount_cents": 3500,
+                        "donor_name": "Beatriz",
+                        "donor_cpf": "52998224725",
+                    },
+                )
+                assert created.status_code == 201
+                don_id = created.json()["donation_id"]
+
+                paid_payload = json.dumps(
+                    {
+                        "id": "evt_paid_1",
+                        "event": "PAYMENT_RECEIVED",
+                        "payment": {"id": "pay_wh-guard-1"},
+                    }
+                ).encode("utf-8")
+
+                with patch.object(
+                    app.state.db,
+                    "update_donation_status",
+                    side_effect=RuntimeError("transient firestore error"),
+                ):
+                    failed_wh = await client.post(
+                        "/api/v1/webhooks/asaas",
+                        content=paid_payload,
+                        headers={"asaas-access-token": "valid-asaas-token"},
+                    )
+                    assert failed_wh.status_code == 500
+
+                retried_wh = await client.post(
+                    "/api/v1/webhooks/asaas",
+                    content=paid_payload,
+                    headers={"asaas-access-token": "valid-asaas-token"},
+                )
+                assert retried_wh.status_code == 200
+                assert retried_wh.json() == {"processed": True, "duplicate": False}
+
+                late_overdue = json.dumps(
+                    {
+                        "id": "evt_overdue_late",
+                        "event": "PAYMENT_OVERDUE",
+                        "payment": {"id": "pay_wh-guard-1"},
+                    }
+                ).encode("utf-8")
+                overdue_resp = await client.post(
+                    "/api/v1/webhooks/asaas",
+                    content=late_overdue,
+                    headers={"asaas-access-token": "valid-asaas-token"},
+                )
+                assert overdue_resp.status_code == 200
+
+                status_after = await client.get(f"/api/v1/donations/{don_id}/status")
+                assert status_after.status_code == 200
+                assert status_after.json()["status"] == "succeeded"
+    finally:
+        await app.state.db.close()
+
+
+# test_pix_privacy_acknowledged_and_asaas_422_validation: rejeita privacy_acknowledged=False com
+# 422 e impede fallback static_pix quando Asaas responde HTTP 422.
+async def test_pix_privacy_acknowledged_and_asaas_422_validation() -> None:
+    from app.providers.asaas_pix import AsaasApiError
+
+    class Rejecting422Gateway(FakeAsaasPixGateway):
+        def create_pix_charge(self, req) -> PixChargeResult:
+            raise AsaasApiError("Dados invalidos (422) no Asaas", status_code=422)
+
+    settings = Settings(
+        app_env="test",
+        payment_provider="asaas",
+        asaas_api_key="$aact_prod_dummy_for_test",
+        asaas_webhook_token="valid-asaas-token-12345",
+        pix_key="fallback@ongcaine.org",
+        pii_hash_salt="unit-test-salt-12345",
+    )
+    app = create_app(settings=settings)
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app),
+            base_url="http://testserver",
+        ) as client:
+            rejected_privacy = await client.post(
+                "/api/v1/donations/pix",
+                json={
+                    "amount_cents": 2000,
+                    "donor_name": "Doador Teste",
+                    "donor_cpf": "52998224725",
+                    "privacy_acknowledged": False,
+                },
+            )
+            assert rejected_privacy.status_code == 422
+
+        with patch("app.api.v1.donations.get_payment_gateway", return_value=Rejecting422Gateway()):
+            async with AsyncClient(
+                transport=ASGITransport(app=app),
+                base_url="http://testserver",
+            ) as client:
+                rejected_asaas = await client.post(
+                    "/api/v1/donations/pix",
+                    json={
+                        "amount_cents": 2000,
+                        "donor_name": "Doador Teste",
+                        "donor_cpf": "52998224725",
+                        "privacy_acknowledged": True,
+                    },
+                )
+                assert rejected_asaas.status_code == 422
     finally:
         await app.state.db.close()

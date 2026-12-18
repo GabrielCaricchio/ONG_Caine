@@ -42,17 +42,20 @@ export default function PublicationForm({
   const [form, setForm] = useState(() => buildInitialState(initialPublication));
   const [formError, setFormError] = useState('');
 
-// handleSubmit: Recebe o envio do formulário, valida CPF/valor e cria a cobrança Pix.
+// handleSubmit: Recebe o envio do formulário, valida comprimentos e URL HTTPS e salva a publicação.
   const handleSubmit = async (event) => {
     event.preventDefault();
     setFormError('');
-    if (
-      !form.title.trim() ||
-      !form.category.trim() ||
-      !form.summary.trim() ||
-      !form.content.trim()
-    ) {
+    const title = form.title.trim();
+    const category = form.category.trim();
+    const summary = form.summary.trim();
+    const content = form.content.trim();
+    if (!title || !category || !summary || !content) {
       setFormError(copy.errRequired);
+      return;
+    }
+    if (title.length < 2 || category.length < 2 || summary.length < 5 || content.length < 10) {
+      setFormError(copy.errMinLengths || copy.errRequired);
       return;
     }
     const cleanImage = form.cover_image_url.trim();

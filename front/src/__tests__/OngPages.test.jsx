@@ -119,4 +119,47 @@ describe('NGO Pages: Sobre nos, Projetos, Transparencia & Equipe', () => {
     await user.click(screen.getByRole('button', { name: /Confirmar Pix/i }));
     expect(await screen.findByText(/succeeded/i)).toBeInTheDocument();
   });
+
+  it('renders #/privacidade with controller, DPO, retention, Art. 18 rights, and footer link', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (url) => {
+        if (String(url).includes('/api/v1/org/info')) {
+          return {
+            ok: true,
+            json: async () => ({
+              name: 'ONG CAINE',
+              location: 'Jaboatão dos Guararapes – PE',
+              cnpj: '12.345.678/0001-90',
+              dpo_email: 'privacidade@ongcaine.org',
+              privacy_policy_version: '2026-12',
+              contact_retention_days: 180,
+              donation_pii_retention_days: 1825,
+            }),
+          };
+        }
+        return { ok: true, json: async () => ({ flags: {}, source: 'fallback' }) };
+      })
+    );
+
+    window.location.hash = '#/privacidade';
+    const { container } = render(<App />);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /Política de Privacidade e LGPD/i })
+    ).toBeInTheDocument();
+    expect(await screen.findByText(/12\.345\.678\/0001-90/)).toBeInTheDocument();
+    expect(screen.getByText(/privacidade@ongcaine\.org/i)).toBeInTheDocument();
+    expect(screen.getByText(/180/)).toBeInTheDocument();
+    expect(screen.getByText(/1825/)).toBeInTheDocument();
+    expect(screen.getByText(/Asaas/i)).toBeInTheDocument();
+    expect(screen.getByText(/ong-caine-theme/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Política de Privacidade/i })).toHaveAttribute(
+      'href',
+      '#/privacidade'
+    );
+
+    const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
+    expect(results.violations).toEqual([]);
+  });
 });

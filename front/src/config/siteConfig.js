@@ -19,6 +19,7 @@ export const ROUTES = {
   transparencia: '/transparencia',
   comoAjudar: '/como-ajudar',
   contato: '/contato',
+  privacidade: '/privacidade',
   equipe: '/equipe',
 };
 

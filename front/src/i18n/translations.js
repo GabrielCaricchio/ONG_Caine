@@ -20,6 +20,7 @@ export const TRANSLATIONS = {
       transparencia: 'Transparência — ONG CAINE',
       comoAjudar: 'Como ajudar — ONG CAINE',
       contato: 'Contato — ONG CAINE',
+      privacidade: 'Política de Privacidade e LGPD — ONG CAINE',
       equipe: 'Painel da Equipe — ONG CAINE',
     },
     header: {
@@ -61,6 +62,7 @@ export const TRANSLATIONS = {
       slogan: 'Inclusão, acolhimento e oportunidades.',
       linksAria: 'Links institucionais',
       transparency: 'Transparência',
+      privacy: 'Política de Privacidade',
       teamArea: 'Área da equipe',
       location: 'Jaboatão dos Guararapes – PE',
     },
@@ -182,7 +184,10 @@ export const TRANSLATIONS = {
       fieldStatus: 'Status',
       fieldOrder: 'Ordem de exibição',
       errRequired: 'Preencha título, categoria e descrição.',
+      errMinLengths: 'Use ao menos 2 caracteres em título/categoria e 5 na descrição.',
       errAction: 'Não foi possível salvar o projeto.',
+      confirmActionBtn: 'Confirmar',
+      cancelActionBtn: 'Cancelar',
     },
     publicacoes: {
       eyebrow: 'Notícias e ações',
@@ -208,8 +213,12 @@ export const TRANSLATIONS = {
       fieldImage: 'URL da imagem de capa (opcional, apenas https://)',
       fieldPublished: 'Publicar imediatamente para visitantes',
       errRequired: 'Preencha título, categoria, resumo e conteúdo.',
+      errMinLengths:
+        'Use ao menos 2 caracteres em título/categoria, 5 no resumo e 10 no conteúdo.',
       errImageUrl: 'A URL da imagem deve começar com https:// ou ficar vazia.',
       errAction: 'Não foi possível atualizar a publicação.',
+      confirmActionBtn: 'Confirmar',
+      cancelActionBtn: 'Cancelar',
     },
     transparencia: {
       eyebrow: 'Prestação de contas',
@@ -282,10 +291,14 @@ export const TRANSLATIONS = {
       emailLabel: 'E-mail para recibo (opcional)',
       anonymousLabel: 'Manter meu nome anônimo na área da equipe (aparecerá borrado)',
       errName: 'Informe seu nome para continuar com a doação.',
+      errEmail: 'Informe um e-mail válido ou deixe o campo em branco.',
       errCpf: 'Informe um CPF válido com 11 dígitos para gerar o Pix.',
       errInvalidCpf: 'CPF inválido. Confira os dígitos informados.',
       errMinAmount: 'O valor mínimo da doação é R$ 5,00.',
       errMaxAmount: 'O valor máximo da doação é R$ 10.000,00.',
+      errIdempotencyConflict:
+        'Esta tentativa de pagamento já foi registrada com outros dados. Gere novamente.',
+      errPrivacyNotice: 'É necessário confirmar ciência da Política de Privacidade para continuar.',
       errGeneric: 'Erro inesperado ao gerar o Pix.',
       submitting: 'Gerando Pix...',
       submit: 'Gerar QR Code Pix',
@@ -302,6 +315,10 @@ export const TRANSLATIONS = {
       copyPasteLabel: 'Código Pix Copia e Cola',
       copied: 'Código copiado!',
       copyBtn: 'Copiar código Pix',
+      lgpdNoticePrefix:
+        'Seus dados (CPF, nome e e-mail opcional) são usados para emitir a cobrança Pix e prestação de contas, com processamento pelo operador Asaas Pagamentos. Saiba mais em nossa ',
+      lgpdNoticeLink: 'Política de Privacidade',
+      lgpdNoticeSuffix: '.',
     },
     contato: {
       eyebrow: 'Contato',
@@ -334,6 +351,9 @@ export const TRANSLATIONS = {
       messageLabel: 'Mensagem',
       lgpdConsent:
         'Concordo com o uso dos meus dados exclusivamente para retorno desta solicitação pela ONG CAINE (LGPD).',
+      sensitiveNotice:
+        'Para sua segurança, não envie laudos médicos, diagnósticos ou documentos sensíveis por este formulário.',
+      privacyLinkText: 'Leia nossa Política de Privacidade',
       errConsent: 'É necessário marcar o consentimento LGPD para enviar sua mensagem.',
       errFields: 'Preencha nome, contato e uma mensagem com pelo menos 10 caracteres.',
       errGeneric: 'Erro ao enviar mensagem.',
@@ -415,11 +435,63 @@ export const TRANSLATIONS = {
       colOrder: 'Ordem',
       archiveBtn: 'Arquivar',
       activateBtn: 'Ativar',
+      anonymizeBtn: 'Anonimizar (LGPD)',
+      deleteMsgBtn: 'Excluir (LGPD)',
+      confirmActionBtn: 'Confirmar',
+      cancelActionBtn: 'Cancelar',
+      purgeBtn: 'Executar expurgo LGPD',
+      purgeDone:
+        'Expurgo LGPD concluído: {messages} mensagem(ns) removida(s) e {donations} doação(ões) anonimizada(s).',
+      colConsent: 'Consentimento LGPD',
+      errLgpdAction: 'Erro ao executar ação de conformidade LGPD.',
+    },
+    privacidade: {
+      eyebrow: 'Transparência e Proteção de Dados',
+      title: 'Política de Privacidade e LGPD',
+      lead: 'Explicamos de forma simples como a ONG CAINE coleta, utiliza, protege e descarta dados pessoais em conformidade com a Lei nº 13.709/2018 (LGPD).',
+      versionLabel: 'Versão vigente do aviso',
+      controllerTitle: '1. Controlador e Encarregado (DPO)',
+      controllerDesc:
+        'O tratamento dos dados pessoais coletados neste site é realizado pela ONG CAINE (Jaboatão dos Guararapes – PE).',
+      cnpjLabel: 'CNPJ',
+      cnpjPending: 'Informado mediante solicitação direta à ONG',
+      dpoLabel: 'Canal do Encarregado (DPO)',
+      dpoFallbackLink: 'Solicitar via formulário de contato',
+      dataTitle: '2. Dados coletados e bases legais',
+      dataItems: [
+        'Doações via Pix: CPF, nome e e-mail opcional para emissão da cobrança, prevenção a fraudes, recibo e obrigações legais/contábeis (Art. 7º, II e V). Se você marcar a opção de anonimato, seu nome não é armazenado no banco após a emissão do Pix.',
+        'Formulário de contato e alimentos: nome, e-mail ou telefone (armazenado mascarado + hash HMAC-SHA256) e mensagem mediante consentimento explícito (Art. 7º, I).',
+        'Preferências de acessibilidade e idioma: gravadas apenas no armazenamento local do navegador, sem cookies de rastreamento ou publicidade.',
+      ],
+      sharingTitle: '3. Compartilhamento com operadores',
+      sharingItems: [
+        'Asaas Pagamentos: geração e confirmação das cobranças Pix em reais (BRL).',
+        'Google Cloud Firestore e Vercel: infraestrutura de armazenamento e hospedagem com controle de acesso restrito no servidor.',
+        'Provedor de e-mail (Resend/SMTP, quando habilitado): entrega de notificações internas sobre ofertas de doação de alimentos.',
+      ],
+      retentionTitle: '4. Prazos de retenção e armazenamento local',
+      retentionDesc:
+        'Mensagens de contato são mantidas por até {contactDays} dias após o envio; dados identificáveis de doações seguem prazo legal/contábil de até {donationDays} dias, sendo posteriormente eliminados ou anonimizados preservando apenas totais agregados de transparência.',
+      storageDesc:
+        'Não utilizamos cookies de rastreamento nem ferramentas externas de analytics. Apenas chaves funcionais locais (ong-caine-theme, ong-caine-lang, ong-caine-font-scale, ong-caine-dyslexic-font) e de sessão (ong-caine-chunk-reloaded) são usadas para acessibilidade e estabilidade.',
+      rightsTitle: '5. Direitos dos titulares (Art. 18 da LGPD)',
+      rightsLead:
+        'Você pode solicitar a qualquer momento a confirmação de tratamento, acesso, correção, revogação do consentimento ou eliminação/anonimização de seus dados pessoais:',
+      rightsItems: [
+        'Confirmação da existência de tratamento e acesso aos dados mantidos pela ONG.',
+        'Correção de dados incompletos, inexatos ou desatualizados.',
+        'Anonimização, bloqueio ou eliminação de dados desnecessários ou tratados com consentimento.',
+        'Revogação do consentimento a qualquer momento pelo canal do Encarregado (DPO).',
+      ],
+      contactBtn: 'Exercer direitos / Contato',
+      donateBtn: 'Ir para doação Pix',
     },
     apiErrors: {
       rateLimit: 'Muitas tentativas em sequência. Aguarde alguns segundos e tente novamente.',
       unavailable: 'Serviço temporariamente indisponível. Tente novamente em instantes.',
       unauthorized: 'Chave de acesso da equipe inválida.',
+      adminValidation:
+        'Dados inválidos. Verifique os tamanhos mínimos de caracteres e URLs HTTPS.',
       generic: 'Ocorreu um erro inesperado. Tente novamente.',
     },
   },
@@ -434,6 +506,7 @@ export const TRANSLATIONS = {
       transparencia: 'Transparency — ONG CAINE',
       comoAjudar: 'How to help — ONG CAINE',
       contato: 'Contact — ONG CAINE',
+      privacidade: 'Privacy Policy & LGPD — ONG CAINE',
       equipe: 'Team Dashboard — ONG CAINE',
     },
     header: {
@@ -475,6 +548,7 @@ export const TRANSLATIONS = {
       slogan: 'Inclusion, care and opportunities.',
       linksAria: 'Institutional links',
       transparency: 'Transparency',
+      privacy: 'Privacy Policy',
       teamArea: 'Team area',
       location: 'Jaboatão dos Guararapes – PE',
     },
@@ -596,7 +670,10 @@ export const TRANSLATIONS = {
       fieldStatus: 'Status',
       fieldOrder: 'Display order',
       errRequired: 'Fill in title, tag and description.',
+      errMinLengths: 'Use at least 2 characters for title/tag and 5 for description.',
       errAction: 'Could not save the project.',
+      confirmActionBtn: 'Confirm',
+      cancelActionBtn: 'Cancel',
     },
     publicacoes: {
       eyebrow: 'News and actions',
@@ -622,8 +699,12 @@ export const TRANSLATIONS = {
       fieldImage: 'Cover image URL (optional, https:// only)',
       fieldPublished: 'Publish immediately for visitors',
       errRequired: 'Fill in title, category, summary and content.',
+      errMinLengths:
+        'Use at least 2 characters for title/category, 5 for summary and 10 for content.',
       errImageUrl: 'Image URL must start with https:// or be empty.',
       errAction: 'Could not update publication.',
+      confirmActionBtn: 'Confirm',
+      cancelActionBtn: 'Cancel',
     },
     transparencia: {
       eyebrow: 'Accountability',
@@ -696,10 +777,14 @@ export const TRANSLATIONS = {
       emailLabel: 'Receipt email (optional)',
       anonymousLabel: 'Keep my name anonymous in the team area (it will appear blurred)',
       errName: 'Please enter your name to proceed with the donation.',
+      errEmail: 'Please enter a valid email address or leave the field blank.',
       errCpf: 'Please enter a valid 11-digit CPF to generate Pix.',
       errInvalidCpf: 'Invalid CPF. Please check the entered digits.',
       errMinAmount: 'Minimum donation amount is R$ 5.00.',
       errMaxAmount: 'Maximum donation amount is R$ 10,000.00.',
+      errIdempotencyConflict:
+        'This payment attempt was already registered with different details. Please try again.',
+      errPrivacyNotice: 'Privacy Policy acknowledgment is required to proceed.',
       errGeneric: 'Unexpected error while generating Pix.',
       submitting: 'Generating Pix...',
       submit: 'Generate Pix QR Code',
@@ -716,6 +801,10 @@ export const TRANSLATIONS = {
       copyPasteLabel: 'Pix Copy & Paste Code',
       copied: 'Code copied!',
       copyBtn: 'Copy Pix code',
+      lgpdNoticePrefix:
+        'Your data (CPF, name and optional email) is used to issue the Pix charge and accounting records, processed via Asaas Pagamentos. Learn more in our ',
+      lgpdNoticeLink: 'Privacy Policy',
+      lgpdNoticeSuffix: '.',
     },
     contato: {
       eyebrow: 'Contact',
@@ -748,6 +837,9 @@ export const TRANSLATIONS = {
       messageLabel: 'Message',
       lgpdConsent:
         'I agree to the use of my data exclusively to respond to this request by ONG CAINE (LGPD).',
+      sensitiveNotice:
+        'For your safety, do not send medical reports, diagnoses or sensitive health documents through this form.',
+      privacyLinkText: 'Read our Privacy Policy',
       errConsent: 'You must check the LGPD consent box to send your message.',
       errFields: 'Fill in name, contact and a message with at least 10 characters.',
       errGeneric: 'Error sending message.',
@@ -829,11 +921,62 @@ export const TRANSLATIONS = {
       colOrder: 'Order',
       archiveBtn: 'Archive',
       activateBtn: 'Activate',
+      anonymizeBtn: 'Anonymize (LGPD)',
+      deleteMsgBtn: 'Delete (LGPD)',
+      confirmActionBtn: 'Confirm',
+      cancelActionBtn: 'Cancel',
+      purgeBtn: 'Run LGPD purge',
+      purgeDone:
+        'LGPD purge completed: {messages} message(s) deleted and {donations} donation(s) anonymized.',
+      colConsent: 'LGPD Consent',
+      errLgpdAction: 'Error executing LGPD compliance action.',
+    },
+    privacidade: {
+      eyebrow: 'Transparency and Data Protection',
+      title: 'Privacy Policy & LGPD',
+      lead: 'We explain clearly how ONG CAINE collects, uses, protects, and disposes of personal data in accordance with Brazilian Law 13.709/2018 (LGPD).',
+      versionLabel: 'Current notice version',
+      controllerTitle: '1. Controller and DPO',
+      controllerDesc:
+        'Personal data collected on this website is processed by ONG CAINE (Jaboatão dos Guararapes – PE, Brazil).',
+      cnpjLabel: 'CNPJ',
+      cnpjPending: 'Provided upon direct request to the NGO',
+      dpoLabel: 'Data Protection Officer (DPO)',
+      dpoFallbackLink: 'Request via contact form',
+      dataTitle: '2. Collected data and legal bases',
+      dataItems: [
+        'Pix donations: CPF, name, and optional email for charge issuance, fraud prevention, receipts, and legal/accounting compliance. When anonymity is checked, your name is not stored in the database after issuing the Pix charge.',
+        'Contact and food offers: name, masked contact + HMAC-SHA256 hash, and message based on explicit consent.',
+        'Accessibility and language preferences: stored locally in your browser only, without tracking cookies or ads.',
+      ],
+      sharingTitle: '3. Sharing with processors',
+      sharingItems: [
+        'Asaas Pagamentos: Pix charge generation and payment confirmation in BRL.',
+        'Google Cloud Firestore and Vercel: server-restricted storage and hosting infrastructure.',
+        'Email provider (Resend/SMTP, when enabled): internal notifications for food donation offers.',
+      ],
+      retentionTitle: '4. Retention periods and local storage',
+      retentionDesc:
+        'Contact messages are kept for up to {contactDays} days after submission; identifiable donation data follows a legal/accounting retention of up to {donationDays} days and is subsequently deleted or anonymized while preserving aggregate transparency totals.',
+      storageDesc:
+        'We do not use tracking cookies or external analytics tools. Only functional browser storage keys (ong-caine-theme, ong-caine-lang, ong-caine-font-scale, ong-caine-dyslexic-font) and session stability (ong-caine-chunk-reloaded) are used.',
+      rightsTitle: '5. Data subject rights (LGPD Art. 18)',
+      rightsLead:
+        'You may request confirmation of processing, access, correction, consent withdrawal, or deletion/anonymization at any time:',
+      rightsItems: [
+        'Confirmation of processing and access to personal data held by the NGO.',
+        'Correction of incomplete, inaccurate, or outdated data.',
+        'Anonymization, blocking, or deletion of unnecessary or consent-based data.',
+        'Withdrawal of consent at any time through the DPO channel.',
+      ],
+      contactBtn: 'Exercise rights / Contact',
+      donateBtn: 'Go to Pix donation',
     },
     apiErrors: {
       rateLimit: 'Too many requests in a row. Please wait a few seconds and try again.',
       unavailable: 'Service temporarily unavailable. Please try again shortly.',
       unauthorized: 'Invalid team access key.',
+      adminValidation: 'Invalid input. Check minimum character lengths and HTTPS URLs.',
       generic: 'An unexpected error occurred. Please try again.',
     },
   },
@@ -848,6 +991,7 @@ export const TRANSLATIONS = {
       transparencia: 'Transparencia — ONG CAINE',
       comoAjudar: 'Cómo ayudar — ONG CAINE',
       contato: 'Contacto — ONG CAINE',
+      privacidade: 'Política de Privacidad y LGPD — ONG CAINE',
       equipe: 'Panel del Equipo — ONG CAINE',
     },
     header: {
@@ -889,6 +1033,7 @@ export const TRANSLATIONS = {
       slogan: 'Inclusión, acogida y oportunidades.',
       linksAria: 'Enlaces institucionales',
       transparency: 'Transparencia',
+      privacy: 'Política de Privacidad',
       teamArea: 'Área del equipo',
       location: 'Jaboatão dos Guararapes – PE',
     },
@@ -1010,7 +1155,10 @@ export const TRANSLATIONS = {
       fieldStatus: 'Estado',
       fieldOrder: 'Orden de visualización',
       errRequired: 'Completa título, categoría y descripción.',
+      errMinLengths: 'Usa al menos 2 caracteres en título/categoría y 5 en la descripción.',
       errAction: 'No fue posible guardar el proyecto.',
+      confirmActionBtn: 'Confirmar',
+      cancelActionBtn: 'Cancelar',
     },
     publicacoes: {
       eyebrow: 'Noticias y acciones',
@@ -1036,8 +1184,12 @@ export const TRANSLATIONS = {
       fieldImage: 'URL de imagen de portada (opcional, solo https://)',
       fieldPublished: 'Publicar inmediatamente para visitantes',
       errRequired: 'Completa título, categoría, resumen y contenido.',
+      errMinLengths:
+        'Usa al menos 2 caracteres en título/categoría, 5 en resumen y 10 en contenido.',
       errImageUrl: 'La URL de la imagen debe comenzar con https:// o quedar vacía.',
       errAction: 'No fue posible actualizar la publicación.',
+      confirmActionBtn: 'Confirmar',
+      cancelActionBtn: 'Cancelar',
     },
     transparencia: {
       eyebrow: 'Rendición de cuentas',
@@ -1110,10 +1262,14 @@ export const TRANSLATIONS = {
       emailLabel: 'Correo para recibo (opcional)',
       anonymousLabel: 'Mantener mi nombre anónimo en el área del equipo (aparecerá difuminado)',
       errName: 'Ingresa tu nombre para continuar con la donación.',
+      errEmail: 'Ingresa un correo válido o deja el campo vacío.',
       errCpf: 'Ingresa un CPF válido de 11 dígitos para generar el Pix.',
       errInvalidCpf: 'CPF inválido. Verifica los dígitos ingresados.',
       errMinAmount: 'El monto mínimo de donación es R$ 5,00.',
       errMaxAmount: 'El monto máximo de donación es R$ 10.000,00.',
+      errIdempotencyConflict:
+        'Este intento de pago ya fue registrado con otros datos. Inténtalo de nuevo.',
+      errPrivacyNotice: 'Se requiere confirmar lectura de la Política de Privacidad para continuar.',
       errGeneric: 'Error inesperado al generar el Pix.',
       submitting: 'Generando Pix...',
       submit: 'Generar QR Code Pix',
@@ -1130,6 +1286,10 @@ export const TRANSLATIONS = {
       copyPasteLabel: 'Código Pix Copiar y Pegar',
       copied: '¡Código copiado!',
       copyBtn: 'Copiar código Pix',
+      lgpdNoticePrefix:
+        'Tus datos (CPF, nombre y correo opcional) se utilizan para emitir el cobro Pix y rendición de cuentas mediante Asaas Pagamentos. Más información en nuestra ',
+      lgpdNoticeLink: 'Política de Privacidad',
+      lgpdNoticeSuffix: '.',
     },
     contato: {
       eyebrow: 'Contacto',
@@ -1162,6 +1322,9 @@ export const TRANSLATIONS = {
       messageLabel: 'Mensaje',
       lgpdConsent:
         'Acepto el uso de mis datos exclusivamente para responder a esta solicitud por ONG CAINE (LGPD).',
+      sensitiveNotice:
+        'Por tu seguridad, no envíes informes médicos, diagnósticos ni documentos sensibles de salud por este formulario.',
+      privacyLinkText: 'Lee nuestra Política de Privacidad',
       errConsent: 'Es necesario marcar el consentimiento LGPD para enviar tu mensaje.',
       errFields: 'Completa nombre, contacto y un mensaje con al menos 10 caracteres.',
       errGeneric: 'Error al enviar mensaje.',
@@ -1243,11 +1406,63 @@ export const TRANSLATIONS = {
       colOrder: 'Orden',
       archiveBtn: 'Archivar',
       activateBtn: 'Activar',
+      anonymizeBtn: 'Anonimizar (LGPD)',
+      deleteMsgBtn: 'Eliminar (LGPD)',
+      confirmActionBtn: 'Confirmar',
+      cancelActionBtn: 'Cancelar',
+      purgeBtn: 'Ejecutar purga LGPD',
+      purgeDone:
+        'Purga LGPD completada: {messages} mensaje(s) eliminado(s) y {donations} donación(es) anonimizada(s).',
+      colConsent: 'Consentimiento LGPD',
+      errLgpdAction: 'Error al ejecutar la acción de cumplimiento LGPD.',
+    },
+    privacidade: {
+      eyebrow: 'Transparencia y Protección de Datos',
+      title: 'Política de Privacidad y LGPD',
+      lead: 'Explicamos de forma clara cómo ONG CAINE recopila, utiliza, protege y elimina datos personales conforme a la Ley nº 13.709/2018 (LGPD).',
+      versionLabel: 'Versión vigente del aviso',
+      controllerTitle: '1. Responsable y Encargado (DPO)',
+      controllerDesc:
+        'El tratamiento de datos personales recopilados en este sitio es realizado por ONG CAINE (Jaboatão dos Guararapes – PE, Brasil).',
+      cnpjLabel: 'CNPJ',
+      cnpjPending: 'Informado mediante solicitud directa a la ONG',
+      dpoLabel: 'Canal del Encargado (DPO)',
+      dpoFallbackLink: 'Solicitar mediante formulario de contacto',
+      dataTitle: '2. Datos recopilados y bases legales',
+      dataItems: [
+        'Donaciones vía Pix: CPF, nombre y correo opcional para emisión del cobro, prevención de fraude, recibo y obligaciones legales/contables. Si marcas anonimato, tu nombre no se guarda en la base tras emitir el Pix.',
+        'Formulario de contacto y alimentos: nombre, contacto enmascarado + hash HMAC-SHA256 y mensaje mediante consentimiento explícito.',
+        'Preferencias de accesibilidad e idioma: guardadas solo en el almacenamiento local del navegador, sin cookies de rastreo.',
+      ],
+      sharingTitle: '3. Compartición con operadores',
+      sharingItems: [
+        'Asaas Pagamentos: generación y confirmación de cobros Pix en reales (BRL).',
+        'Google Cloud Firestore y Vercel: infraestructura de almacenamiento y alojamiento con acceso restringido en servidor.',
+        'Proveedor de correo (Resend/SMTP, si está habilitado): avisos internos de ofertas de alimentos.',
+      ],
+      retentionTitle: '4. Plazos de retención y almacenamiento local',
+      retentionDesc:
+        'Los mensajes de contacto se conservan hasta {contactDays} días; los datos identificables de donaciones siguen un plazo legal/contable de hasta {donationDays} días y luego se eliminan o anonimizan preservando totales agregados de transparencia.',
+      storageDesc:
+        'No utilizamos cookies de seguimiento ni analítica externa. Solo se usan claves funcionales locales (ong-caine-theme, ong-caine-lang, ong-caine-font-scale, ong-caine-dyslexic-font) y de sesión (ong-caine-chunk-reloaded) para accesibilidad y estabilidad.',
+      rightsTitle: '5. Derechos de los titulares (Art. 18 LGPD)',
+      rightsLead:
+        'Puedes solicitar confirmación del tratamiento, acceso, corrección, revocación del consentimiento o eliminación/anonimización en cualquier momento:',
+      rightsItems: [
+        'Confirmación de tratamiento y acceso a los datos en poder de la ONG.',
+        'Corrección de datos incompletos, inexactos o desactualizados.',
+        'Anonimización, bloqueo o eliminación de datos innecesarios o tratados con consentimiento.',
+        'Revocación del consentimiento en cualquier momento mediante el canal del DPO.',
+      ],
+      contactBtn: 'Ejercer derechos / Contacto',
+      donateBtn: 'Ir a donación Pix',
     },
     apiErrors: {
       rateLimit: 'Demasiados intentos seguidos. Espera unos segundos e inténtalo de nuevo.',
       unavailable: 'Servicio temporalmente no disponible. Inténtalo de nuevo en unos instantes.',
       unauthorized: 'Clave de acceso del equipo inválida.',
+      adminValidation:
+        'Datos inválidos. Verifica los mínimos de caracteres y las URLs HTTPS válidas.',
       generic: 'Ocurrió un error inesperado. Inténtalo de nuevo.',
     },
   },

@@ -41,6 +41,20 @@ def test_production_safety_rejects_default_or_missing_secrets() -> None:
             )
         )
 
+    with pytest.raises(RuntimeError, match="ASAAS_WEBHOOK_TOKEN"):
+        create_app(
+            Settings(
+                app_env="production",
+                firebase_project_id="ong-caine-prod",
+                firebase_service_account_json=_dummy_sa_json(),
+                pii_hash_salt="prod-random-salt-1234567890",
+                admin_api_key="a-very-strong-admin-key-123456",
+                payment_provider="asaas",
+                asaas_api_key="dummy-asaas-key-for-test",
+                asaas_webhook_token="short",
+            )
+        )
+
     with pytest.raises(RuntimeError, match="ADMIN_API_KEY"):
         create_app(
             Settings(
@@ -51,6 +65,20 @@ def test_production_safety_rejects_default_or_missing_secrets() -> None:
                 admin_api_key="",
                 asaas_api_key="dummy-asaas-key-for-test",
                 asaas_webhook_token="dummy-webhook-token-for-test",
+            )
+        )
+
+    with pytest.raises(RuntimeError, match="ASAAS_WEBHOOK_TOKEN"):
+        create_app(
+            Settings(
+                app_env="production",
+                firebase_project_id="ong-caine-prod",
+                firebase_service_account_json=_dummy_sa_json(),
+                pii_hash_salt="prod-random-salt-1234567890",
+                admin_api_key="a-very-strong-admin-key-123456",
+                payment_provider="asaas",
+                asaas_api_key="dummy-asaas-key-for-test",
+                asaas_webhook_token="short",
             )
         )
 
@@ -124,6 +152,41 @@ async def test_admin_authentication_failures_are_rate_limited_across_routes() ->
             blocked = await client.get(
                 "/api/v1/admin/donations",
                 headers={"X-Admin-Key": settings.admin_api_key},
+            )
+            assert blocked.status_code == 429
+            assert blocked.headers["Retry-After"] == "60"
+    finally:
+        await app.state.db.close()
+
+
+# test_webhook_authentication_failures_are_rate_limited: garante proteção contra força bruta
+# no endpoint de webhook Asaas após 5 falhas 401 por minuto.
+async def test_webhook_authentication_failures_are_rate_limited() -> None:
+    settings = Settings(
+        app_env="test",
+        payment_provider="asaas",
+        asaas_api_key="$aact_prod_dummy_for_test",
+        asaas_webhook_token="very-strong-webhook-token-123",
+        pii_hash_salt="test-salt-1234567890",
+    )
+    app = create_app(settings=settings)
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app),
+            base_url="http://testserver",
+        ) as client:
+            for _ in range(5):
+                resp = await client.post(
+                    "/api/v1/webhooks/asaas",
+                    content=b"{}",
+                    headers={"asaas-access-token": "wrong"},
+                )
+                assert resp.status_code == 401
+
+            blocked = await client.post(
+                "/api/v1/webhooks/asaas",
+                content=b"{}",
+                headers={"asaas-access-token": "very-strong-webhook-token-123"},
             )
             assert blocked.status_code == 429
             assert blocked.headers["Retry-After"] == "60"

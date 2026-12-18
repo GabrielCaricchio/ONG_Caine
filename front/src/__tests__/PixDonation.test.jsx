@@ -497,11 +497,110 @@ describe('Pix Donation Flow on ComoAjudar', () => {
       donor_cpf: '52998224725',
       donor_name: 'Maria Secreta',
       is_anonymous: true,
+      privacy_acknowledged: true,
     });
 
     const results = await axe.run(container, {
       rules: { 'color-contrast': { enabled: false } },
     });
     expect(results.violations).toEqual([]);
+  });
+
+  it('displays LGPD privacy notice with Asaas sharing info and link to #/privacidade', () => {
+    render(<ComoAjudar />);
+    expect(screen.getByText(/Asaas Pagamentos/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Política de Privacidade/i })).toHaveAttribute(
+      'href',
+      '#/privacidade'
+    );
+  });
+
+  it('rejects malformed optional email on client side without calling backend', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ pix_key: '' }) });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<ComoAjudar />);
+    await user.type(screen.getByLabelText(/CPF do doador/i), '52998224725');
+    await user.type(screen.getByLabelText(/^Nome completo/i), 'Maria Silva');
+    await user.type(screen.getByLabelText(/E-mail para recibo/i), 'email-invalido');
+    await user.click(screen.getByRole('button', { name: /Gerar QR Code Pix/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/e-mail válido/i);
+    expect(
+      fetchMock.mock.calls.filter(([u]) => String(u).includes('/api/v1/donations/pix'))
+    ).toHaveLength(0);
+  });
+
+  it('ignores late polling status updates after PixDonationCard unmounts', async () => {
+    vi.useFakeTimers();
+    try {
+      const { fetchTransparencySummary } = await import('../services/api');
+      let resolvePoll;
+      const pollPromise = new Promise((resolve) => {
+        resolvePoll = resolve;
+      });
+      const fetchMock = vi.fn().mockImplementation(async (url) => {
+        if (String(url).includes('/api/v1/donations/pix')) {
+          return {
+            ok: true,
+            json: async () => ({
+              donation_id: 'don-unmount-1',
+              status: 'pending',
+              amount_cents: 5000,
+              currency: 'brl',
+              provider: 'asaas',
+              pix_copy_paste: '000201UNMOUNT',
+              qr_image_url: null,
+            }),
+          };
+        }
+        if (String(url).includes('/api/v1/transparency/summary')) {
+          return {
+            ok: true,
+            json: async () => ({ total_confirmed_cents: 1000, confirmed_count: 1 }),
+          };
+        }
+        if (String(url).includes('/status')) {
+          return pollPromise;
+        }
+        return { ok: true, json: async () => ({}) };
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      await fetchTransparencySummary();
+      const { unmount } = render(<ComoAjudar />);
+      fireEvent.change(screen.getByLabelText(/CPF do doador/i), {
+        target: { value: '52998224725' },
+      });
+      fireEvent.change(screen.getByLabelText(/^Nome completo/i), {
+        target: { value: 'Maria Silva' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Gerar QR Code Pix/i }));
+
+      await vi.waitFor(() => {
+        expect(screen.getByLabelText(/Código Pix Copia e Cola/i)).toBeInTheDocument();
+      });
+
+      await vi.advanceTimersByTimeAsync(5000);
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      unmount();
+      resolvePoll({
+        ok: true,
+        json: async () => ({ status: 'succeeded' }),
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+
+      await fetchTransparencySummary();
+      const summaryCalls = fetchMock.mock.calls.filter(([u]) =>
+        String(u).includes('/api/v1/transparency/summary')
+      );
+      expect(summaryCalls).toHaveLength(1);
+      expect(errorSpy).not.toHaveBeenCalled();
+      errorSpy.mockRestore();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -40,6 +40,10 @@ _ASAAS_STATUS_MAP = {
 class AsaasApiError(RuntimeError):
     """Raised when the Asaas API rejects a request or returns an unexpected response."""
 
+    def __init__(self, message: str, *, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
 
 # Escolhe ambiente sandbox/produção pela chave, permitindo sobrescrita explícita da URL-base.
 def resolve_asaas_base_url(api_key: str, explicit_base_url: str = "") -> str:
@@ -162,7 +166,10 @@ class AsaasPixProvider:
                 )
 
         if response.status_code >= 400:
-            raise AsaasApiError(f"Erro na API Asaas ({_extract_asaas_error(response)}).")
+            raise AsaasApiError(
+                f"Erro na API Asaas ({_extract_asaas_error(response)}).",
+                status_code=response.status_code,
+            )
 
         try:
             data = response.json()

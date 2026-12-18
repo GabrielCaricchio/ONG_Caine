@@ -3,13 +3,15 @@
 # Responsabilidade: protege a gestão de doações, mensagens, projetos e publicações.
 from __future__ import annotations
 
+import hmac
 import logging
 from datetime import UTC, datetime
 from typing import Annotated, Literal
+from urllib.parse import urlparse
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from pydantic import BaseModel, Field, field_validator
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 from starlette.concurrency import run_in_threadpool
 
 from app.api.v1.projects import ProjectItem, PublicProjectsResponse, to_project_item
@@ -33,8 +35,30 @@ router = APIRouter(
     tags=["admin"],
     dependencies=[Depends(require_admin_key)],
 )
+internal_router = APIRouter(prefix="/internal", tags=["internal"])
 
 _SYNCABLE_STATUSES = {"succeeded", "failed", "expired"}
+
+
+# Autoriza execuções agendadas de manutenção LGPD por CRON_SECRET ou X-Admin-Key.
+def require_cron_or_admin_key(
+    request: Request,
+    authorization: Annotated[str | None, Header(alias="Authorization")] = None,
+    x_admin_key: Annotated[str | None, Header(alias="X-Admin-Key")] = None,
+) -> None:
+    settings: Settings = request.app.state.settings
+    expected_cron = str(settings.cron_secret or "").strip()
+    expected_admin = str(settings.admin_api_key or "").strip()
+    if not expected_cron and not expected_admin:
+        raise HTTPException(status_code=503, detail="Acesso interno nao configurado.")
+
+    if expected_cron and authorization and authorization.startswith("Bearer "):
+        token = authorization.removeprefix("Bearer ").strip()
+        if token and hmac.compare_digest(token, expected_cron):
+            return
+    if expected_admin and x_admin_key and hmac.compare_digest(x_admin_key, expected_admin):
+        return
+    raise HTTPException(status_code=401, detail="Credencial interna invalida.")
 
 
 # Constrói o gateway de pagamento para consultar uma cobrança Asaas durante a sincronização.
@@ -42,15 +66,18 @@ def get_payment_gateway(settings: Settings) -> PaymentGateway:
     return build_payment_gateway(settings)
 
 
-# Normaliza URL de imagem vazia para None e rejeita endereços que não usem HTTPS.
+# Normaliza URL de imagem vazia para None e rejeita endereços inválidos ou fora de HTTPS.
 def _validate_https_image_url(value: str | None) -> str | None:
     if value is None:
         return None
     cleaned = value.strip()
     if not cleaned:
         return None
-    if not cleaned.startswith("https://"):
-        raise ValueError("cover_image_url deve iniciar com https://.")
+    if any(ch.isspace() or ord(ch) < 32 for ch in cleaned):
+        raise ValueError("cover_image_url contem caracteres invalidos.")
+    parsed = urlparse(cleaned)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+        raise ValueError("cover_image_url deve ser uma URL HTTPS valida sem credenciais.")
     return cleaned
 
 
@@ -63,6 +90,8 @@ class AdminMessageItem(BaseModel):
     sender_name: str
     sender_contact_masked: str
     message: str
+    lgpd_consent_at: datetime | None = None
+    lgpd_consent_version: str | None = None
     email_notified: bool = False
     created_at: datetime
 
@@ -84,6 +113,7 @@ class AdminDonationItem(BaseModel):
     donor_name: str | None
     is_anonymous: bool = False
     donor_doc_masked: str | None
+    anonymized_at: datetime | None = None
     created_at: datetime
 
 
@@ -115,20 +145,41 @@ class AdminDeleteResponse(BaseModel):
     id: str
 
 
+# Resultado de anonimização LGPD sobre uma doação existente.
+class AdminDonationAnonymizeResponse(BaseModel):
+    donation_id: str
+    is_anonymous: bool
+    anonymized_at: datetime
+
+
+# Contadores devolvidos após execução de expurgo/anonimização por vencimento de retenção.
+class AdminLgpdPurgeResponse(BaseModel):
+    messages_deleted: int
+    donations_anonymized: int
+
+
 # Dados de criação de projeto com limites de tamanho e valores permitidos para status/ordem.
 class AdminProjectCreateRequest(BaseModel):
-    title: str = Field(min_length=2, max_length=160)
-    tag: str = Field(min_length=2, max_length=80)
-    description: str = Field(min_length=5, max_length=2000)
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=160)]
+    tag: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)]
+    description: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=5, max_length=2000)
+    ]
     status: Literal["active", "archived"] = "active"
     display_order: int = Field(default=0, ge=0, le=1000)
 
 
 # Campos opcionais de atualização parcial do projeto, validados pelos mesmos limites da criação.
 class AdminProjectUpdateRequest(BaseModel):
-    title: str | None = Field(default=None, min_length=2, max_length=160)
-    tag: str | None = Field(default=None, min_length=2, max_length=80)
-    description: str | None = Field(default=None, min_length=5, max_length=2000)
+    title: Annotated[
+        str | None, StringConstraints(strip_whitespace=True, min_length=2, max_length=160)
+    ] = None
+    tag: Annotated[
+        str | None, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)
+    ] = None
+    description: Annotated[
+        str | None, StringConstraints(strip_whitespace=True, min_length=5, max_length=2000)
+    ] = None
     status: Literal["active", "archived"] | None = None
     display_order: int | None = Field(default=None, ge=0, le=1000)
 
@@ -137,10 +188,12 @@ class AdminProjectUpdateRequest(BaseModel):
 # Contém title, category, summary, content,
 # cover_image_url, is_published.
 class AdminPublicationCreateRequest(BaseModel):
-    title: str = Field(min_length=2, max_length=180)
-    category: str = Field(min_length=2, max_length=60)
-    summary: str = Field(min_length=5, max_length=400)
-    content: str = Field(min_length=10, max_length=10000)
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=180)]
+    category: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=60)]
+    summary: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=400)]
+    content: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=10, max_length=10000)
+    ]
     cover_image_url: str | None = Field(default=None, max_length=500)
     is_published: bool = True
 
@@ -155,10 +208,18 @@ class AdminPublicationCreateRequest(BaseModel):
 # Contém title, category, summary, content,
 # cover_image_url, is_published.
 class AdminPublicationUpdateRequest(BaseModel):
-    title: str | None = Field(default=None, min_length=2, max_length=180)
-    category: str | None = Field(default=None, min_length=2, max_length=60)
-    summary: str | None = Field(default=None, min_length=5, max_length=400)
-    content: str | None = Field(default=None, min_length=10, max_length=10000)
+    title: Annotated[
+        str | None, StringConstraints(strip_whitespace=True, min_length=2, max_length=180)
+    ] = None
+    category: Annotated[
+        str | None, StringConstraints(strip_whitespace=True, min_length=2, max_length=60)
+    ] = None
+    summary: Annotated[
+        str | None, StringConstraints(strip_whitespace=True, min_length=5, max_length=400)
+    ] = None
+    content: Annotated[
+        str | None, StringConstraints(strip_whitespace=True, min_length=10, max_length=10000)
+    ] = None
     cover_image_url: str | None = Field(default=None, max_length=500)
     is_published: bool | None = None
 
@@ -195,6 +256,7 @@ async def list_contact_messages(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> AdminMessagesResponse:
     rows = await repo.list_contact_messages(limit=limit)
+    logger.info("Admin audit action=list_messages count=%d", len(rows))
     return AdminMessagesResponse(
         items=[
             AdminMessageItem(
@@ -203,6 +265,8 @@ async def list_contact_messages(
                 sender_name=row.sender_name,
                 sender_contact_masked=row.sender_contact_masked,
                 message=row.message,
+                lgpd_consent_at=row.lgpd_consent_at,
+                lgpd_consent_version=row.lgpd_consent_version,
                 email_notified=bool(row.email_notified),
                 created_at=row.created_at,
             )
@@ -221,6 +285,7 @@ async def list_donations(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> AdminDonationsResponse:
     rows = await repo.list_donations(limit=limit)
+    logger.info("Admin audit action=list_donations count=%d", len(rows))
     return AdminDonationsResponse(
         items=[
             AdminDonationItem(
@@ -231,11 +296,83 @@ async def list_donations(
                 status=row.status,
                 donor_name=None if row.is_anonymous else row.donor_name,
                 is_anonymous=bool(row.is_anonymous),
-                donor_doc_masked=row.donor_doc_masked,
+                donor_doc_masked=None if row.is_anonymous else row.donor_doc_masked,
+                anonymized_at=row.anonymized_at,
                 created_at=row.created_at,
             )
             for row in rows
         ]
+    )
+
+
+# Remove definitivamente uma mensagem de contato para atender pedidos de eliminação LGPD.
+@router.delete("/messages/{message_id}", response_model=AdminDeleteResponse)
+async def delete_contact_message(
+    message_id: str,
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
+) -> AdminDeleteResponse:
+    deleted = await repo.delete_contact_message(message_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Mensagem nao encontrada.")
+    logger.info("Admin audit action=delete_message id=%s", message_id)
+    return AdminDeleteResponse(deleted=True, id=message_id)
+
+
+# Anonimiza dados pessoais de uma doação preservando valores agregados de transparência.
+@router.patch(
+    "/donations/{donation_id}/anonymize",
+    response_model=AdminDonationAnonymizeResponse,
+)
+async def anonymize_donation(
+    donation_id: str,
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
+) -> AdminDonationAnonymizeResponse:
+    updated = await repo.anonymize_donation(donation_id)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Doacao nao encontrada.")
+    logger.info("Admin audit action=anonymize_donation id=%s", donation_id)
+    return AdminDonationAnonymizeResponse(
+        donation_id=updated.id,
+        is_anonymous=bool(updated.is_anonymous),
+        anonymized_at=updated.anonymized_at or datetime.now(UTC),
+    )
+
+
+# Executa expurgo de mensagens vencidas e anonimização de PII de doações expiradas.
+@router.post("/lgpd/purge", response_model=AdminLgpdPurgeResponse)
+async def purge_expired_lgpd_data(
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
+) -> AdminLgpdPurgeResponse:
+    deleted_messages, anonymized_donations = await repo.purge_expired_pii()
+    logger.info(
+        "Admin audit action=lgpd_purge deleted_messages=%d anonymized_donations=%d",
+        deleted_messages,
+        anonymized_donations,
+    )
+    return AdminLgpdPurgeResponse(
+        messages_deleted=deleted_messages,
+        donations_anonymized=anonymized_donations,
+    )
+
+
+# Endpoint interno agendável (Vercel Cron) protegido por CRON_SECRET ou X-Admin-Key.
+@internal_router.get(
+    "/lgpd/purge",
+    response_model=AdminLgpdPurgeResponse,
+    dependencies=[Depends(require_cron_or_admin_key)],
+)
+async def scheduled_lgpd_purge(
+    repo: Annotated[DatabaseRepository, Depends(get_db_repo)],
+) -> AdminLgpdPurgeResponse:
+    deleted_messages, anonymized_donations = await repo.purge_expired_pii()
+    logger.info(
+        "Scheduled audit action=lgpd_purge deleted_messages=%d anonymized_donations=%d",
+        deleted_messages,
+        anonymized_donations,
+    )
+    return AdminLgpdPurgeResponse(
+        messages_deleted=deleted_messages,
+        donations_anonymized=anonymized_donations,
     )
 
 
@@ -318,7 +455,8 @@ async def sync_asaas_donation(
         ) from exc
 
     current_status = donation.status
-    if remote_status in _SYNCABLE_STATUSES and remote_status != donation.status:
+    can_transition = not (donation.status == "succeeded" and remote_status == "expired")
+    if can_transition and remote_status in _SYNCABLE_STATUSES and remote_status != donation.status:
         updated = await repo.update_donation_status(donation.id, remote_status)
         if updated is not None:
             current_status = updated.status

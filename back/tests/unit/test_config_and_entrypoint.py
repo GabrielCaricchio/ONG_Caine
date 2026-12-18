@@ -98,25 +98,6 @@ async def test_api_index_exposes_diagnostic_app_instead_of_crashing_on_bad_env(
     finally:
         monkeypatch.delenv("VERCEL", raising=False)
         monkeypatch.delenv("APP_ENV", raising=False)
-
-
-# test_lgpd_settings_defaults_and_no_personal_email_fallback: garante ausência de e-mail pessoal
-# hardcoded como default e saneamento dos parâmetros LGPD.
-def test_lgpd_settings_defaults_and_no_personal_email_fallback(monkeypatch) -> None:
-    monkeypatch.delenv("FOOD_DONATION_NOTIFY_EMAIL", raising=False)
-    cfg = Settings(_env_file=None)
-    assert cfg.food_donation_notify_email == ""
-    assert cfg.lgpd_policy_version
-    assert cfg.lgpd_contact_retention_days == 180
-    assert cfg.lgpd_donation_pii_retention_days == 1825
-
-    custom = Settings(
-        _env_file=None,
-        org_cnpj=' "12.345.678/0001-90" ',
-        org_dpo_email=" 'privacidade@ongcaine.org' ",
-    )
-    assert custom.org_cnpj == "12.345.678/0001-90"
-    assert custom.org_dpo_email == "privacidade@ongcaine.org"
         monkeypatch.delenv("FIREBASE_PROJECT_ID", raising=False)
         monkeypatch.delenv("PII_HASH_SALT", raising=False)
         monkeypatch.delenv("ADMIN_API_KEY", raising=False)
@@ -148,3 +129,24 @@ def test_root_pyproject_contains_redis_matching_requirements_txt() -> None:
     req_txt = (repo_root / "requirements.txt").read_text(encoding="utf-8")
     assert "redis==" in req_txt
     assert "redis==" in root_pyproject
+
+
+# test_lgpd_settings_defaults_and_no_personal_email_fallback: garante ausência de e-mail pessoal
+# hardcoded como default e saneamento dos parâmetros LGPD.
+def test_lgpd_settings_defaults_and_no_personal_email_fallback(monkeypatch) -> None:
+    monkeypatch.delenv("FOOD_DONATION_NOTIFY_EMAIL", raising=False)
+    cfg = Settings(_env_file=None)
+    assert cfg.food_donation_notify_email == ""
+    assert cfg.lgpd_policy_version
+    assert cfg.lgpd_contact_retention_days == 180
+    assert cfg.lgpd_donation_pii_retention_days == 1825
+
+    custom = Settings(
+        _env_file=None,
+        org_cnpj=' "12.345.678/0001-90" ',
+        org_dpo_email=" 'privacidade@ongcaine.org' ",
+        cron_secret=' "my-vercel-cron-secret-12345" ',
+    )
+    assert custom.org_cnpj == "12.345.678/0001-90"
+    assert custom.org_dpo_email == "privacidade@ongcaine.org"
+    assert custom.cron_secret == "my-vercel-cron-secret-12345"  # noqa: S105

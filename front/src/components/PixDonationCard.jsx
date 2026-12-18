@@ -1,8 +1,9 @@
 // Responsabilidade da pasta: define componentes React reutilizáveis da interface.
 // Responsabilidade: coleta dados, cria cobrança Pix e apresenta QR, status e erros.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import { ROUTES } from '../config/siteConfig';
 import { usePreferences } from '../hooks/usePreferences';
 import {
   clearApiCache,
@@ -24,6 +25,7 @@ const PRESET_AMOUNTS = [
 ];
 
 const SAFE_PNG_DATA_URI_RE = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
+const EMAIL_FORMAT_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 // isTrustedAsaasQrImage: Recebe a URL da imagem; aceita apenas Data URI PNG ou domínio HTTPS Asaas confiável.
 function isTrustedAsaasQrImage(rawUrl) {
@@ -57,14 +59,26 @@ export default function PixDonationCard() {
   const [copiedCode, setCopiedCode] = useState(false);
   const [qrImgFailed, setQrImgFailed] = useState(false);
   const [charge, setCharge] = useState(null);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!charge || charge.status !== 'pending' || charge.provider !== 'asaas') {
       return undefined;
     }
+    let cancelled = false;
     const timer = setInterval(async () => {
       try {
         const updated = await fetchDonationStatus(charge.donation_id);
+        if (cancelled || !isMountedRef.current) {
+          return;
+        }
         if (updated.status === 'succeeded') {
           clearApiCache('/api/v1/transparency/summary');
         }
@@ -75,7 +89,10 @@ export default function PixDonationCard() {
         // Mantém a cobrança em segundo plano e tenta novamente na próxima consulta.
       }
     }, 5000);
-    return () => clearInterval(timer);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
   }, [charge]);
 
 // handlePreset: Recebe um valor em centavos e atualiza os campos de valor da doação.
@@ -121,6 +138,11 @@ export default function PixDonationCard() {
       setError(t.pix.errName);
       return;
     }
+    const cleanEmail = donorEmail.trim().toLowerCase();
+    if (cleanEmail && !EMAIL_FORMAT_RE.test(cleanEmail)) {
+      setError(t.pix.errEmail);
+      return;
+    }
     if (amountCents < 500) {
       setError(t.pix.errMinAmount);
       return;
@@ -137,14 +159,21 @@ export default function PixDonationCard() {
         amount_cents: amountCents,
         donor_cpf: digits,
         donor_name: donorName.trim(),
-        donor_email: donorEmail.trim(),
+        donor_email: cleanEmail,
         is_anonymous: isAnonymous,
+        privacy_acknowledged: true,
       });
-      setCharge(result);
+      if (isMountedRef.current) {
+        setCharge(result);
+      }
     } catch (err) {
-      setError(getTranslatedApiError(err, t, 'pix'));
+      if (isMountedRef.current) {
+        setError(getTranslatedApiError(err, t, 'pix'));
+      }
     } finally {
-      setLoading(false);
+      if (isMountedRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -277,7 +306,16 @@ export default function PixDonationCard() {
                   type="email"
                   autoComplete="email"
                   value={donorEmail}
-                  onChange={(e) => setDonorEmail(e.target.value)}
+                  onChange={(e) => {
+                    setDonorEmail(e.target.value);
+                    if (error) setError('');
+                  }}
+                  aria-invalid={
+                    hasError && donorEmail.trim() && !EMAIL_FORMAT_RE.test(donorEmail.trim())
+                      ? 'true'
+                      : undefined
+                  }
+                  aria-describedby={hasError ? 'pix-form-error' : undefined}
                 />
               </label>
             </div>
@@ -291,6 +329,12 @@ export default function PixDonationCard() {
               />
               <span>{t.pix.anonymousLabel}</span>
             </label>
+
+            <p className="ca-pix__privacy-note">
+              {t.pix.lgpdNoticePrefix}
+              <a href={`#${ROUTES.privacidade}`}>{t.pix.lgpdNoticeLink}</a>
+              {t.pix.lgpdNoticeSuffix}
+            </p>
 
             {hasError && (
               <p id="pix-form-error" className="ca-pix__error" role="alert">

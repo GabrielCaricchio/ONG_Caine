@@ -119,6 +119,10 @@ class InMemoryRepository:
         confirmed = [d for d in self._donations.values() if d.status == "succeeded"]
         return (len(confirmed), sum(d.amount_cents for d in confirmed))
 
+# Verifica em memória se o evento de webhook já foi processado anteriormente.
+    async def has_webhook_event(self, event_id: str) -> bool:
+        return event_id in self._webhook_events
+
 # Registra evento somente se inédito e retorna False para repetição, garantindo idempotência.
 # record_webhook_event_if_new: função assíncrona; recebe a própria instância (`self`), event_id
 # (str),
@@ -149,6 +153,64 @@ class InMemoryRepository:
     async def list_contact_messages(self, limit: int = 50) -> list[ContactMessageRecord]:
         items = sorted(self._contact_messages.values(), key=lambda x: x.created_at, reverse=True)
         return [deepcopy(item) for item in items[:limit]]
+
+# Exclui mensagem de contato pelo ID e informa se o registro existia em memória.
+    async def delete_contact_message(self, message_id: str) -> bool:
+        return self._contact_messages.pop(message_id, None) is not None
+
+# Anonimiza campos pessoais de uma doação preservando valores agregados de transparência.
+    async def anonymize_donation(self, donation_id: str) -> DonationRecord | None:
+        item = self._donations.get(donation_id)
+        if item is None:
+            return None
+        now = utcnow()
+        item.donor_name = None
+        item.donor_doc_hash = None
+        item.donor_doc_masked = None
+        item.donor_email_hash = None
+        item.is_anonymous = True
+        item.anonymized_at = now
+        item.retention_expires_at = None
+        item.updated_at = now
+        return deepcopy(item)
+
+# Remove mensagens expiradas e anonimiza PII de doações cujo prazo de retenção venceu.
+    async def purge_expired_pii(self, *, now: datetime | None = None) -> tuple[int, int]:
+        cutoff = now or utcnow()
+        expired_msg_ids = [
+            msg_id
+            for msg_id, msg in self._contact_messages.items()
+            if msg.retention_expires_at is not None and msg.retention_expires_at <= cutoff
+        ]
+        for msg_id in expired_msg_ids:
+            self._contact_messages.pop(msg_id, None)
+
+        anonymized_count = 0
+        for donation in self._donations.values():
+            if donation.retention_expires_at is None or donation.retention_expires_at > cutoff:
+                continue
+            has_pii = any(
+                val is not None
+                for val in (
+                    donation.donor_name,
+                    donation.donor_doc_hash,
+                    donation.donor_doc_masked,
+                    donation.donor_email_hash,
+                )
+            )
+            if not has_pii and donation.anonymized_at is not None:
+                continue
+            donation.donor_name = None
+            donation.donor_doc_hash = None
+            donation.donor_doc_masked = None
+            donation.donor_email_hash = None
+            donation.is_anonymous = True
+            donation.anonymized_at = cutoff
+            donation.retention_expires_at = None
+            donation.updated_at = cutoff
+            anonymized_count += 1
+
+        return (len(expired_msg_ids), anonymized_count)
 
 # Lista projetos ordenados e, quando solicitado, exclui os que estão arquivados.
     async def list_projects(self, *, only_active: bool) -> list[ProjectRecord]:

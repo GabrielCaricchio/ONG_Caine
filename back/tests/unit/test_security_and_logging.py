@@ -92,6 +92,29 @@ def test_hash_pii_separates_domains_when_purpose_is_set() -> None:
     assert h_contact != h_donor
 
 
+# test_redact_pii_masks_headers_and_ipv6_and_silences_httpx: garante redação de headers
+# sensíveis/IPv6 e nível WARNING para loggers httpx/httpcore após configure_logging.
+def test_redact_pii_masks_headers_and_ipv6_and_silences_httpx() -> None:
+    import logging
+
+    from app.core.logging import configure_logging
+
+    raw = (
+        "Failed with X-Admin-Key: superSecretAdminKey999 "
+        "and access_token=asaasSecretTok12345 from 2001:0db8:85a3:0000:0000:8a2e:0370:7334"
+    )
+    redacted = redact_pii(raw)
+    assert "superSecretAdminKey999" not in redacted
+    assert "asaasSecretTok12345" not in redacted
+    assert "2001:0db8:85a3" not in redacted
+    assert "[SECRET_REDACTED]" in redacted
+    assert "[IP_REDACTED]" in redacted
+
+    configure_logging()
+    assert logging.getLogger("httpx").level == logging.WARNING
+    assert logging.getLogger("httpcore").level == logging.WARNING
+
+
 # test_resolve_client_ip_ignores_spoofed_headers_without_trusted_proxy: função; não recebe
 # argumentos externos; retorna None.
 def test_resolve_client_ip_ignores_spoofed_headers_without_trusted_proxy() -> None:
@@ -127,3 +150,19 @@ def test_resolve_client_ip_reads_vercel_edge_headers_when_enabled() -> None:
         ],
     )
     assert resolve_client_ip(req, trust_vercel_headers=True) == "198.51.100.88"
+
+
+# test_redact_pii_masks_compressed_ipv6_and_preserves_timestamps: garante redação de ::1/IPv6
+# comprimido sem corromper horários comuns de log.
+def test_redact_pii_masks_compressed_ipv6_and_preserves_timestamps() -> None:
+    raw = (
+        "12:30:45 peer=::1 gw=fe80::1 edge=[2001:db8::1]:8000 "
+        "mapped=::ffff:192.0.2.1"
+    )
+    redacted = redact_pii(raw)
+    assert "12:30:45" in redacted
+    assert "::1" not in redacted
+    assert "fe80::1" not in redacted
+    assert "2001:db8::1" not in redacted
+    assert "192.0.2.1" not in redacted
+    assert redacted.count("[IP_REDACTED]") == 4

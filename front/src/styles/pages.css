@@ -84,6 +84,28 @@
   color: var(--heading);
 }
 
+/* Seletor .pg-meta-note: exibe metadados discretos de versão/data nos cabeçalhos institucionais. */
+.pg-meta-note {
+  margin-top: 10px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+/* Seletor .pg-list: organiza itens informativos com espaçamento e marcadores legíveis. */
+.pg-list {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+  color: var(--text);
+  line-height: 1.6;
+}
+
+/* Seletor .pg-card--spaced: adiciona margem superior ao cartão complementar abaixo da grade. */
+.pg-card--spaced {
+  margin-top: 24px;
+}
+
 /* Seletor .pg-actions: estiliza os elementos correspondentes, incluindo estados, tamanho, espaçamento ou aparência visual. */
 .pg-actions {
   margin-top: 28px;

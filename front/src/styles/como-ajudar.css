@@ -477,6 +477,20 @@
   accent-color: var(--btn-navy-bg);
 }
 
+/* Seletor .ca-pix__privacy-note: exibe o aviso resumido LGPD abaixo das opções de doação Pix. */
+.ca-pix__privacy-note {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* Seletor .ca-pix__privacy-note a: destaca o link para a Política de Privacidade com contraste acessível. */
+.ca-pix__privacy-note a {
+  color: var(--heading);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
 /* Seletor .ca-pix__error: estiliza os elementos correspondentes, incluindo estados, tamanho, espaçamento ou aparência visual. */
 .ca-pix__error {
   color: var(--alert-text);

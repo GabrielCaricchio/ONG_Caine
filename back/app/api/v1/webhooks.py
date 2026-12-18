@@ -54,8 +54,7 @@ async def handle_asaas_webhook(
     except Exception as exc:
         raise HTTPException(status_code=401, detail="Token webhook Asaas invalido.") from exc
 
-    is_new = await repo.record_webhook_event_if_new(event.event_id, event.event_type)
-    if not is_new:
+    if await repo.has_webhook_event(event.event_id):
         return {"processed": False, "duplicate": True}
 
     new_status = _STATUS_MAP.get(event.event_type)
@@ -66,6 +65,12 @@ async def handle_asaas_webhook(
         if donation is None and event.alternate_payment_id:
             donation = await repo.get_donation_by_provider_payment_id(event.alternate_payment_id)
         if donation is not None:
-            await repo.update_donation_status(donation.id, new_status)
+            can_transition = not (donation.status == "succeeded" and new_status == "expired")
+            if can_transition and new_status != donation.status:
+                await repo.update_donation_status(donation.id, new_status)
+
+    is_new = await repo.record_webhook_event_if_new(event.event_id, event.event_type)
+    if not is_new:
+        return {"processed": False, "duplicate": True}
 
     return {"processed": True, "duplicate": False}

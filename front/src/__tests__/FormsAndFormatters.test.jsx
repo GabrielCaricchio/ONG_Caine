@@ -94,6 +94,7 @@ const publicationCopy = {
   fieldImage: 'Imagem',
   fieldPublished: 'Publicado',
   errRequired: 'Preencha todos os campos.',
+  errMinLengths: 'Use ao menos 2 caracteres em título/categoria, 5 no resumo e 10 no conteúdo.',
   errImageUrl: 'Informe uma URL HTTPS valida.',
   saveBtn: 'Salvar publicacao',
   addBtn: 'Adicionar publicacao',
@@ -185,7 +186,7 @@ describe('admin forms', () => {
           title: 'Inicial',
           category: 'Categoria',
           summary: 'Resumo',
-          content: 'Conteudo',
+          content: 'Conteudo completo da publicacao.',
           cover_image_url: 'https://example.org/cover.png',
           is_published: false,
         }}
@@ -206,5 +207,39 @@ describe('admin forms', () => {
 
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects short inputs matching backend min-length constraints on ProjectForm and PublicationForm', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(true);
+
+    const { rerender } = render(
+      <ProjectForm
+        onSave={onSave}
+        onCancel={vi.fn()}
+        copy={{ ...projectCopy, errMinLengths: 'Tamanho minimo invalido.' }}
+      />
+    );
+    await user.type(screen.getByLabelText('Titulo'), 'A');
+    await user.type(screen.getByLabelText('Rotulo'), 'B');
+    await user.type(screen.getByLabelText('Descricao'), 'Curta');
+    await user.click(screen.getByRole('button', { name: 'Adicionar projeto' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Tamanho minimo invalido.');
+    expect(onSave).not.toHaveBeenCalled();
+
+    rerender(
+      <PublicationForm
+        onSave={onSave}
+        onCancel={vi.fn()}
+        copy={publicationCopy}
+      />
+    );
+    await user.type(screen.getByLabelText('Titulo'), 'A');
+    await user.type(screen.getByLabelText('Categoria'), 'B');
+    await user.type(screen.getByLabelText('Resumo'), 'Cur');
+    await user.type(screen.getByLabelText('Conteudo'), 'Curto');
+    await user.click(screen.getByRole('button', { name: 'Adicionar publicacao' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/2 caracteres/i);
+    expect(onSave).not.toHaveBeenCalled();
   });
 });

@@ -29,6 +29,11 @@ class OrgInfoResponse(BaseModel):
     facebook_url: str
     public_email: str
     public_phone: str
+    cnpj: str = ""
+    dpo_email: str = ""
+    privacy_policy_version: str = "2026-12"
+    contact_retention_days: int = 180
+    donation_pii_retention_days: int = 1825
     pix_only: bool
     payment_provider: str
     pix_key: str = ""
@@ -54,6 +59,11 @@ async def get_org_info(request: Request, response: Response) -> OrgInfoResponse 
         facebook_url=settings.org_facebook_url.strip(),
         public_email=settings.org_public_email.strip(),
         public_phone=settings.org_public_phone.strip(),
+        cnpj=settings.org_cnpj.strip(),
+        dpo_email=(settings.org_dpo_email.strip() or settings.org_public_email.strip()),
+        privacy_policy_version=settings.lgpd_policy_version.strip(),
+        contact_retention_days=settings.lgpd_contact_retention_days,
+        donation_pii_retention_days=settings.lgpd_donation_pii_retention_days,
         pix_only=True,
         payment_provider=settings.payment_provider,
         pix_key=settings.pix_key.strip() if should_expose_pix_key else "",

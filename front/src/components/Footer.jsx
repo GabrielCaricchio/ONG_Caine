@@ -24,6 +24,7 @@ export default function Footer() {
         <div className="footer__meta">
           <nav className="footer__links" aria-label={t.footer.linksAria}>
             <a href={`#${ROUTES.transparencia}`}>{t.footer.transparency}</a>
+            <a href={`#${ROUTES.privacidade}`}>{t.footer.privacy}</a>
             <a href={`#${ROUTES.equipe}`}>{t.footer.teamArea}</a>
             <a href={SOCIAL.instagram} target="_blank" rel="noopener noreferrer">
               Instagram

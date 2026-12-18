@@ -337,6 +337,7 @@ async def test_email_notifier_smtp_and_unconfigured_paths() -> None:
         smtp_user="notifier@ongcaine.org",
         smtp_password="dummy-smtp-token",  # noqa: S106
         smtp_use_tls=True,
+        food_donation_notify_email="equipe@ongcaine.org",
     )
     smtp_notifier = ConfiguredEmailNotifier(smtp_cfg)
     assert smtp_notifier.resolved_provider() == "smtp"

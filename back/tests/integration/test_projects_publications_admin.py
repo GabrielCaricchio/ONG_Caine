@@ -26,6 +26,7 @@ async def full_admin_client():
         asaas_webhook_token="wh_token_dummy",
         pix_key="pix@ongcaine.org",
         resend_api_key="re_test_dummy",
+        food_donation_notify_email="equipe@ongcaine.org",
     )
     app = create_app(settings=settings)
     await app.state.db.ensure_ready()
@@ -288,3 +289,69 @@ async def test_cors_allows_delete_and_put_preflight(full_admin_client) -> None:
     allow_methods = resp.headers.get("access-control-allow-methods", "")
     assert "DELETE" in allow_methods
     assert "PUT" in allow_methods
+
+
+# test_admin_rejects_whitespace_strings_and_malformed_https_urls: rejeita strings só com
+# espaços e URLs HTTPS inválidas/com credenciais embutidas, e impede downgrade no sync Asaas.
+async def test_admin_rejects_whitespace_strings_and_malformed_https_urls(
+    full_admin_client,
+) -> None:
+    bad_proj = await full_admin_client.post(
+        "/api/v1/admin/projects",
+        headers=_ADMIN_HEADERS,
+        json={"title": "   ", "tag": "   ", "description": "     "},
+    )
+    assert bad_proj.status_code == 422
+
+    for bad_url in (
+        "https://",
+        "https://user:pass@evil.example.org/img.png",
+        "https://evil.example.org/has space.png",
+    ):
+        bad_pub = await full_admin_client.post(
+            "/api/v1/admin/publications",
+            headers=_ADMIN_HEADERS,
+            json={
+                "title": "Titulo Valido",
+                "category": "Acao",
+                "summary": "Resumo valido",
+                "content": "Conteudo suficientemente longo.",
+                "cover_image_url": bad_url,
+            },
+        )
+        assert bad_pub.status_code == 422
+
+    class OverdueGateway:
+        def get_payment_status(self, provider_payment_id: str) -> str:
+            return "expired"
+
+    with patch("app.api.v1.admin.get_payment_gateway", return_value=OverdueGateway()):
+        sync_paid = await full_admin_client.post(
+            "/api/v1/admin/donations/don-asaas-pending/sync",
+            headers=_ADMIN_HEADERS,
+        )
+        assert sync_paid.status_code == 200
+        assert sync_paid.json()["status"] == "expired"
+
+    # Cria uma doação já confirmada (succeeded) e garante que sync não rebaixa para expired.
+    from app.db.models import DonationRecord
+
+    await full_admin_client._transport.app.state.db.create_donation(  # type: ignore[attr-defined]
+        DonationRecord(
+            id="don-asaas-succeeded",
+            amount_cents=5000,
+            currency="brl",
+            provider="asaas",
+            provider_payment_id="pay_succ_1",
+            idempotency_key="idem-succ-1",
+            status="succeeded",
+            pix_copy_paste="000201SUCC",
+        )
+    )
+    with patch("app.api.v1.admin.get_payment_gateway", return_value=OverdueGateway()):
+        no_downgrade = await full_admin_client.post(
+            "/api/v1/admin/donations/don-asaas-succeeded/sync",
+            headers=_ADMIN_HEADERS,
+        )
+        assert no_downgrade.status_code == 200
+        assert no_downgrade.json()["status"] == "succeeded"

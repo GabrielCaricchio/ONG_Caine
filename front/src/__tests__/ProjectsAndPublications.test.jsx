@@ -180,6 +180,8 @@ describe('Dynamic Projetos & Publicacoes Pages', () => {
 
     const deleteButtons = screen.getAllByRole('button', { name: /^Remover$/i });
     await user.click(deleteButtons[1]);
+    expect(screen.getByText('Novo Projeto TEA')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Confirmar$/i }));
 
     await waitFor(() => {
       expect(screen.queryByText('Novo Projeto TEA')).not.toBeInTheDocument();
@@ -320,6 +322,8 @@ describe('Dynamic Projetos & Publicacoes Pages', () => {
 
     const deleteButtons = screen.getAllByRole('button', { name: /^Remover$/i });
     await user.click(deleteButtons[0]);
+    expect(screen.getByText('Nova Ação CAINE')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Confirmar$/i }));
 
     await waitFor(() => {
       expect(screen.queryByText('Nova Ação CAINE')).not.toBeInTheDocument();

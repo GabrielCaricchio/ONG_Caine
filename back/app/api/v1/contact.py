@@ -3,14 +3,15 @@
 # Responsabilidade: recebe contatos com consentimento, minimiza dados e notifica a ONG.
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request, status
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, StringConstraints, field_validator
 
 from app.core.config import Settings
 from app.core.security import hash_pii
-from app.db.models import ContactMessageRecord
+from app.db.models import ContactMessageRecord, utcnow
 from app.db.repository import DatabaseRepository, get_db_repo
 from app.providers.email_notifier import ConfiguredEmailNotifier, EmailNotifier
 
@@ -30,8 +31,10 @@ def _mask_contact(raw: str) -> str:
         local, domain = clean.split("@", 1)
         prefix = local[:2] if len(local) >= 2 else "*"
         return f"{prefix}***@{domain}"
-    if len(clean) <= 4:
-        return "****"
+    if len(clean) <= 6:
+        return "*" * len(clean)
+    if len(clean) <= 8:
+        return f"{'*' * (len(clean) - 2)}{clean[-2:]}"
     return f"{'*' * (len(clean) - 4)}{clean[-4:]}"
 
 
@@ -40,9 +43,15 @@ def _mask_contact(raw: str) -> str:
 # lgpd_consent.
 class CreateContactRequest(BaseModel):
     category: Literal["alimentos", "voluntariado", "duvidas"]
-    sender_name: str = Field(min_length=2, max_length=120)
-    sender_contact: str = Field(min_length=5, max_length=120)
-    message: str = Field(min_length=10, max_length=2000)
+    sender_name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)
+    ]
+    sender_contact: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=5, max_length=120)
+    ]
+    message: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=10, max_length=2000)
+    ]
     lgpd_consent: bool
 
 # Impede o processamento da solicitação quando o usuário não consentiu com o tratamento de dados.
@@ -91,14 +100,23 @@ async def submit_contact(
         except Exception:
             notification_sent = False
 
+    now = utcnow()
+    retention_until = now + timedelta(days=settings.lgpd_contact_retention_days)
     record = await repo.create_contact_message(
         ContactMessageRecord(
             category=payload.category,
             sender_name=clean_name,
             sender_contact_masked=_mask_contact(normalized_contact),
-            sender_contact_hash=hash_pii(normalized_contact, salt=settings.pii_hash_salt),
+            sender_contact_hash=hash_pii(
+                normalized_contact,
+                salt=settings.pii_hash_salt,
+                purpose="contact",
+            ),
             message=clean_message,
             lgpd_consent=True,
+            lgpd_consent_at=now,
+            lgpd_consent_version=settings.lgpd_policy_version,
+            retention_expires_at=retention_until,
             email_notified=notification_sent,
         )
     )

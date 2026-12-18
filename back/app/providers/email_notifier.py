@@ -41,12 +41,16 @@ def _build_html_and_text(*, sender_name: str, sender_contact: str, message: str)
         f"<p><strong>Nome:</strong> {safe_name}</p>"
         f"<p><strong>Contato para retorno:</strong> {safe_contact}</p>"
         f"<p><strong>Mensagem:</strong><br>{safe_message}</p>"
+        "<p><small>Aviso LGPD: utilize estes dados exclusivamente para retornar esta oferta "
+        "e evite encaminhamentos desnecessarios.</small></p>"
     )
     text_body = (
         "Nova oferta de doacao de alimentos - ONG CAINE\n\n"
         f"Nome: {sender_name}\n"
         f"Contato para retorno: {sender_contact}\n"
-        f"Mensagem:\n{message}\n"
+        f"Mensagem:\n{message}\n\n"
+        "Aviso LGPD: utilize estes dados exclusivamente para retornar esta oferta "
+        "e evite encaminhamentos desnecessarios.\n"
     )
     return html_body, text_body
 

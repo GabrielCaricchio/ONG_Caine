@@ -675,6 +675,7 @@ async def test_repository_lgpd_delete_anonymize_and_purge_expired() -> None:
     assert anonymized.donor_email_hash is None
     assert anonymized.is_anonymous is True
     assert anonymized.anonymized_at is not None
+    assert anonymized.retention_expires_at is None
 
     deleted_msgs, anon_donations = await mem.purge_expired_pii(now=now)
     assert deleted_msgs == 1
@@ -692,6 +693,12 @@ async def test_repository_lgpd_delete_anonymize_and_purge_expired() -> None:
     assert purged_don.donor_name is None
     assert purged_don.is_anonymous is True
     assert purged_don.anonymized_at is not None
+    assert purged_don.retention_expires_at is None
+    assert await mem.purge_expired_pii(now=now) == (0, 0)
+
+    assert await mem.has_webhook_event("evt_check") is False
+    assert await mem.record_webhook_event_if_new("evt_check", "PAYMENT_RECEIVED") is True
+    assert await mem.has_webhook_event("evt_check") is True
 
     fake_client = _FakeFirestoreClient()
     fs_repo = FirestoreRepository(Settings(app_env="development"))
@@ -705,5 +712,9 @@ async def test_repository_lgpd_delete_anonymize_and_purge_expired() -> None:
         fs_del, fs_anon = await fs_repo.purge_expired_pii(now=now)
         assert fs_del == 1
         assert fs_anon == 1
+        assert await fs_repo.purge_expired_pii(now=now) == (0, 0)
+        assert await fs_repo.has_webhook_event("evt_fs") is False
+        assert await fs_repo.record_webhook_event_if_new("evt_fs", "PAYMENT_RECEIVED") is True
+        assert await fs_repo.has_webhook_event("evt_fs") is True
         assert await fs_repo.delete_contact_message(msg_keep.id) is True
         assert await fs_repo.delete_contact_message("missing") is False

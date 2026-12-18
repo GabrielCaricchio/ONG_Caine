@@ -78,6 +78,7 @@ class Settings(BaseSettings):
 
     pii_hash_salt: str = _DEFAULT_DEV_SALT
     admin_api_key: str = ""
+    cron_secret: str = ""
     max_donation_cents: int = Field(default=1000000, ge=500)
     min_donation_cents: int = Field(default=500, ge=500)
     max_request_body_bytes: int = Field(default=65536, ge=256, le=1048576)
@@ -92,11 +93,16 @@ class Settings(BaseSettings):
     org_facebook_url: str = "https://www.facebook.com/ongcaineoficial"
     org_public_email: str = ""
     org_public_phone: str = "+55 81 98322-3220"
+    org_cnpj: str = ""
+    org_dpo_email: str = ""
+    lgpd_policy_version: str = "2026-12"
+    lgpd_contact_retention_days: int = Field(default=180, ge=30, le=3650)
+    lgpd_donation_pii_retention_days: int = Field(default=1825, ge=90, le=3650)
 
     email_provider: Literal["none", "resend", "smtp"] = "none"
     resend_api_key: str = ""
     email_from: str = "ONG CAINE <onboarding@resend.dev>"
-    food_donation_notify_email: str = "g.caricchio.si@gmail.com"
+    food_donation_notify_email: str = ""
     smtp_host: str = ""
     smtp_port: int = Field(default=587, ge=1, le=65535)
     smtp_user: str = ""
@@ -131,12 +137,16 @@ class Settings(BaseSettings):
         "pix_key",
         "pii_hash_salt",
         "admin_api_key",
+        "cron_secret",
         "redis_url",
         "trusted_proxy_ips",
         "org_whatsapp_digits",
         "org_facebook_url",
         "org_public_email",
         "org_public_phone",
+        "org_cnpj",
+        "org_dpo_email",
+        "lgpd_policy_version",
         "resend_api_key",
         "email_from",
         "food_donation_notify_email",
@@ -248,6 +258,8 @@ class Settings(BaseSettings):
             raise RuntimeError("REDIS_URL obrigatoria quando RATE_LIMIT_BACKEND=redis.")
         if self.trusted_hosts == ["*"]:
             logger.warning("ALLOWED_HOSTS='*' em producao; restrinja aos dominios esperados.")
+        if "*" in self.cors_origins:
+            logger.warning("ALLOWED_ORIGINS contem '*' em producao; restrinja as origens.")
         if not self.redis_url.strip():
             logger.warning(
                 "REDIS_URL ausente em producao; rate limit em memoria "
@@ -257,6 +269,8 @@ class Settings(BaseSettings):
             has_asaas = bool(self.asaas_api_key and self.asaas_webhook_token)
             if not has_asaas and not self.pix_key.strip():
                 raise RuntimeError("Credenciais Asaas ou PIX_KEY obrigatorias em producao.")
+            if self.asaas_api_key and _is_weak_secret(self.asaas_webhook_token):
+                raise RuntimeError("ASAAS_WEBHOOK_TOKEN inseguro ou ausente em producao.")
         elif not self.pix_key.strip():
             raise RuntimeError("PIX_KEY obrigatoria em producao no modo static_pix.")
 

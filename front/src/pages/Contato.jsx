@@ -8,7 +8,7 @@ import {
   InstagramIcon,
   WhatsappIcon,
 } from '../components/SocialIcons';
-import { CONTACT, ORG, SOCIAL, getWhatsappUrl } from '../config/siteConfig';
+import { CONTACT, ORG, ROUTES, SOCIAL, getWhatsappUrl } from '../config/siteConfig';
 import { usePreferences } from '../hooks/usePreferences';
 import { fetchOrgInfo, getTranslatedApiError, submitContactMessage } from '../services/api';
 import '../styles/contato.css';
@@ -209,8 +209,13 @@ export default function Contato() {
                   aria-invalid={hasError && !lgpdConsent ? 'true' : undefined}
                   aria-describedby={hasError ? 'ct-form-error' : undefined}
                 />
-                <span>{copy.lgpdConsent}</span>
+                <span>
+                  {copy.lgpdConsent}{' '}
+                  <a href={`#${ROUTES.privacidade}`}>{copy.privacyLinkText}</a>.
+                </span>
               </label>
+
+              <p className="ct-privacy-note">{copy.sensitiveNotice}</p>
 
               {hasError && (
                 <p id="ct-form-error" className="ct-feedback ct-feedback--error" role="alert">

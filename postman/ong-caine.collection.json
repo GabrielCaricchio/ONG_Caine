@@ -229,6 +229,46 @@
         ],
         "url": "{{baseUrl}}/api/v1/admin/publications/{{publicationId}}"
       }
+    },
+    {
+      "name": "Admin Delete Contact Message (LGPD)",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "X-Admin-Key", "value": "{{adminApiKey}}" }
+        ],
+        "url": "{{baseUrl}}/api/v1/admin/messages/{{messageId}}"
+      }
+    },
+    {
+      "name": "Admin Anonymize Donation (LGPD)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "X-Admin-Key", "value": "{{adminApiKey}}" }
+        ],
+        "url": "{{baseUrl}}/api/v1/admin/donations/{{donationId}}/anonymize"
+      }
+    },
+    {
+      "name": "Admin Purge Expired PII (LGPD)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "X-Admin-Key", "value": "{{adminApiKey}}" }
+        ],
+        "url": "{{baseUrl}}/api/v1/admin/lgpd/purge"
+      }
+    },
+    {
+      "name": "Internal Cron Purge Expired PII (LGPD)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "X-Admin-Key", "value": "{{adminApiKey}}" }
+        ],
+        "url": "{{baseUrl}}/api/v1/internal/lgpd/purge"
+      }
     }
   ]
 }

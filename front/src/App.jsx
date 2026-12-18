@@ -48,6 +48,7 @@ const Publicacoes = lazy(() => lazyWithRetry(() => import('./pages/Publicacoes')
 const Transparencia = lazy(() => lazyWithRetry(() => import('./pages/Transparencia')));
 const ComoAjudar = lazy(() => lazyWithRetry(() => import('./pages/ComoAjudar')));
 const Contato = lazy(() => lazyWithRetry(() => import('./pages/Contato')));
+const Privacidade = lazy(() => lazyWithRetry(() => import('./pages/Privacidade')));
 const Equipe = lazy(() => lazyWithRetry(() => import('./pages/Equipe')));
 
 const PAGES = {
@@ -58,6 +59,7 @@ const PAGES = {
   [ROUTES.transparencia]: { Component: Transparencia, key: 'transparencia' },
   [ROUTES.comoAjudar]: { Component: ComoAjudar, key: 'comoAjudar' },
   [ROUTES.contato]: { Component: Contato, key: 'contato' },
+  [ROUTES.privacidade]: { Component: Privacidade, key: 'privacidade' },
   [ROUTES.equipe]: { Component: Equipe, key: 'equipe' },
 };
 

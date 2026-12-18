@@ -11,6 +11,7 @@ import {
   deleteAdminProject,
   fetchAdminProjects,
   fetchPublicProjects,
+  getTranslatedApiError,
   updateAdminProject,
 } from '../services/api';
 import '../styles/pages.css';
@@ -25,6 +26,7 @@ export default function Projetos() {
   const [loading, setLoading] = useState(true);
   const [usingFallback, setUsingFallback] = useState(false);
   const [editingProject, setEditingProject] = useState(null);
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const frontsFallbackRef = useRef(copy.fronts);
@@ -83,7 +85,7 @@ export default function Projetos() {
       }
       return true;
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : copy.errAction);
+      setActionError(getTranslatedApiError(err, t, 'projetos', copy.errAction));
       return false;
     } finally {
       setBusy(false);
@@ -100,8 +102,9 @@ export default function Projetos() {
       if (editingProject?.id === projectId) {
         setEditingProject(null);
       }
+      setConfirmingDeleteId(null);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : copy.errAction);
+      setActionError(getTranslatedApiError(err, t, 'projetos', copy.errAction));
     } finally {
       setBusy(false);
     }
@@ -152,14 +155,35 @@ export default function Projetos() {
                       >
                         {copy.editBtn}
                       </button>
-                      <button
-                        type="button"
-                        className="btn btn--red btn--sm"
-                        onClick={() => handleDeleteProject(project.id)}
-                        disabled={busy}
-                      >
-                        {copy.deleteBtn}
-                      </button>
+                      {confirmingDeleteId === project.id ? (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn--red btn--sm"
+                            onClick={() => handleDeleteProject(project.id)}
+                            disabled={busy}
+                          >
+                            {copy.confirmActionBtn}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn--blue btn--sm"
+                            onClick={() => setConfirmingDeleteId(null)}
+                            disabled={busy}
+                          >
+                            {copy.cancelActionBtn}
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn--red btn--sm"
+                          onClick={() => setConfirmingDeleteId(project.id)}
+                          disabled={busy}
+                        >
+                          {copy.deleteBtn}
+                        </button>
+                      )}
                     </div>
                   )}
                 </article>

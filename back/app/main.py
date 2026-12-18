@@ -13,6 +13,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
+from app.api.v1.admin import internal_router as internal_admin_router
 from app.api.v1.admin import router as admin_router
 from app.api.v1.contact import router as contact_router
 from app.api.v1.donations import router as donations_router
@@ -151,6 +152,7 @@ def create_app(
     app.include_router(publications_router, prefix="/api/v1")
     app.include_router(transparency_router, prefix="/api/v1")
     app.include_router(admin_router, prefix="/api/v1")
+    app.include_router(internal_admin_router, prefix="/api/v1")
 
     # Fallback local/container para /api/flags fora da Vercel (Nginx/Hostinger/Azure).
     @app.get("/api/flags", tags=["flags"], include_in_schema=False)

@@ -7,10 +7,12 @@ import PublicationForm from '../components/PublicationForm';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import { usePreferences } from '../hooks/usePreferences';
 import {
+  anonymizeAdminDonation,
   clearApiCache,
   confirmStaticPixDonation,
   createAdminProject,
   createAdminPublication,
+  deleteAdminMessage,
   deleteAdminProject,
   deleteAdminPublication,
   fetchAdminDonations,
@@ -18,11 +20,14 @@ import {
   fetchAdminProjects,
   fetchAdminPublications,
   fetchAdminSystemStatus,
+  getTranslatedApiError,
+  purgeExpiredLgpdData,
   rejectStaticPixDonation,
   syncAsaasDonation,
   updateAdminProject,
   updateAdminPublication,
 } from '../services/api';
+import { formatPublicationDate } from '../utils/formatters';
 import '../styles/pages.css';
 
 // Converte um valor em centavos para uma quantia em reais com formatação brasileira.
@@ -54,7 +59,7 @@ async function fetchAdminSnapshot(key) {
 
 // Controla autenticação e sincroniza listas/formulários com a API administrativa.
 export default function Equipe() {
-  const { t } = usePreferences();
+  const { t, language } = usePreferences();
   const { adminKey, isAdmin, setSessionAdminKey, clearAdminSession } = useAdminAuth();
   const copy = t.equipe;
   const projCopy = t.projetos;
@@ -64,6 +69,8 @@ export default function Equipe() {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [lgpdNotice, setLgpdNotice] = useState('');
+  const [confirmingAction, setConfirmingAction] = useState(null);
   const [activeTab, setActiveTab] = useState('donations');
   const [systemStatus, setSystemStatus] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -73,6 +80,13 @@ export default function Equipe() {
   const [editingProject, setEditingProject] = useState(null);
   const [editingPublication, setEditingPublication] = useState(null);
   const tabRefs = useRef([]);
+  const errAuthRef = useRef(copy.errAuth);
+  const translationsRef = useRef(t);
+
+  useEffect(() => {
+    errAuthRef.current = copy.errAuth;
+    translationsRef.current = t;
+  }, [copy.errAuth, t]);
 
   const tabs = [
     { id: 'donations', label: copy.tabDonations },
@@ -102,12 +116,12 @@ export default function Equipe() {
       .catch((err) => {
         if (!active) return;
         clearAdminSession();
-        setError(err instanceof Error ? err.message : copy.errAuth);
+        setError(getTranslatedApiError(err, translationsRef.current, 'equipe', errAuthRef.current));
       });
     return () => {
       active = false;
     };
-  }, [isAdmin, adminKey, clearAdminSession, copy.errAuth]);
+  }, [isAdmin, adminKey, clearAdminSession]);
 
 // Busca dados administrativos, inicia a sessão ou apresenta erro de autenticação.
   const loadData = async (key) => {
@@ -119,7 +133,7 @@ export default function Equipe() {
       setSessionAdminKey(key);
     } catch (err) {
       clearAdminSession();
-      setError(err instanceof Error ? err.message : copy.errAuth);
+      setError(getTranslatedApiError(err, t, 'equipe', copy.errAuth));
     } finally {
       setLoading(false);
     }
@@ -146,7 +160,76 @@ export default function Equipe() {
     setSystemStatus(null);
     setEditingProject(null);
     setEditingPublication(null);
+    setConfirmingAction(null);
+    setLgpdNotice('');
     setError('');
+  };
+
+// Verifica se o item/ação atual aguarda o segundo passo de confirmação inline.
+  const isConfirming = (type, id) =>
+    confirmingAction?.type === type && confirmingAction?.id === id;
+
+// Anonimiza dados pessoais de uma doação sem alterar os totais confirmados de transparência.
+  const handleAnonymizeDonation = async (donationId) => {
+    setError('');
+    setLgpdNotice('');
+    setBusy(true);
+    try {
+      const result = await anonymizeAdminDonation(donationId, adminKey);
+      setDonations((prev) =>
+        prev.map((item) =>
+          item.id === donationId
+            ? {
+                ...item,
+                donor_name: null,
+                donor_doc_masked: null,
+                is_anonymous: true,
+                anonymized_at: result.anonymized_at,
+              }
+            : item
+        )
+      );
+      setConfirmingAction(null);
+    } catch (err) {
+      setError(getTranslatedApiError(err, t, 'equipe', copy.errLgpdAction));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+// Exclui definitivamente uma mensagem de contato mediante solicitação do titular (LGPD).
+  const handleDeleteMessage = async (messageId) => {
+    setError('');
+    setLgpdNotice('');
+    setBusy(true);
+    try {
+      await deleteAdminMessage(messageId, adminKey);
+      setMessages((prev) => prev.filter((item) => item.id !== messageId));
+      setConfirmingAction(null);
+    } catch (err) {
+      setError(getTranslatedApiError(err, t, 'equipe', copy.errLgpdAction));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+// Executa o expurgo automático de mensagens expiradas e anonimização de doações com prazo vencido.
+  const handlePurgeExpiredLgpd = async () => {
+    setError('');
+    setLgpdNotice('');
+    setBusy(true);
+    try {
+      const result = await purgeExpiredLgpdData(adminKey);
+      const formatted = copy.purgeDone
+        .replace('{messages}', String(result.messages_deleted ?? 0))
+        .replace('{donations}', String(result.donations_anonymized ?? 0));
+      setLgpdNotice(formatted);
+      await loadData(adminKey);
+    } catch (err) {
+      setError(getTranslatedApiError(err, t, 'equipe', copy.errLgpdAction));
+    } finally {
+      setBusy(false);
+    }
   };
 
 // Executa uma ação administrativa sobre a doação e atualiza seu status local ou informa a falha.
@@ -161,7 +244,7 @@ export default function Equipe() {
         )
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : fallbackErr);
+      setError(getTranslatedApiError(err, t, 'equipe', fallbackErr));
     } finally {
       setBusy(false);
     }
@@ -184,7 +267,7 @@ export default function Equipe() {
       }
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : projCopy.errAction);
+      setError(getTranslatedApiError(err, t, 'projetos', projCopy.errAction));
       return false;
     } finally {
       setBusy(false);
@@ -200,7 +283,7 @@ export default function Equipe() {
       const updated = await updateAdminProject(project.id, { status: nextStatus }, adminKey);
       setProjects((prev) => prev.map((item) => (item.id === project.id ? updated : item)));
     } catch (err) {
-      setError(err instanceof Error ? err.message : projCopy.errAction);
+      setError(getTranslatedApiError(err, t, 'projetos', projCopy.errAction));
     } finally {
       setBusy(false);
     }
@@ -214,8 +297,9 @@ export default function Equipe() {
       await deleteAdminProject(projectId, adminKey);
       setProjects((prev) => prev.filter((item) => item.id !== projectId));
       if (editingProject?.id === projectId) setEditingProject(null);
+      setConfirmingAction(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : projCopy.errAction);
+      setError(getTranslatedApiError(err, t, 'projetos', projCopy.errAction));
     } finally {
       setBusy(false);
     }
@@ -238,7 +322,7 @@ export default function Equipe() {
       }
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : pubCopy.errAction);
+      setError(getTranslatedApiError(err, t, 'publicacoes', pubCopy.errAction));
       return false;
     } finally {
       setBusy(false);
@@ -257,7 +341,7 @@ export default function Equipe() {
       );
       setPublications((prev) => prev.map((item) => (item.id === pub.id ? updated : item)));
     } catch (err) {
-      setError(err instanceof Error ? err.message : pubCopy.errAction);
+      setError(getTranslatedApiError(err, t, 'publicacoes', pubCopy.errAction));
     } finally {
       setBusy(false);
     }
@@ -271,8 +355,9 @@ export default function Equipe() {
       await deleteAdminPublication(publicationId, adminKey);
       setPublications((prev) => prev.filter((item) => item.id !== publicationId));
       if (editingPublication?.id === publicationId) setEditingPublication(null);
+      setConfirmingAction(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : pubCopy.errAction);
+      setError(getTranslatedApiError(err, t, 'publicacoes', pubCopy.errAction));
     } finally {
       setBusy(false);
     }
@@ -347,10 +432,24 @@ export default function Equipe() {
                 >
                   {copy.refreshBtn}
                 </button>
+                <button
+                  type="button"
+                  className="btn btn--blue"
+                  onClick={handlePurgeExpiredLgpd}
+                  disabled={loading || busy}
+                >
+                  {copy.purgeBtn}
+                </button>
                 <button type="button" className="btn btn--red" onClick={handleLogout}>
                   {copy.logoutBtn}
                 </button>
               </div>
+
+              {lgpdNotice && (
+                <p className="pg-status-banner pg-status-banner--ok" role="status">
+                  {lgpdNotice}
+                </p>
+              )}
 
               {systemStatus && (
                 <div
@@ -465,51 +564,90 @@ export default function Equipe() {
                             </td>
                             <td>{don.donor_doc_masked || '—'}</td>
                             <td>
-                              {don.provider === 'static_pix' && don.status === 'pending' ? (
-                                <div className="pg-inline-actions">
+                              <div className="pg-inline-actions">
+                                {don.provider === 'static_pix' && don.status === 'pending' ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="btn btn--blue btn--sm"
+                                      disabled={busy}
+                                      onClick={() =>
+                                        handleDonationAction(
+                                          don.id,
+                                          confirmStaticPixDonation,
+                                          copy.errConfirm
+                                        )
+                                      }
+                                    >
+                                      {copy.confirmPixBtn}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn btn--red btn--sm"
+                                      disabled={busy}
+                                      onClick={() =>
+                                        handleDonationAction(
+                                          don.id,
+                                          rejectStaticPixDonation,
+                                          copy.errReject
+                                        )
+                                      }
+                                    >
+                                      {copy.rejectPixBtn}
+                                    </button>
+                                  </>
+                                ) : don.provider === 'asaas' && don.status === 'pending' ? (
                                   <button
                                     type="button"
-                                    className="btn btn--blue btn--sm"
+                                    className="btn btn--navy btn--sm"
                                     disabled={busy}
                                     onClick={() =>
-                                      handleDonationAction(
-                                        don.id,
-                                        confirmStaticPixDonation,
-                                        copy.errConfirm
-                                      )
+                                      handleDonationAction(don.id, syncAsaasDonation, copy.errSync)
                                     }
                                   >
-                                    {copy.confirmPixBtn}
+                                    {copy.syncAsaasBtn}
                                   </button>
-                                  <button
-                                    type="button"
-                                    className="btn btn--red btn--sm"
-                                    disabled={busy}
-                                    onClick={() =>
-                                      handleDonationAction(
-                                        don.id,
-                                        rejectStaticPixDonation,
-                                        copy.errReject
-                                      )
-                                    }
-                                  >
-                                    {copy.rejectPixBtn}
-                                  </button>
-                                </div>
-                              ) : don.provider === 'asaas' && don.status === 'pending' ? (
-                                <button
-                                  type="button"
-                                  className="btn btn--navy btn--sm"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    handleDonationAction(don.id, syncAsaasDonation, copy.errSync)
-                                  }
-                                >
-                                  {copy.syncAsaasBtn}
-                                </button>
-                              ) : (
-                                '—'
-                              )}
+                                ) : null}
+                                {!don.is_anonymous &&
+                                  (isConfirming('anonymize-donation', don.id) ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        className="btn btn--red btn--sm"
+                                        disabled={busy}
+                                        onClick={() => handleAnonymizeDonation(don.id)}
+                                      >
+                                        {copy.confirmActionBtn}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="btn btn--blue btn--sm"
+                                        disabled={busy}
+                                        onClick={() => setConfirmingAction(null)}
+                                      >
+                                        {copy.cancelActionBtn}
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      className="btn btn--navy btn--sm"
+                                      disabled={busy}
+                                      onClick={() =>
+                                        setConfirmingAction({
+                                          type: 'anonymize-donation',
+                                          id: don.id,
+                                        })
+                                      }
+                                    >
+                                      {copy.anonymizeBtn}
+                                    </button>
+                                  ))}
+                                {don.is_anonymous &&
+                                  !(don.provider === 'static_pix' && don.status === 'pending') &&
+                                  !(don.provider === 'asaas' && don.status === 'pending') &&
+                                  '—'}
+                              </div>
                             </td>
                           </tr>
                         ))
@@ -536,13 +674,15 @@ export default function Equipe() {
                         <th>{copy.colName}</th>
                         <th>{copy.colContact}</th>
                         <th>{copy.colMessage}</th>
+                        <th>{copy.colConsent}</th>
                         <th>{copy.colEmailNotified}</th>
+                        <th>{copy.colAction}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {messages.length === 0 ? (
                         <tr>
-                          <td colSpan={5}>{copy.emptyMessages}</td>
+                          <td colSpan={7}>{copy.emptyMessages}</td>
                         </tr>
                       ) : (
                         messages.map((msg) => (
@@ -552,12 +692,53 @@ export default function Equipe() {
                             <td>{msg.sender_contact_masked}</td>
                             <td>{msg.message}</td>
                             <td>
+                              {msg.lgpd_consent_version
+                                ? `v${msg.lgpd_consent_version}`
+                                : 'LGPD'}
+                              {msg.lgpd_consent_at
+                                ? ` (${formatPublicationDate(msg.lgpd_consent_at, language)})`
+                                : ''}
+                            </td>
+                            <td>
                               {msg.email_notified ? (
                                 <span className="pg-badge pg-badge--ok">{copy.emailSent}</span>
                               ) : (
                                 <span className="pg-badge pg-badge--muted">
                                   {copy.emailNotSent}
                                 </span>
+                              )}
+                            </td>
+                            <td>
+                              {isConfirming('delete-message', msg.id) ? (
+                                <div className="pg-inline-actions">
+                                  <button
+                                    type="button"
+                                    className="btn btn--red btn--sm"
+                                    disabled={busy}
+                                    onClick={() => handleDeleteMessage(msg.id)}
+                                  >
+                                    {copy.confirmActionBtn}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn--blue btn--sm"
+                                    disabled={busy}
+                                    onClick={() => setConfirmingAction(null)}
+                                  >
+                                    {copy.cancelActionBtn}
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="btn btn--red btn--sm"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    setConfirmingAction({ type: 'delete-message', id: msg.id })
+                                  }
+                                >
+                                  {copy.deleteMsgBtn}
+                                </button>
                               )}
                             </td>
                           </tr>
@@ -635,14 +816,37 @@ export default function Equipe() {
                                 >
                                   {projCopy.editBtn}
                                 </button>
-                                <button
-                                  type="button"
-                                  className="btn btn--red btn--sm"
-                                  disabled={busy}
-                                  onClick={() => handleDeleteProject(proj.id)}
-                                >
-                                  {projCopy.deleteBtn}
-                                </button>
+                                {isConfirming('delete-project', proj.id) ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="btn btn--red btn--sm"
+                                      disabled={busy}
+                                      onClick={() => handleDeleteProject(proj.id)}
+                                    >
+                                      {copy.confirmActionBtn}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn btn--blue btn--sm"
+                                      disabled={busy}
+                                      onClick={() => setConfirmingAction(null)}
+                                    >
+                                      {copy.cancelActionBtn}
+                                    </button>
+                                  </>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="btn btn--red btn--sm"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      setConfirmingAction({ type: 'delete-project', id: proj.id })
+                                    }
+                                  >
+                                    {projCopy.deleteBtn}
+                                  </button>
+                                )}
                               </div>
                             </td>
                           </tr>
@@ -714,14 +918,40 @@ export default function Equipe() {
                                 >
                                   {pubCopy.editBtn}
                                 </button>
-                                <button
-                                  type="button"
-                                  className="btn btn--red btn--sm"
-                                  disabled={busy}
-                                  onClick={() => handleDeletePublication(pub.id)}
-                                >
-                                  {pubCopy.deleteBtn}
-                                </button>
+                                {isConfirming('delete-publication', pub.id) ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="btn btn--red btn--sm"
+                                      disabled={busy}
+                                      onClick={() => handleDeletePublication(pub.id)}
+                                    >
+                                      {copy.confirmActionBtn}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn btn--blue btn--sm"
+                                      disabled={busy}
+                                      onClick={() => setConfirmingAction(null)}
+                                    >
+                                      {copy.cancelActionBtn}
+                                    </button>
+                                  </>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="btn btn--red btn--sm"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      setConfirmingAction({
+                                        type: 'delete-publication',
+                                        id: pub.id,
+                                      })
+                                    }
+                                  >
+                                    {pubCopy.deleteBtn}
+                                  </button>
+                                )}
                               </div>
                             </td>
                           </tr>

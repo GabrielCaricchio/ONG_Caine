@@ -148,10 +148,11 @@ def validate_cpf(raw_cpf: str) -> str:
     return digits
 
 
-# Gera HMAC-SHA256 com salt para indexar dados pessoais sem armazenar o valor original.
-def hash_pii(value: str, *, salt: str) -> str:
+# Gera HMAC-SHA256 com salt e finalidade opcional para indexar dados sem expor valor original.
+def hash_pii(value: str, *, salt: str, purpose: str = "") -> str:
     """Compute a non-reversible HMAC-SHA256 digest for LGPD-safe indexing."""
-    return hmac.new(salt.encode("utf-8"), value.encode("utf-8"), hashlib.sha256).hexdigest()
+    scoped = f"{purpose}:{value}" if purpose else value
+    return hmac.new(salt.encode("utf-8"), scoped.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 # Mascara o CPF para exibição, preservando apenas os dois últimos dígitos.
@@ -306,13 +307,19 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 content={"detail": "Muitas requisicoes. Tente novamente em instantes."},
                 headers={"Retry-After": "60"},
             )
-        is_admin_request = request.url.path == "/api/v1/admin" or request.url.path.startswith(
-            "/api/v1/admin/"
-        )
-        admin_bucket_key = f"{client_ip}:admin-auth"
-        if is_admin_request and not self._limiter.test(
+        path = request.url.path
+        auth_scope: str | None = None
+        if path == "/api/v1/admin" or path.startswith("/api/v1/admin/"):
+            auth_scope = "admin-auth"
+        elif path.startswith("/api/v1/webhooks/"):
+            auth_scope = "webhook-auth"
+        elif path.startswith("/api/v1/internal/"):
+            auth_scope = "internal-auth"
+
+        auth_bucket_key = f"{client_ip}:{auth_scope}" if auth_scope else ""
+        if auth_scope and not self._limiter.test(
             self._admin_auth_rule,
-            admin_bucket_key,
+            auth_bucket_key,
         ):
             return JSONResponse(
                 status_code=429,
@@ -321,8 +328,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             )
 
         response = await call_next(request)
-        if is_admin_request and response.status_code == 401:
-            self._limiter.hit(self._admin_auth_rule, admin_bucket_key)
+        if auth_scope and response.status_code == 401:
+            self._limiter.hit(self._admin_auth_rule, auth_bucket_key)
         return response
 
 

@@ -10,6 +10,7 @@ import {
   deleteAdminPublication,
   fetchAdminPublications,
   fetchPublicPublications,
+  getTranslatedApiError,
   updateAdminPublication,
 } from '../services/api';
 import { formatPublicationDate, isSafeHttpsUrl } from '../utils/formatters';
@@ -26,12 +27,15 @@ export default function Publicacoes() {
   const [loadError, setLoadError] = useState('');
   const [actionError, setActionError] = useState('');
   const [editingPublication, setEditingPublication] = useState(null);
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState(null);
   const [busy, setBusy] = useState(false);
   const loadErrorFallbackRef = useRef(copy.loadError);
+  const translationsRef = useRef(t);
 
   useEffect(() => {
     loadErrorFallbackRef.current = copy.loadError;
-  }, [copy.loadError]);
+    translationsRef.current = t;
+  }, [copy.loadError, t]);
 
   useEffect(() => {
     let active = true;
@@ -44,7 +48,9 @@ export default function Publicacoes() {
       })
       .catch((err) => {
         if (!active) return;
-        setLoadError(err instanceof Error ? err.message : loadErrorFallbackRef.current);
+        setLoadError(
+          getTranslatedApiError(err, translationsRef.current, 'publicacoes', loadErrorFallbackRef.current)
+        );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -71,7 +77,7 @@ export default function Publicacoes() {
       }
       return true;
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : copy.errAction);
+      setActionError(getTranslatedApiError(err, t, 'publicacoes', copy.errAction));
       return false;
     } finally {
       setBusy(false);
@@ -92,7 +98,7 @@ export default function Publicacoes() {
         prev.map((item) => (item.id === publication.id ? updated : item))
       );
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : copy.errAction);
+      setActionError(getTranslatedApiError(err, t, 'publicacoes', copy.errAction));
     } finally {
       setBusy(false);
     }
@@ -108,8 +114,9 @@ export default function Publicacoes() {
       if (editingPublication?.id === publicationId) {
         setEditingPublication(null);
       }
+      setConfirmingDeleteId(null);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : copy.errAction);
+      setActionError(getTranslatedApiError(err, t, 'publicacoes', copy.errAction));
     } finally {
       setBusy(false);
     }
@@ -196,14 +203,35 @@ export default function Publicacoes() {
                         >
                           {copy.editBtn}
                         </button>
-                        <button
-                          type="button"
-                          className="btn btn--red btn--sm"
-                          onClick={() => handleDelete(pub.id)}
-                          disabled={busy}
-                        >
-                          {copy.deleteBtn}
-                        </button>
+                        {confirmingDeleteId === pub.id ? (
+                          <>
+                            <button
+                              type="button"
+                              className="btn btn--red btn--sm"
+                              onClick={() => handleDelete(pub.id)}
+                              disabled={busy}
+                            >
+                              {copy.confirmActionBtn}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn--blue btn--sm"
+                              onClick={() => setConfirmingDeleteId(null)}
+                              disabled={busy}
+                            >
+                              {copy.cancelActionBtn}
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn--red btn--sm"
+                            onClick={() => setConfirmingDeleteId(pub.id)}
+                            disabled={busy}
+                          >
+                            {copy.deleteBtn}
+                          </button>
+                        )}
                       </div>
                     )}
                   </article>
